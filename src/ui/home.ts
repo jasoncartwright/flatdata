@@ -77,8 +77,7 @@ export function renderHome(go: (address: string) => void): HTMLElement {
 			h(
 				"p",
 				{},
-				"Files go straight from their own site to your browser, not through ours. Links from flatgithub.com work here too. ",
-				h("a", { href: "https://github.com/jasoncartwright/flatdata" }, "Source code"),
+				"Files go straight from their own site to your browser, not through ours. Links from flatgithub.com work here too.",
 			),
 		),
 	);
