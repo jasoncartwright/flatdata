@@ -7,6 +7,7 @@ import { showAccess } from "./access.ts";
 import { formatBytes, formatDate, formatSizeChange, h } from "./dom.ts";
 import { createPicker } from "./picker.ts";
 import type { Notes, Page } from "./picker.ts";
+import { versionListsOf } from "./version-lists.ts";
 
 export const SHORT_ID = 7;
 export const PARTIAL_LIST =
@@ -91,8 +92,9 @@ function versionPicker(
 	isComparing: boolean,
 	notes?: Notes,
 ): Array<HTMLElement> {
-	const { site, address, listVersions } = place;
-	if (!listVersions) {
+	const { site, address } = place;
+	const lists = versionListsOf(place);
+	if (!lists) {
 		return [];
 	}
 	const { version, compare } = getView();
@@ -103,7 +105,7 @@ function versionPicker(
 			]
 		: [{ id: "", label: "Latest", detail: "Always the newest version" }];
 	const load = async (page: number): Promise<Page> => {
-		const { versions, hasMore } = await listVersions(page);
+		const { versions, hasMore } = await lists.read(page);
 		return {
 			options: [
 				...(page === 1 ? first : []),

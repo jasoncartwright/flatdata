@@ -7,6 +7,12 @@
 /** Says what was there at a position, counting back from 0. Nothing means past the last one. */
 export type Look = (position: number) => Promise<string | undefined>;
 
+/**
+ * Can swap the position about to be looked at for one that costs less. It has to be past newer, and
+ * before older when there is one.
+ */
+export type Prefer = (wanted: number, newer: number, older?: number) => number;
+
 export interface Step {
 	/** The oldest position that still holds what the start did. */
 	newer: number;
@@ -14,20 +20,22 @@ export interface Step {
 	older?: number;
 }
 
-export async function findNextChange(look: Look, from: number): Promise<Step> {
+export async function findNextChange(
+	look: Look,
+	from: number,
+	prefer: Prefer = (wanted) => wanted,
+): Promise<Step> {
 	const state = await look(from);
 	let newer = from;
 	let gap = 1;
-	let older = from + gap;
+	let older = prefer(from + gap, from);
 	while ((await look(older)) === state) {
 		newer = older;
 		gap *= 2;
-		older += gap;
-		// Asking for the one after as well saves waiting for it.
-		look(older + gap * 2).catch(() => undefined);
+		older = prefer(newer + gap, newer);
 	}
 	while (older - newer > 1) {
-		const middle = Math.floor((newer + older) / 2);
+		const middle = prefer(Math.floor((newer + older) / 2), newer, older);
 		if ((await look(middle)) === state) {
 			newer = middle;
 		} else {
@@ -35,4 +43,23 @@ export async function findNextChange(look: Look, from: number): Promise<Step> {
 		}
 	}
 	return (await look(older)) === undefined ? { newer } : { newer, older };
+}
+
+/**
+ * Versions are listed a page at a time, and sites limit how many pages can be loaded. This looks at
+ * the edges of the pages already here before going to another one.
+ */
+export function preferPages(size: number, isLoaded: (page: number) => boolean): Prefer {
+	const pageOf = (position: number): number => Math.floor(position / size) + 1;
+	return (wanted, newer, older = Infinity) => {
+		if (isLoaded(pageOf(wanted))) {
+			return wanted;
+		}
+		const end = pageOf(newer) * size - 1;
+		if (end > newer && end < older) {
+			return end;
+		}
+		const start = (pageOf(older) - 1) * size;
+		return start > newer && start < older && isLoaded(pageOf(older)) ? start : wanted;
+	};
 }

@@ -18,6 +18,7 @@ import type { Navigation, Screen } from "./navigation.ts";
 import { closePanel } from "./panel.ts";
 import { createTable } from "./table.ts";
 import type { TableHandle } from "./table.ts";
+import { versionListsOf } from "./version-lists.ts";
 
 /** Which version this is, and where Flat's Action fetched it from. */
 function versionStrip({ date, message, sizeChange, source }: Version): HTMLElement {
@@ -43,7 +44,7 @@ export function renderFile(
 	start: View,
 	navigation: Navigation,
 ): Screen {
-	const { site, address, access, listFiles, listVersions, findVersion } = place;
+	const { site, address, access, listFiles, findVersion } = place;
 	let view = start;
 	let table: TableHandle | undefined;
 	let client: DataClient | undefined;
@@ -53,12 +54,13 @@ export function renderFile(
 	let refreshChanges: (() => void) | undefined;
 	let size: number | undefined;
 	const format = formatOf(path);
+	const lists = versionListsOf(place);
 	const history =
 		format &&
-		listVersions &&
+		lists &&
 		createHistory({
 			place,
-			listVersions,
+			lists,
 			format,
 			getView: () => view,
 			getTab: () => tabs[current]?.name,

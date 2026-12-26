@@ -5,8 +5,8 @@ import { findRow, toDifference } from "../src/data/history.ts";
 import type { Difference } from "../src/data/history.ts";
 import { readTables } from "../src/data/tables.ts";
 import type { Table } from "../src/data/tables.ts";
-import { findNextChange } from "../src/data/trace.ts";
-import type { Look } from "../src/data/trace.ts";
+import { findNextChange, preferPages } from "../src/data/trace.ts";
+import type { Look, Step } from "../src/data/trace.ts";
 import { describeDifference } from "../src/ui/history.ts";
 
 function table(csv: string): Table {
@@ -28,6 +28,20 @@ function versions(states: Array<string>): { look: Look; looked: Set<number> } {
 	return { look, looked };
 }
 
+/** Looks for a change in pages of 100 versions, with the first already loaded. */
+const searchPages = async (changeAt: number): Promise<{ step: Step; loaded: number }> => {
+	const loaded = new Set([1]);
+	const step = await findNextChange(
+		async (position) => {
+			loaded.add(Math.floor(position / 100) + 1);
+			return await Promise.resolve(position < changeAt ? "a" : "b");
+		},
+		0,
+		preferPages(100, (page) => loaded.has(page)),
+	);
+	return { step, loaded: loaded.size };
+};
+
 describe("finding the next change", () => {
 	it("finds one next to the start, further back, or not at all", async () => {
 		expect(await findNextChange(versions(["a", "b"]).look, 0)).toEqual({ newer: 0, older: 1 });
@@ -46,6 +60,15 @@ describe("finding the next change", () => {
 		const { look, looked } = versions([...Array<string>(9000).fill("a"), "b"]);
 		expect(await findNextChange(look, 0)).toEqual({ newer: 8999, older: 9000 });
 		expect(looked.size).toBeLessThan(40);
+	});
+
+	it("loads few pages, and none for a change on one it has", async () => {
+		expect(await searchPages(95)).toEqual({ step: { newer: 94, older: 95 }, loaded: 1 });
+		for (const changeAt of [100, 150, 199, 200, 201, 1234, 5000]) {
+			const { step, loaded } = await searchPages(changeAt);
+			expect(step).toEqual({ newer: changeAt - 1, older: changeAt });
+			expect(loaded).toBeLessThan(15);
+		}
 	});
 });
 

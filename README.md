@@ -69,8 +69,9 @@ row shows as one removed and one added. Anyone can choose a different column on 
 
 A row is followed by the same column, or pair of columns, that tells rows apart when comparing. Files
 can have thousands of versions, so the page checks them at wider and wider gaps, then narrows down
-where each change happened. A change that was undone between two checks is missed. It stops after 60
-versions or 5 changes until someone asks for more, and skips versions that can't be read.
+where each change happened. A change that was undone between two checks is missed. It stops after 3 new
+pages of the version list, 60 versions or 5 changes until someone asks for more, and skips versions
+that can't be read.
 
 What each version changed is worked out as the list is scrolled. Files over 2 MB wait to be asked,
 because every version has to be downloaded.

@@ -5,7 +5,7 @@ import type { HistoryClient } from "../data/history-client.ts";
 import type { Difference, RowKey, RowState } from "../data/history.ts";
 import type { DataFormat } from "../data/format.ts";
 import type { Cell } from "../data/tables.ts";
-import { findNextChange } from "../data/trace.ts";
+import { findNextChange, preferPages } from "../data/trace.ts";
 import type { Place, Version } from "../sources/source.ts";
 import { PREVIOUS, viewQuery } from "../view.ts";
 import type { View } from "../view.ts";
@@ -13,6 +13,7 @@ import { formatBytes, formatCount, formatDate, formatNumber, h, linked } from ".
 import { listMessage, loadMessage } from "./messages.ts";
 import { isShowing, showPanel } from "./panel.ts";
 import type { Notes } from "./picker.ts";
+import type { VersionLists } from "./version-lists.ts";
 
 /** Files up to this size have their versions summarised without being asked. */
 const MAX_AUTOMATIC = 2 * 1024 * 1024;
@@ -20,6 +21,8 @@ const MAX_NAMED = 2;
 /** How much to look for at a time before waiting to be asked for more. */
 const CHANGES_AT_ONCE = 5;
 const VERSIONS_AT_ONCE = 60;
+/** GitHub allows 60 lists an hour, for everything someone does on the page. */
+const LISTS_AT_ONCE = 3;
 /** Versions saved wrongly, such as with an error page in place of the data. */
 const BROKEN = new Set(["unreadable", "web_page", "stored_elsewhere"]);
 
@@ -41,7 +44,7 @@ export interface FileHistory {
 
 interface HistorySettings {
 	place: Place;
-	listVersions: NonNullable<Place["listVersions"]>;
+	lists: VersionLists;
 	format?: DataFormat;
 	getView: () => View;
 	/** The list being shown, for JSON files that hold several. */
@@ -183,7 +186,7 @@ function explain(error: unknown, site: string): string {
 
 export function createHistory({
 	place,
-	listVersions,
+	lists,
 	format,
 	getView,
 	getTab,
@@ -223,57 +226,66 @@ export function createHistory({
 		},
 	};
 
-	/** Lists are kept between histories, because sites limit how many can be loaded. */
-	const lists = new Map<string, Map<number, ReturnType<typeof listVersions>>>();
-	/** Finds the version at a position, counting back from the one being shown. */
-	const createVersionFinder = (): ((position: number) => Promise<Version | undefined>) => {
-		const from = getView().version;
-		const pages = lists.get(from ?? "") ?? new Map<number, ReturnType<typeof listVersions>>();
-		lists.set(from ?? "", pages);
-		let lastPage = Infinity;
-		const readPage = async (page: number): ReturnType<typeof listVersions> => {
-			const reading = pages.get(page) ?? listVersions(page, from);
-			pages.set(page, reading);
-			try {
-				const found = await reading;
-				lastPage = Math.min(lastPage, found.lastPage ?? (found.hasMore ? Infinity : page));
-				return found;
-			} catch (error) {
-				pages.delete(page);
-				throw error;
-			}
-		};
-		return async (position) => {
-			const first = await readPage(1);
-			const size = Math.max(1, first.versions.length);
-			const page = Math.floor(position / size) + 1;
-			if (page > lastPage) {
-				return undefined;
-			}
-			const { versions } = await readPage(page);
-			return versions[position % size];
-		};
-	};
-
 	const showRow = ({ title, key, column, back }: RowHistoryRequest): void => {
-		const findVersion = createVersionFinder();
+		const { version: start } = getView();
 		const tab = getTab();
 		const snapshots = new Map<number, Promise<Snapshot | undefined>>();
 		const seen = new Map<number, Version>();
+		const states = new Map<number, string>();
 		let allowance = VERSIONS_AT_ONCE;
+		let listAllowance = LISTS_AT_ONCE;
+		let pageSize = 1;
+		let lastPage = Infinity;
+
+		const readPage = async (page: number): Promise<Array<Version>> => {
+			if (!lists.has(page, start)) {
+				if (listAllowance === 0) {
+					throw new PausedError();
+				}
+				listAllowance -= 1;
+			}
+			const found = await lists.read(page, start);
+			lastPage = Math.min(lastPage, found.lastPage ?? (found.hasMore ? Infinity : page));
+			return found.versions;
+		};
+		/** Finds the version at a position, counting back from the one being shown. */
+		const findVersion = async (position: number): Promise<Version | undefined> => {
+			const first = await readPage(1);
+			pageSize = Math.max(1, first.length);
+			const page = Math.floor(position / pageSize) + 1;
+			return page > lastPage ? undefined : (await readPage(page))[position % pageSize];
+		};
 
 		const status = h("p", { class: "position", role: "status" });
 		const list = h("ol", { class: "timeline" });
-		const more = h("button", { type: "button", class: "button" }, "Look further back");
+		const more = h("button", { type: "button", class: "button" }, "Keep looking");
 		const actions = h("p", { class: "position" }, more);
 		actions.hidden = true;
 
 		let isLooking = false;
+		let from = 0;
+		/** Says roughly when the next change was, if the search for it stopped part of the way. */
+		const describeGap = (): string => {
+			const positions = [...states.keys()].filter((position) => position >= from);
+			positions.sort((a, b) => a - b);
+			const at = positions.findIndex((position) => states.get(position) !== states.get(from));
+			const older = seen.get(positions[at] ?? -1);
+			const newer = seen.get(positions[at - 1] ?? -1);
+			return older && newer
+				? ` There was a change between ${formatDate(older.date)} and ${formatDate(newer.date)}.`
+				: "";
+		};
 		const report = (): void => {
 			const [oldest] = [...seen].toSorted(([a], [b]) => b - a);
 			const back = oldest ? `, back to ${formatDate(oldest[1].date)}` : "";
 			const checked = `${formatCount(seen.size, "version")} checked${back}.`;
-			status.textContent = isLooking ? `Looking back… ${checked}` : checked;
+			if (isLooking) {
+				status.textContent = `Looking back… ${checked}`;
+			} else {
+				const gap = describeGap();
+				const start = list.children.length === 0 && gap === "" ? "No changes yet. " : "";
+				status.textContent = start + checked + gap;
+			}
 		};
 
 		const readSnapshot = async (position: number): Promise<Snapshot | undefined> => {
@@ -321,13 +333,19 @@ export function createHistory({
 		};
 		const look = async (position: number): Promise<string | undefined> => {
 			const snapshot = await getSnapshot(position);
-			return snapshot && toState(snapshot, column);
+			const state = snapshot && toState(snapshot, column);
+			if (state !== undefined) {
+				states.set(position, state);
+			}
+			return state;
 		};
 
-		let from = 0;
 		/** Adds one change to the list, and says whether there can be any more. */
 		const addNext = async (): Promise<boolean> => {
-			const { newer, older } = await findNextChange(look, from);
+			// The first look says how long a page is.
+			await look(from);
+			const prefer = preferPages(pageSize, (page) => page > lastPage || lists.has(page, start));
+			const { newer, older } = await findNextChange(look, from, prefer);
 			const after = await getSnapshot(newer);
 			const before = older === undefined ? undefined : await getSnapshot(older);
 			if (!after) {
@@ -350,6 +368,7 @@ export function createHistory({
 		const lookBack = async (): Promise<void> => {
 			actions.hidden = true;
 			allowance = VERSIONS_AT_ONCE;
+			listAllowance = LISTS_AT_ONCE;
 			isLooking = true;
 			report();
 			let hasMore = true;
