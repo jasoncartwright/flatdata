@@ -515,6 +515,10 @@ a.button:hover {
 	color: var(--ink);
 }
 
+.changes .stop {
+	margin-left: auto;
+}
+
 .changes p {
 	flex-basis: 100%;
 }
@@ -1207,6 +1211,15 @@ input[type="checkbox"] {
 	/* Room for the mark beside the row number. */
 	.table.is-compared {
 		--gutter: 64px;
+	}
+
+	/* Beside the date, which has space left on its line. */
+	.changes > :first-child {
+		order: -2;
+	}
+
+	.changes .stop {
+		order: -1;
 	}
 
 	.bar {

@@ -83,9 +83,21 @@ export function renderFile(
 		refreshChanges?.();
 	};
 
+	const stopButton = h(
+		"button",
+		{ type: "button", class: "button is-small stop" },
+		"Stop comparing",
+	);
+	stopButton.addEventListener("click", () => {
+		navigation.go(address + viewQuery({ ...view, compare: undefined }));
+	});
+
+	/** Says how the comparison is going, in place of its results. */
 	const say = (text: string): void => {
 		refreshChanges = undefined;
-		changes.replaceChildren(h("p", { class: "strip", role: "status" }, text));
+		changes.replaceChildren(
+			h("div", { class: "strip changes" }, h("span", { role: "status" }, text), stopButton),
+		);
 	};
 
 	/** The version to compare with, once it is known, and how to describe it. */
@@ -162,6 +174,7 @@ export function renderFile(
 			step: (step) => {
 				table?.step(step);
 			},
+			stopButton,
 		});
 		changes.replaceChildren(strip.element);
 		refreshChanges = strip.refresh;

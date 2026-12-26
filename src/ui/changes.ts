@@ -13,6 +13,7 @@ interface ChangesSettings {
 	setOnly: (only?: ChangeKind) => void;
 	setMatchBy: (column?: string) => void;
 	step: (step: 1 | -1) => void;
+	stopButton: HTMLElement;
 }
 
 const KINDS: Array<ChangeKind> = ["added", "removed", "changed"];
@@ -65,6 +66,7 @@ export function changesStrip({
 	setOnly,
 	setMatchBy,
 	step,
+	stopButton,
 }: ChangesSettings): { element: HTMLElement; refresh: () => void } {
 	const { counts, addedColumns, removedColumns, matchedBy } = comparison;
 	const total = counts.added + counts.removed + counts.changed;
@@ -127,6 +129,7 @@ export function changesStrip({
 					h("span", { class: "chips" }, previous, next),
 				]),
 		...(isSame ? [] : [matchSelect(comparison, columns, matchBy, setMatchBy)]),
+		stopButton,
 		...notes.map((note) => h("p", {}, note)),
 	);
 	return { element, refresh };
