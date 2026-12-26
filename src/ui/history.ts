@@ -405,7 +405,7 @@ export function createHistory({
 			h(
 				"p",
 				{ class: "position" },
-				"Versions are checked at wider and wider gaps, so a change that was soon undone can be missed.",
+				"We don’t check every version, so a change that was quickly reversed might not show.",
 			),
 		);
 		void lookBack();
