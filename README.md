@@ -116,6 +116,11 @@ check or test stops the deploy:
 - Build: `npm run check && npm test && npm run build`
 - Deploy: `npx cf deploy --prebuilt`
 
+Other branches aren't built there. GitHub runs the same checks on pull requests.
+
+The build's API token needs Workers Edit and Account Settings Read on the account, Workers Routes Edit on
+`flatdata.app`, and User Details Read and Memberships Read.
+
 ## Licence
 
 [MIT](LICENSE)
