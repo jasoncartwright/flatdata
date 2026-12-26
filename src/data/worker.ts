@@ -10,13 +10,17 @@ import { compareTables, ownKey } from "./compare.ts";
 import type { RowChange } from "./compare.ts";
 import { exportRows } from "./export.ts";
 import type { DataFormat } from "./format.ts";
-import type { Arrangement, FileRequest, Reply, Request, TabInfo } from "./protocol.ts";
+import { findPlaces, placesFrom } from "./places.ts";
+import type { Places } from "./places.ts";
+import type { Arrangement, FileRequest, Reply, Request, RowPlace, TabInfo } from "./protocol.ts";
 import type { RowKey } from "./history.ts";
 import { LoadError, readFile } from "./read.ts";
 import { rowSearch } from "./search.ts";
 import type { Cell, Table } from "./tables.ts";
 
 const MAX_CELL = 300;
+/** Maps get slow with many more than this. */
+const MAX_PLACES = 200_000;
 
 interface Sheet {
 	table: Table;
@@ -27,6 +31,8 @@ interface Sheet {
 	counts: Map<number, number>;
 	/** The columns that tell rows apart, or none. Worked out when first needed. */
 	key?: Array<string>;
+	/** Where the rows seem to be. */
+	places?: Places;
 }
 
 const sheets: Array<Sheet> = [];
@@ -40,11 +46,19 @@ function send(reply: Reply): void {
 }
 
 function toSheet(table: Table, changes?: Sheet["changes"]): Sheet {
-	return { table, columns: describeColumns(table), changes, charts: new Map(), counts: new Map() };
+	return {
+		table,
+		columns: describeColumns(table),
+		changes,
+		charts: new Map(),
+		counts: new Map(),
+		places: findPlaces(table),
+	};
 }
 
-function describeSheet({ table, columns }: Sheet): TabInfo {
-	return { name: table.name, rowCount: table.rows.length, columns };
+function describeSheet({ table, columns, places }: Sheet): TabInfo {
+	const hasPlaces = places !== undefined;
+	return { name: table.name, rowCount: table.rows.length, columns, hasPlaces };
 }
 
 async function load(files: Array<FileRequest>): Promise<void> {
@@ -162,6 +176,25 @@ function countFor({ table, counts }: Sheet, index: number): number {
 	return count;
 }
 
+function sendPlaces(version: number, setting: string, sheet: Sheet, order: Array<number>): void {
+	const { table, changes } = sheet;
+	const found = (setting === "" ? undefined : placesFrom(table, setting)) ?? sheet.places;
+	const places: Array<RowPlace> = [];
+	let missing = 0;
+	let isCut = false;
+	for (const [index, position] of order.entries()) {
+		const geometry = found?.read(table.rows[position] ?? []);
+		if (!geometry) {
+			missing += 1;
+		} else if (places.length < MAX_PLACES) {
+			places.push({ index, geometry, change: changes?.[position]?.kind });
+		} else {
+			isCut = true;
+		}
+	}
+	send({ type: "places", version, columns: found?.columns, places, missing, isCut });
+}
+
 function answer(
 	request: Extract<Request, { version: number }>,
 	sheet: Sheet,
@@ -181,11 +214,13 @@ function answer(
 			changes: changes && positions.map((position) => shortenChange(changes[position])),
 		});
 	} else if (request.type === "row") {
-		const { index } = request;
+		const { index, isForMap } = request;
 		const position = order[index] ?? -1;
 		const row = rowAt(position);
 		const change = changes?.[position];
-		send({ type: "row", version, index, row, change, key: keyFor(sheet, row) });
+		send({ type: "row", version, index, row, change, key: keyFor(sheet, row), isForMap });
+	} else if (request.type === "places") {
+		sendPlaces(version, request.setting, sheet, order);
 	} else if (request.type === "step") {
 		const index = findChange(sheet, order, request.from, request.step);
 		const change = changes?.[order[index ?? -1] ?? -1];

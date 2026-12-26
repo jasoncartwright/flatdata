@@ -8,8 +8,8 @@ Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, GeoJSON, TopoJS
 - `flatdata.app/github.com/givefood/data/foodbanks.csv`
 - `flatdata.app/gitlab.com/group/project/-/blob/main/data.json`
 
-You can search every column at once, sort, filter and pin columns, see a summary of each one, and
-download the rows you end up with. The link keeps what you did. It replaces flatgithub.com, so its old links work here once you
+You can search every column at once, sort, filter and pin columns, see a summary of each one, put
+rows on a map, and download the rows you end up with. The link keeps what you did. It replaces flatgithub.com, so its old links work here once you
 change the domain.
 
 On GitHub, GitLab, Codeberg, Bitbucket and Hugging Face you can also:
@@ -27,7 +27,8 @@ give out earlier versions. On GitHub and GitLab, an access token opens private r
 
 Everything runs in the visitor's browser. Files go straight from their own site to the browser, and
 Cloudflare only serves the page itself. There is no server code, database, proxy or API key. The
-page has no libraries in it either.
+only library is [MapLibre](https://github.com/maplibre/maplibre-gl-js), which draws the maps. It is
+copied into `vendor` rather than loaded from a CDN, and only downloaded when someone opens a map.
 
 That means a file only opens if its site lets other sites read it (with an
 `Access-Control-Allow-Origin` header). Every source below and many open data sites do.
@@ -77,6 +78,15 @@ the address of each page it serves, as it does for any site.
 sites have a `q` of their own, so an address that doesn't end in a data file's name keeps it: in
 `flatdata.app/example.com/search?q=bread` it goes to example.com.
 
+### Maps
+
+`src/data/places.ts` works out where rows are: from pairs of column names such as `lat` and `lng`, a
+column with two numbers in it, well-known text, or GeoJSON. It checks that at least half of the filled
+rows make sense before the page offers a map. `?map=` opens it, and can name the columns to use.
+
+The background map is the Bright style from maptiles.opencommons.uk. That site sees which tiles are
+asked for, but never the rows. Up to 200,000 rows are drawn.
+
 ### Links
 
 Add `#L19` to go to row 19. Rows are numbered in the order shown, so sorting or filtering takes it off
@@ -111,6 +121,7 @@ because every version has to be downloaded.
 - `docs.html` and `docs`: the docs pages. `src/docs.ts` marks the section being read
 - `src/sources`: turns addresses into places to read from
 - `src/data`: downloads, parses, compares, sorts and filters in a background thread
+- `src/map`: loads MapLibre from `vendor/maplibre-gl`, whose README says how to update it
 - `src/ui`: the pages, the table and the pickers
 - `src/view.ts`: keeps sorting, filters and the rest in the link
 

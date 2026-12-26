@@ -6,7 +6,7 @@
 		<title>Using the table - Docs - Flat Data</title>
 		<meta
 			name="description"
-			content="Search, filter and sort a file, see charts of its columns, and download the rows you want."
+			content="Search, filter and sort a file, see it on a map, and download the rows you want."
 		/>
 		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
@@ -69,6 +69,30 @@
 				through the table, and Enter to open a row.
 			</p>
 			<p>To link to a row, click its number and copy the address.</p>
+
+			<h2 id="map">See rows on a map</h2>
+			<p>
+				If a file says where its rows are, a <strong>Map</strong> button appears beside the search
+				box. The map shows the rows that match your search and filters, such as
+				<a href="/github.com/givefood/data/foodbanks.csv?q=cornwall&amp;map="
+					>food banks in Cornwall</a
+				>.
+			</p>
+			<p>
+				Click a place on the map to see what it is and find its row in the table. Point at a row in
+				the table to see where it is on the map.
+			</p>
+			<p>Locations can be:</p>
+			<ul>
+				<li>two columns, such as <code>lat</code> and <code>lng</code></li>
+				<li>one column with both numbers, such as <code>51.5,-0.12</code></li>
+				<li>well-known text, such as <code>POINT(-0.12 51.5)</code></li>
+				<li>GeoJSON points, lines and areas.</li>
+			</ul>
+			<p>
+				The button in the corner of the map says which columns it uses. Click it to choose others.
+				Postcodes and addresses can't be mapped, and nor can TopoJSON shapes.
+			</p>
 
 			<h2 id="tabs">Files with several lists</h2>
 			<p>

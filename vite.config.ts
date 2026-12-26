@@ -37,11 +37,11 @@ export default defineConfig({
 			],
 		},
 	},
-	fmt: { useTabs: true },
+	fmt: { useTabs: true, ignorePatterns: ["vendor/**"] },
 	lint: {
 		extends: [workersLint],
 		env: workersLint.env,
-		ignorePatterns: workersLint.ignorePatterns,
+		ignorePatterns: [...(workersLint.ignorePatterns ?? []), "vendor/**"],
 		options: { typeAware: true, typeCheck: true },
 		overrides: [
 			{

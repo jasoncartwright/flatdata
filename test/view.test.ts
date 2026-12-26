@@ -9,6 +9,7 @@ describe("view", () => {
 			tab: "a & b",
 			sort: { column: "Price, GBP", descending: true },
 			pinned: "naïve=yes",
+			map: "lat, north,lng",
 			filters: { "50% & up": "a=b&c", count: "10,", kind: "=a,b\nc=d\n" },
 			compare: "previous",
 			matchBy: "",
@@ -34,6 +35,11 @@ describe("view", () => {
 	it("tells no pinned column from the usual one", () => {
 		expect(parseView(viewQuery({ filters: {}, pinned: "" }))).toEqual({ filters: {}, pinned: "" });
 		expect(parseView("")).toEqual({ filters: {} });
+	});
+
+	it("tells a map with no columns named from no map", () => {
+		expect(parseView("?map")).toEqual({ filters: {}, map: "" });
+		expect(parseView(viewQuery({ filters: {}, map: "" }))).toEqual({ filters: {}, map: "" });
 	});
 
 	it("ignores nonsense", () => {

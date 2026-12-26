@@ -6,12 +6,22 @@ import type { ChangeKind, ComparisonSummary, RowChange } from "./compare.ts";
 import type { ExportFormat } from "./export.ts";
 import type { DataFormat } from "./format.ts";
 import type { RowKey } from "./history.ts";
+import type { Geometry, PlaceColumns } from "./places.ts";
 import type { Cell } from "./tables.ts";
 
 export interface TabInfo {
 	name?: string;
 	rowCount: number;
 	columns: Array<Column>;
+	/** Whether some columns seem to say where each row is. */
+	hasPlaces: boolean;
+}
+
+/** Where one of the rows being shown is. */
+export interface RowPlace {
+	index: number;
+	geometry: Geometry;
+	change?: ChangeKind;
 }
 
 /** One place a file can be downloaded from. */
@@ -37,7 +47,10 @@ export type Request =
 	| { type: "compare"; files: Array<FileRequest>; tab: number; matchBy?: string }
 	| { type: "arrange"; version: number; arrangement: Arrangement }
 	| { type: "rows"; version: number; block: number; start: number; end: number }
-	| { type: "row"; version: number; index: number }
+	/** The answer says whether it was asked for by the map, which only shows some of it. */
+	| { type: "row"; version: number; index: number; isForMap?: boolean }
+	/** An empty setting works out which columns to use. */
+	| { type: "places"; version: number; setting: string }
 	/** Finds the next changed row after this one, or before it when step is -1. */
 	| { type: "step"; version: number; from: number; step: 1 | -1 }
 	| { type: "chart"; version: number; column: number }
@@ -77,6 +90,18 @@ export type Reply =
 			row: Array<Cell>;
 			change?: RowChange;
 			key?: RowKey;
+			isForMap?: boolean;
+	  }
+	/** The columns are absent when none say where the rows are. */
+	| {
+			type: "places";
+			version: number;
+			columns?: PlaceColumns;
+			places: Array<RowPlace>;
+			/** How many rows have no location that can be read. */
+			missing: number;
+			/** Whether there were too many to send them all. */
+			isCut: boolean;
 	  }
 	/** With the columns that changed, when only some did. */
 	| { type: "step"; version: number; index?: number; columns: Array<number> }
