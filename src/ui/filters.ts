@@ -12,6 +12,35 @@ export interface Filter {
 	show: (value: string) => void;
 }
 
+/** The box that looks in every column. */
+export function createSearch(value: string, apply: (words: string) => void): HTMLInputElement {
+	const input = h("input", {
+		type: "search",
+		class: "search",
+		value,
+		"aria-label": "Search every column",
+		placeholder: "Search every column",
+		autocomplete: "off",
+		spellcheck: "false",
+	});
+	let last = value;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const applyNow = (): void => {
+		clearTimeout(timer);
+		const words = input.value.trim();
+		if (words !== last) {
+			last = words;
+			apply(words);
+		}
+	};
+	input.addEventListener("input", () => {
+		clearTimeout(timer);
+		timer = setTimeout(applyNow, TYPING_PAUSE_MS);
+	});
+	input.addEventListener("change", applyNow);
+	return input;
+}
+
 /** Boxes to type in: some text, or the two ends of a range. */
 function typedFilter({ name, type }: Column, apply: (value: string) => void): Filter {
 	const makeInput = (label: string, placeholder: string): HTMLInputElement =>

@@ -1,5 +1,6 @@
 /** How a file is being looked at. All of it lives in the query string, so links reopen it. */
 import type { ChangeKind } from "./data/compare.ts";
+import { formatOf } from "./data/format.ts";
 
 export interface Sort {
 	column: string;
@@ -14,6 +15,8 @@ export interface View {
 	sort?: Sort;
 	/** The column kept in sight. Absent means the first, and empty means none. */
 	pinned?: string;
+	/** Words to find in any column. */
+	search?: string;
 	filters: Record<string, string>;
 	/** The version to show changes since: PREVIOUS, or the ID of any other. */
 	compare?: string;
@@ -30,6 +33,7 @@ export const PREVIOUS = "previous";
 export const VIEW_PARAMS = [
 	"sha",
 	"tab",
+	"q",
 	"sort",
 	"stickyColumnName",
 	"filters",
@@ -42,6 +46,17 @@ export const VIEW_PARAMS = [
 const KINDS: ReadonlyArray<ChangeKind> = ["added", "removed", "changed"];
 const VERSION = /^[a-f\d]{7,64}$/iu;
 
+/** Separates a file's address from its own query, so that what follows a real ? is the page's. */
+const OWN_QUERY = "%3F";
+
+/**
+ * Many sites have a search of their own that uses q. An address that doesn't name a data file, such
+ * as example.com/search?q=bread, keeps it unless the page has marked where the file's query ends.
+ */
+export function isPageSearch(pathname: string): boolean {
+	return formatOf(pathname) !== undefined || pathname.toUpperCase().includes(OWN_QUERY);
+}
+
 function decode(text: string): string {
 	try {
 		return decodeURIComponent(text);
@@ -50,7 +65,7 @@ function decode(text: string): string {
 	}
 }
 
-export function parseView(search: string): View {
+export function parseView(search: string, pathname = ""): View {
 	const params = new URLSearchParams(search);
 	const view: View = { filters: {} };
 
@@ -71,6 +86,10 @@ export function parseView(search: string): View {
 	const pinned = params.get("stickyColumnName");
 	if (pinned !== null) {
 		view.pinned = pinned;
+	}
+	const words = params.get("q")?.trim();
+	if (words && isPageSearch(pathname)) {
+		view.search = words;
 	}
 	const sort = /^(?<column>.+),(?<direction>asc|desc)$/su.exec(params.get("sort") ?? "")?.groups;
 	if (sort?.column !== undefined) {
@@ -107,6 +126,9 @@ export function viewQuery(view: View): string {
 	if (view.tab !== undefined) {
 		params.set("tab", view.tab);
 	}
+	if (view.search) {
+		params.set("q", view.search);
+	}
 	if (view.sort) {
 		params.set("sort", `${view.sort.column},${view.sort.descending ? "desc" : "asc"}`);
 	}
@@ -122,4 +144,10 @@ export function viewQuery(view: View): string {
 	}
 	const query = params.toString();
 	return query === "" ? "" : `?${query}`;
+}
+
+/** The address of a file as it is being looked at. */
+export function viewAddress(address: string, view: View): string {
+	const marker = view.search && !isPageSearch(address) ? OWN_QUERY : "";
+	return address + marker + viewQuery(view);
 }

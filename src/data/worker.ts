@@ -13,6 +13,7 @@ import type { DataFormat } from "./format.ts";
 import type { Arrangement, FileRequest, Reply, Request, TabInfo } from "./protocol.ts";
 import type { RowKey } from "./history.ts";
 import { LoadError, readFile } from "./read.ts";
+import { rowSearch } from "./search.ts";
 import type { Cell, Table } from "./tables.ts";
 
 const MAX_CELL = 300;
@@ -47,8 +48,8 @@ function describeSheet({ table, columns }: Sheet): TabInfo {
 }
 
 async function load(files: Array<FileRequest>): Promise<void> {
-	const { bytes, tables } = await readFile(files, fileFormat, (soFar) => {
-		send({ type: "progress", bytes: soFar });
+	const { bytes, tables } = await readFile(files, fileFormat, (soFar, total) => {
+		send({ type: "progress", bytes: soFar, total });
 	});
 	sheets.push(...tables.map((table) => toSheet(table)));
 	send({ type: "loaded", bytes, tabs: sheets.map(describeSheet) });
@@ -103,15 +104,18 @@ function shortenChange(change: RowChange | undefined): RowChange | undefined {
 }
 
 function show(version: number, arrangement: Arrangement): void {
-	const { tab, only, isCompared } = arrangement;
+	const { tab, only, search, isCompared } = arrangement;
 	const sheet = isCompared && compared?.tab === tab ? compared.sheet : sheets[tab];
 	if (sheet) {
 		const { table, columns, changes } = sheet;
+		const isFound = search === undefined ? undefined : rowSearch(search);
 		const order = arrange(
 			table,
 			columns,
 			arrangement,
-			only && ((position) => changes?.[position]?.kind === only),
+			(position) =>
+				(only === undefined || changes?.[position]?.kind === only) &&
+				(isFound?.(table.rows[position] ?? []) ?? true),
 		);
 		shown = { version, sheet, order };
 		send({ type: "arranged", version, count: order.length });

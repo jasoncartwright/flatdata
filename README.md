@@ -8,8 +8,8 @@ Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, GeoJSON, TopoJS
 - `flatdata.app/github.com/givefood/data/foodbanks.csv`
 - `flatdata.app/gitlab.com/group/project/-/blob/main/data.json`
 
-You can sort, filter and pin columns, see a summary of each one, and download the rows you end up
-with. The link keeps what you did. It replaces flatgithub.com, so its old links work here once you
+You can search every column at once, sort, filter and pin columns, see a summary of each one, and
+download the rows you end up with. The link keeps what you did. It replaces flatgithub.com, so its old links work here once you
 change the domain.
 
 On GitHub and GitLab you can also:
@@ -52,6 +52,12 @@ A token stays in the visitor's browser: until they close the tab, or for longer 
 only sent to the site it is for. While one is saved, the fivebar visitor counter isn't loaded, so no
 other site's code runs beside the token or hears the names of private files. Cloudflare still sees
 the address of each page it serves, as it does for any site.
+
+### Searching
+
+`?q=` finds the rows that hold every word, in any column. Words in quotes are kept together. Some
+sites have a `q` of their own, so an address that doesn't end in a data file's name keeps it: in
+`flatdata.app/example.com/search?q=bread` it goes to example.com.
 
 ### Comparing versions
 

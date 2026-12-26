@@ -1,16 +1,38 @@
+import { splitMatches } from "../data/search.ts";
+
 type Attributes = Record<string, string | number | boolean | undefined>;
 
 const LINK = /^https?:\/\/\S+$/iu;
+const MAX_BEFORE_MATCH = 30;
+const KEPT_BEFORE_MATCH = 16;
 const EMAIL = /^[\w.+-]+@[a-z\d-]+(?:\.[a-z\d-]+)+$/iu;
 
-/** Turns a value from a file into text, or a link when it is a web or email address. */
-export function linked(text: string): Node {
+/**
+ * Turns a value from a file into text, or a link when it is a web or email address, and marks the
+ * words that were searched for. Where there is only room for one line, what comes before the first of
+ * them is cut short, so that it can be seen.
+ */
+export function linked(
+	text: string,
+	search = "",
+	isOneLine = false,
+): DocumentFragment | HTMLElement {
+	const [start = "", ...rest] = splitMatches(text, search);
+	const isCut = isOneLine && rest.length > 0 && start.length > MAX_BEFORE_MATCH;
+	const parts = [
+		isCut ? `…${start.slice(-KEPT_BEFORE_MATCH)}` : start,
+		...rest.map((part, index) => (index % 2 === 0 ? h("mark", {}, part) : part)),
+	];
 	if (EMAIL.test(text)) {
-		return h("a", { href: `mailto:${text}` }, text);
+		return h("a", { href: `mailto:${text}` }, ...parts);
 	}
-	return LINK.test(text)
-		? h("a", { href: text, target: "_blank", rel: "noopener noreferrer nofollow" }, text)
-		: document.createTextNode(text);
+	if (LINK.test(text)) {
+		const attributes = { href: text, target: "_blank", rel: "noopener noreferrer nofollow" };
+		return h("a", attributes, ...parts);
+	}
+	const fragment = document.createDocumentFragment();
+	fragment.append(...parts);
+	return fragment;
 }
 
 /** Makes an element. Text is always set as text, never as HTML. */

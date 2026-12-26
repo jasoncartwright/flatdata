@@ -1,5 +1,5 @@
 /** Works out which source an address belongs to. */
-import { VIEW_PARAMS } from "../view.ts";
+import { isPageSearch, VIEW_PARAMS } from "../view.ts";
 import { github } from "./github.ts";
 import { gitlab } from "./gitlab.ts";
 import type { Owner, Place, Source, Target } from "./source.ts";
@@ -53,7 +53,8 @@ export function findPlace(pathname: string, search: string): Found {
 		.split("&")
 		.filter((pair) => {
 			const name = pair.split("=", 1)[0] ?? "";
-			return pair !== "" && (name === "filename" || !names.includes(name));
+			const isOwn = name === "filename" || (name === "q" && !isPageSearch(pathname));
+			return pair !== "" && (isOwn || !names.includes(name));
 		});
 	return find(path.replaceAll(/%25(?=2f|3f)/giu, "%"), [...queries, ...others].join("&"));
 }

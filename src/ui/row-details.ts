@@ -18,6 +18,8 @@ interface RowDetails {
 	index: number;
 	count: number;
 	go: (index: number) => void;
+	/** The words to mark, when the rows were searched. */
+	search?: string;
 	/** The column that was clicked. */
 	column?: number;
 	key?: RowKey;
@@ -25,8 +27,8 @@ interface RowDetails {
 	showHistory?: (request: RowHistoryRequest) => void;
 }
 
-function valueOf(cell: Cell | undefined): Node {
-	return isEmpty(cell) ? h("span", { class: "is-empty" }, "Empty") : linked(String(cell));
+function valueOf(cell: Cell | undefined, search?: string): Node {
+	return isEmpty(cell) ? h("span", { class: "is-empty" }, "Empty") : linked(String(cell), search);
 }
 
 /** What the row is about: the value in its name column, or in the first one if that is text. */
@@ -99,7 +101,7 @@ export function showRow(details: RowDetails): void {
 						name,
 						...historyButton("history-button", name),
 					),
-					h("dd", isChanged ? { class: "is-changed" } : {}, valueOf(row[position])),
+					h("dd", isChanged ? { class: "is-changed" } : {}, valueOf(row[position], details.search)),
 					...(isChanged
 						? [h("dd", { class: "was" }, "Was ", h("del", {}, valueOf(before?.get(position))))]
 						: []),

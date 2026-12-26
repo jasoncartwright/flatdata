@@ -6,6 +6,7 @@ import { readTables } from "./tables.ts";
 import type { Table } from "./tables.ts";
 
 const MAX_BYTES = 100 * 1024 * 1024;
+const MEASURE_AFTER_MS = 300;
 const WEB_PAGE = /^\s*<(?:!doctype html|html)\b/iu;
 const LFS_POINTER = "version https://git-lfs.github.com/spec/";
 
@@ -30,6 +31,33 @@ function codeFor(status: number): LoadErrorCode {
 		return "bad_token";
 	}
 	return status === 404 ? "not_found" : "refused";
+}
+
+/** Says how much has arrived, and how much there is once that is known. */
+type OnProgress = (bytes: number, total?: number) => void;
+
+function toSize(text: string | null): number | undefined {
+	const size = Number(text);
+	return size > 0 ? size : undefined;
+}
+
+/**
+ * Asks how big a file is. Most sites compress what they send and only give the smaller size, but
+ * browsers ask for part of a file uncompressed, so asking for a part that is all of it gives the
+ * full size. HEAD means none of it is sent.
+ */
+async function measure(url: string, headers?: Record<string, string>): Promise<number | undefined> {
+	try {
+		const { ok, headers: found } = await fetch(url, {
+			method: "HEAD",
+			headers: { ...headers, Range: "bytes=0-" },
+			credentials: "omit",
+			referrerPolicy: "no-referrer",
+		});
+		return ok ? toSize(found.get("content-length")) : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /** Tries each place in turn, moving on only when the file isn't there. */
@@ -58,14 +86,23 @@ async function request(files: Array<FileRequest>): Promise<Response> {
 	throw new LoadError(code);
 }
 
-async function download(
-	files: Array<FileRequest>,
-	onProgress?: (bytes: number) => void,
-): Promise<Download> {
+async function download(files: Array<FileRequest>, onProgress?: OnProgress): Promise<Download> {
 	const response = await request(files);
 	if (!response.body) {
 		throw new LoadError("refused");
 	}
+
+	// GitLab says how big the file is. Others are asked, if it is taking long enough to matter.
+	let total = toSize(response.headers.get("x-gitlab-size"));
+	const isUnknown = onProgress !== undefined && total === undefined;
+	const { headers } = files.find(({ url }) => url === response.url) ?? {};
+	const timer = isUnknown
+		? setTimeout(() => {
+				void measure(response.url, headers).then((size) => {
+					total = size;
+				});
+			}, MEASURE_AFTER_MS)
+		: undefined;
 
 	const chunks: Array<Uint8Array<ArrayBuffer>> = [];
 	const reader = response.body.getReader();
@@ -74,15 +111,18 @@ async function download(
 		// Each chunk has to arrive before the next can be asked for.
 		const { done, value } = await reader.read();
 		if (done) {
+			clearTimeout(timer);
+			onProgress?.(bytes, bytes);
 			break;
 		}
 		bytes += value.byteLength;
-		if (bytes > MAX_BYTES) {
+		if (Math.max(bytes, total ?? 0) > MAX_BYTES) {
+			clearTimeout(timer);
 			await reader.cancel();
 			throw new LoadError("too_large");
 		}
 		chunks.push(value);
-		onProgress?.(bytes);
+		onProgress?.(bytes, total);
 	}
 
 	const buffer = await new Blob(chunks).arrayBuffer();
@@ -109,7 +149,7 @@ function decodeText(buffer: ArrayBuffer): string {
 export async function readFile(
 	files: Array<FileRequest>,
 	format?: DataFormat,
-	onProgress?: (bytes: number) => void,
+	onProgress?: OnProgress,
 ): Promise<{ bytes: number; tables: Array<Table> }> {
 	const { bytes, text, contentType } = await download(files, onProgress);
 	if (text.startsWith(LFS_POINTER)) {

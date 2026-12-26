@@ -11,7 +11,7 @@ import type { Cell } from "../data/tables.ts";
 import type { View } from "../view.ts";
 import { fillChart, fillNote, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
-import { createFilter, describeFilter } from "./filters.ts";
+import { createFilter, createSearch, describeFilter } from "./filters.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { menuButton } from "./menu.ts";
 import { showRow } from "./row-details.ts";
@@ -72,8 +72,8 @@ function columnWidth({ name, length }: Column): number {
 	return Math.round(Math.min(Math.max(wanted, MIN_WIDTH), MAX_WIDTH));
 }
 
-function cellContent(value: Cell | undefined): Node | string {
-	return value === null || value === undefined ? "" : linked(String(value));
+function cellContent(value: Cell | undefined, search?: string): Node | string {
+	return value === null || value === undefined ? "" : linked(String(value), search, true);
 }
 
 const MARKS: Record<ChangeKind, string> = { added: "+", removed: "−", changed: "~" };
@@ -126,6 +126,9 @@ export function createTable({
 	const requested = new Set<number>();
 
 	const summary = h("p", { class: "summary", role: "status" });
+	const search = createSearch(view.search ?? "", (words) => {
+		change({ ...current, search: words === "" ? undefined : words });
+	});
 	const clearButton = h("button", { type: "button", class: "link-button" }, "Clear filters");
 	const filterChips = h("span", { class: "chips" });
 	const newColumns = new Set(comparison?.addedColumns);
@@ -156,7 +159,7 @@ export function createTable({
 	const element = h(
 		"div",
 		{ class: comparison ? "table is-compared" : "table" },
-		h("div", { class: "strip" }, summary, filterChips, clearButton, download),
+		h("div", { class: "strip" }, search, summary, filterChips, clearButton, download),
 		scroller,
 		empty,
 	);
@@ -202,6 +205,7 @@ export function createTable({
 			tab,
 			sort: current.sort,
 			filters: current.filters,
+			search: current.search,
 			isCompared: comparison !== undefined,
 			only: current.only,
 		};
@@ -210,7 +214,10 @@ export function createTable({
 
 	const change = (next: View): void => {
 		const isOnlyPin =
-			next.sort === current.sort && next.filters === current.filters && next.only === current.only;
+			next.sort === current.sort &&
+			next.filters === current.filters &&
+			next.search === current.search &&
+			next.only === current.only;
 		current = next;
 		for (const cell of headerCells.values()) {
 			cell.refresh();
@@ -362,7 +369,7 @@ export function createTable({
 			const cell = h(
 				"div",
 				{ class: names.join(" "), role: "cell", "aria-colindex": column + 2 },
-				values ? cellContent(values[column]) : "",
+				values ? cellContent(values[column], current.search) : "",
 				...(isEmpty(old) ? [] : [" ", h("del", {}, String(old))]),
 			);
 			cell.style.width = `${String(widths[column])}px`;
@@ -506,7 +513,7 @@ export function createTable({
 
 	const describe = (): void => {
 		const filters = drawFilterChips();
-		const isPartial = filters > 0 || current.only !== undefined;
+		const isPartial = filters > 0 || current.search !== undefined || current.only !== undefined;
 		const total = formatCount(rowCount, "row");
 		summary.textContent = isPartial
 			? `${formatNumber(count)} of ${total}`
@@ -514,7 +521,7 @@ export function createTable({
 		// One filter can be removed where it is named.
 		clearButton.hidden = filters < 2;
 		download.hidden = count === 0;
-		empty.textContent = rowCount === 0 ? "This file has no rows." : "No rows match these filters.";
+		empty.textContent = rowCount === 0 ? "This file has no rows." : "No rows match.";
 		empty.hidden = count > 0;
 		scroller.setAttribute("aria-rowcount", String(count + 1));
 	};
@@ -663,6 +670,7 @@ export function createTable({
 					change: reply.change,
 					index: reply.index,
 					count,
+					search: current.search,
 					column: clickedColumn,
 					key: reply.key,
 					showHistory,

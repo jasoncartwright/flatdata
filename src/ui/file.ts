@@ -5,13 +5,14 @@ import type { ComparisonSummary } from "../data/compare.ts";
 import { FORMAT_NAMES, formatOf } from "../data/format.ts";
 import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
-import { PREVIOUS, viewQuery } from "../view.ts";
+import { PREVIOUS, viewAddress } from "../view.ts";
 import type { View } from "../view.ts";
 import { accessButton } from "./access.ts";
 import { SHORT_ID, topBar } from "./bar.ts";
 import { changesStrip } from "./changes.ts";
-import { formatBytes, formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
+import { formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
 import { createHistory } from "./history.ts";
+import { createLoading } from "./loading.ts";
 import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 import { closePanel } from "./panel.ts";
@@ -85,15 +86,15 @@ export function renderFile(
 		return { element, close };
 	}
 
-	const loading = h("p", { class: "loading", role: "status" }, "Loading…");
-	content.append(loading);
+	const loading = createLoading();
+	content.append(loading.element);
 	const tabBar = h("nav", { class: "tabs", "aria-label": "Lists in this file" });
 	const about = h("div", {});
 	const changes = h("div", {});
 
 	const saveView = (next: View): void => {
 		view = next;
-		navigation.replace(address + viewQuery(view));
+		navigation.replace(viewAddress(address, view));
 		refreshChanges?.();
 	};
 
@@ -103,7 +104,7 @@ export function renderFile(
 		"Stop comparing",
 	);
 	stopButton.addEventListener("click", () => {
-		navigation.go(address + viewQuery({ ...view, compare: undefined }));
+		navigation.go(viewAddress(address, { ...view, compare: undefined }));
 	});
 
 	/** Says how the comparison is going, in place of its results. */
@@ -161,8 +162,8 @@ export function renderFile(
 				h("span", {}, formatNumber(rowCount)),
 			);
 			button.addEventListener("click", () => {
-				const { version, compare } = view;
-				saveView({ version, compare, tab: name, filters: {} });
+				const { version, compare, search } = view;
+				saveView({ version, compare, search, tab: name, filters: {} });
 				showTab(position);
 				tabBar.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 			});
@@ -217,7 +218,7 @@ export function renderFile(
 
 	const receive = (reply: Reply): void => {
 		if (reply.type === "progress") {
-			loading.textContent = `Loading… ${formatBytes(reply.bytes)}`;
+			loading.update(reply.bytes, reply.total);
 		} else if (reply.type === "loaded") {
 			({ tabs, bytes: size } = reply);
 			const named = tabs.findIndex(({ name }) => name !== undefined && name === view.tab);

@@ -58,7 +58,7 @@ function render(): { title: string; screen: Screen } {
 	if ("listRepositories" in place) {
 		return { title: `${place.title} - Flat Data`, screen: renderOwner(place) };
 	}
-	const view = parseView(location.search);
+	const view = parseView(location.search, location.pathname);
 	const { path, title } = place;
 	return {
 		title: `${path ?? title} - Flat Data`,

@@ -24,6 +24,7 @@ export interface Arrangement {
 	tab: number;
 	sort?: Sort;
 	filters: Record<string, string>;
+	search?: string;
 	/** Whether to show the comparison made last, rather than the file on its own. */
 	isCompared: boolean;
 	/** Shows only rows that changed in this way. */
@@ -54,7 +55,8 @@ export type LoadErrorCode =
 	| "stored_elsewhere";
 
 export type Reply =
-	| { type: "progress"; bytes: number }
+	/** The total is absent until it is known, and is reached when only opening the file is left. */
+	| { type: "progress"; bytes: number; total?: number }
 	| { type: "loaded"; bytes: number; tabs: Array<TabInfo> }
 	| { type: "failed"; code: LoadErrorCode; detail?: string }
 	| { type: "compared"; tab: number; info: TabInfo; comparison: ComparisonSummary }

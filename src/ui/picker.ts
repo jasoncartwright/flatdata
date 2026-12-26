@@ -98,6 +98,7 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 	let isAsked = false;
 	let notesRunning = 0;
 	let failures = 0;
+	const failed = new Set<string>();
 	const setNote = (id: string, text: string): void => {
 		noteTexts.set(id, text);
 		const item = list.children[shown.findIndex((option) => option.id === id)];
@@ -125,6 +126,7 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 						},
 						() => {
 							failures += 1;
+							failed.add(id);
 							setNote(id, "Couldn't check what changed");
 						},
 					)
@@ -253,6 +255,12 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 		panel.hidden = false;
 		button.setAttribute("aria-expanded", "true");
 		input.value = "";
+		// Sites that were busy may answer now.
+		for (const id of failed) {
+			noteTexts.delete(id);
+		}
+		failed.clear();
+		failures = 0;
 		draw();
 		input.focus();
 		if (options.length === 0) {
