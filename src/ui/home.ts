@@ -8,10 +8,7 @@ const EXAMPLES: Array<[address: string, about: string]> = [
 		"What the last update to that file changed",
 	],
 	["ourworldindata.org/grapher/life-expectancy.csv", "Life expectancy by country since 1950"],
-	[
-		"gitlab.com/diw-evu/oet/openenergytracker/-/blob/main/docs/germany/data/pv.csv",
-		"Solar power in Germany, against its targets",
-	],
+	["gitlab.com/crossref/retraction-watch-data/retraction_watch.csv", "Retracted scientific papers"],
 	["www.gov.uk/bank-holidays.json", "UK bank holidays"],
 	["github.com/datasets/country-codes/data/country-codes.csv", "Country names and codes"],
 	["github.com/vega/vega-datasets/data/cars.json", "Cars from 1970 to 1982"],
