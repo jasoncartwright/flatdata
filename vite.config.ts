@@ -19,7 +19,7 @@ export default defineConfig({
 		},
 		cloudflare(),
 	],
-	build: { rolldownOptions: { input: ["index.html", "home.html"] } },
+	build: { rolldownOptions: { input: ["index.html", "home.html", "docs.html"] } },
 	fmt: { useTabs: true },
 	lint: {
 		extends: [workersLint],

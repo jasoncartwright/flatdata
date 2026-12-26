@@ -1,0 +1,214 @@
+/* The docs page. It uses the colours and the bar from style.css. */
+
+.docs {
+	display: grid;
+	grid-template-columns: minmax(0, 720px) 220px;
+	gap: 64px;
+	justify-content: center;
+	padding: 40px 20px 96px;
+}
+
+.docs main {
+	font-size: 16px;
+	line-height: 1.6;
+}
+
+.docs h1 {
+	margin-bottom: 12px;
+	font-size: 40px;
+	line-height: 1.1;
+	letter-spacing: -0.03em;
+}
+
+.docs h2 {
+	margin-top: 56px;
+	padding-top: 24px;
+	border-top: 1px solid var(--line);
+	font-size: 26px;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+
+.docs h3 {
+	margin: 32px 0 0;
+	font-size: 18px;
+	line-height: 1.3;
+}
+
+.docs :is(h2, h3) {
+	scroll-margin-top: 24px;
+}
+
+.docs main :is(p, ul, pre, table) {
+	margin-top: 12px;
+}
+
+.docs main ul {
+	padding-left: 20px;
+	list-style: disc;
+}
+
+.docs main li {
+	margin-top: 4px;
+}
+
+.docs code,
+.docs pre {
+	font-family: var(--mono);
+	font-size: 14px;
+}
+
+.docs :not(pre) > code {
+	padding: 1px 5px;
+	border-radius: 4px;
+	background: var(--hover);
+	overflow-wrap: anywhere;
+}
+
+.docs pre {
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--panel);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.docs table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.docs :is(th, td) {
+	padding: 9px 16px 9px 0;
+	border-bottom: 1px solid var(--line);
+	text-align: left;
+	vertical-align: top;
+}
+
+.docs :is(th, td):last-child {
+	padding-right: 0;
+}
+
+.parameters :is(th, td:last-child) code {
+	white-space: nowrap;
+}
+
+.docs thead th {
+	color: var(--quiet);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.docs tbody th {
+	font-weight: 600;
+}
+
+.docs nav {
+	position: sticky;
+	top: 24px;
+	align-self: start;
+	overflow: auto;
+	max-height: calc(100dvh - 48px);
+	overscroll-behavior: contain;
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+.docs nav p {
+	margin-bottom: 6px;
+	padding-left: 14px;
+	font-weight: 600;
+}
+
+.docs nav a {
+	display: block;
+	padding: 4px 8px 4px 12px;
+	border-left: 2px solid var(--line);
+	color: var(--quiet);
+	text-decoration: none;
+}
+
+.docs nav li li a {
+	padding-left: 26px;
+}
+
+.docs nav a:hover {
+	color: var(--ink);
+}
+
+.docs nav a:focus-visible {
+	outline-offset: -2px;
+}
+
+.docs nav a[aria-current] {
+	border-left-color: var(--link);
+	color: var(--link);
+	font-weight: 600;
+}
+
+/* With no room beside the text, the main sections are listed under the introduction. */
+@media (width < 900px) {
+	.docs {
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+		padding-top: 24px;
+	}
+
+	/* This lets the list go between two parts of it. */
+	.docs main {
+		display: contents;
+	}
+
+	.docs h1,
+	.docs h1 + p {
+		order: -2;
+	}
+
+	.docs nav {
+		position: static;
+		order: -1;
+		align-self: stretch;
+		max-height: none;
+		margin-top: 24px;
+		font-size: 16px;
+	}
+
+	.docs nav ul ul {
+		display: none;
+	}
+
+	.docs nav a,
+	.docs nav a[aria-current] {
+		padding-block: 7px;
+		border-left-color: var(--line);
+		color: var(--link);
+		font-weight: 400;
+	}
+
+	.docs :is(th, td) {
+		padding-right: 12px;
+	}
+
+	/* The examples go under what they are examples of. */
+	.parameters thead {
+		display: none;
+	}
+
+	.parameters :is(tbody, tr, th, td) {
+		display: block;
+	}
+
+	.parameters :is(th, td) {
+		padding: 0 0 6px;
+		border: 0;
+	}
+
+	.parameters tr {
+		padding: 10px 0 6px;
+		border-bottom: 1px solid var(--line);
+	}
+}
