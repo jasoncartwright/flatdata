@@ -8,6 +8,7 @@ import type { ChangeKind, ComparisonSummary, RowChange } from "../data/compare.t
 import type { ExportFormat } from "../data/export.ts";
 import type { Arrangement, Reply, Request, TabInfo } from "../data/protocol.ts";
 import type { Cell } from "../data/tables.ts";
+import type { EmbedChoice } from "../embed.ts";
 import type { View } from "../view.ts";
 import { fillChart, fillNote, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
@@ -45,6 +46,10 @@ interface TableSettings {
 	send: (request: Request) => void;
 	/** Absent when the file has no earlier versions to look through. */
 	showHistory?: (request: RowHistoryRequest) => void;
+	/** Opens the window that gives the code to embed this. */
+	showEmbed?: () => void;
+	/** Set when this is in someone else's page, which gets a plainer table. */
+	embed?: EmbedChoice;
 	/** Called when sorting, filtering or pinning changes, so the address can be updated. */
 	onChange: (view: View, line?: number) => void;
 }
@@ -117,10 +122,19 @@ export function createTable({
 	getFileName,
 	send,
 	showHistory,
+	showEmbed,
+	embed,
 	onChange,
 }: TableSettings): TableHandle {
 	const { columns, rowCount, hasPlaces } = info;
 	const widths = columns.map(columnWidth);
+	const chosen = columns.flatMap(({ name }, index) =>
+		embed?.columns?.includes(name) ? [index] : [],
+	);
+	/** The columns to show. If none of those asked for are in the file, that is all of them. */
+	const shown = chosen.length === 0 ? columns.map((_, index) => index) : chosen;
+	const shownColumns = shown.flatMap((index) => columns[index] ?? []);
+	const pickShown = (row: Array<Cell>): Array<Cell> => shown.map((index) => row[index] ?? null);
 	let current = view;
 	let version = 0;
 	let count = 0;
@@ -147,6 +161,11 @@ export function createTable({
 	const download = downloadButton((format) => {
 		send({ type: "export", version, format });
 	});
+	const embedButton = h("button", { type: "button", class: "link-button" }, "Embed");
+	embedButton.hidden = !showEmbed;
+	embedButton.addEventListener("click", () => {
+		showEmbed?.();
+	});
 	const headerRow = h("div", { class: "row header", role: "row", "aria-rowindex": 1 });
 	const body = h("div", { class: "body", role: "rowgroup" });
 	const empty = h("p", { class: "no-rows" });
@@ -163,7 +182,7 @@ export function createTable({
 			role: "table",
 			tabindex: 0,
 			"aria-label": "Data",
-			"aria-colcount": columns.length + 1,
+			"aria-colcount": shown.length + 1,
 		},
 		canvas,
 	);
@@ -180,7 +199,7 @@ export function createTable({
 			lineNotice,
 			filterChips,
 			clearButton,
-			download,
+			h("span", { class: "strip-end" }, embedButton, download),
 		),
 		split,
 	);
@@ -190,9 +209,12 @@ export function createTable({
 		if (current.pinned === "") {
 			return -1;
 		}
-		return current.pinned === undefined
-			? Math.min(0, columns.length - 1)
-			: columns.findIndex(({ name }) => name === current.pinned);
+		const [first = -1] = shown;
+		if (current.pinned === undefined) {
+			return first;
+		}
+		const named = columns.findIndex(({ name }) => name === current.pinned);
+		return named === -1 || shown.includes(named) ? named : first;
 	};
 	const headerCells = new Map<number, HeaderCell>();
 	const drawnRows = new Map<number, HTMLElement>();
@@ -202,7 +224,7 @@ export function createTable({
 
 	const layOutColumns = (): void => {
 		const pinned = pinnedIndex();
-		unpinned = columns.map((_, index) => index).filter((index) => index !== pinned);
+		unpinned = shown.filter((index) => index !== pinned);
 		let left = 0;
 		lefts = unpinned.map((index) => {
 			const start = left;
@@ -235,7 +257,8 @@ export function createTable({
 		mapButton.setAttribute("aria-pressed", String(isWanted));
 		if (isWanted && !map) {
 			map = createMap({
-				columns,
+				columns: shownColumns,
+				isEmbedded: embed !== undefined,
 				choose: (setting) => {
 					change({ ...current, map: setting });
 				},
@@ -254,6 +277,8 @@ export function createTable({
 			map.close();
 			map = undefined;
 		}
+		// Without a map to show, the table is better than nothing.
+		split.classList.toggle("is-map-only", embed?.isMapOnly === true && map !== undefined);
 		requestPlaces();
 	};
 
@@ -449,11 +474,14 @@ export function createTable({
 				...(change
 					? [h("span", { class: "mark", title: change.kind }, MARKS[change.kind]), " "]
 					: []),
-				h(
-					"a",
-					{ href: `#L${String(index + 1)}`, title: `Link to row ${String(index + 1)}` },
-					String(index + 1),
-				),
+				// Following a link in an embed would add to the Back button's list in the page around it.
+				embed
+					? String(index + 1)
+					: h(
+							"a",
+							{ href: `#L${String(index + 1)}`, title: `Link to row ${String(index + 1)}` },
+							String(index + 1),
+						),
 			),
 			...(pinned === -1 ? [] : [makeCell(pinned, true)]),
 			spacer,
@@ -521,7 +549,7 @@ export function createTable({
 		const first = Math.max(0, Math.floor(top / ROW_HEIGHT) - EXTRA_ROWS);
 		const last = Math.min(count, Math.ceil((top + height) / ROW_HEIGHT) + EXTRA_ROWS);
 		requestBlocks(first, last);
-		for (const column of pinned === -1 ? visible : [pinned, ...visible]) {
+		for (const column of embed ? [] : pinned === -1 ? visible : [pinned, ...visible]) {
 			const { type, values, distinct = 0 } = columns[column] ?? {};
 			if (!charted.has(column) && (values || type !== "text" || distinct > MAX_DISTINCT)) {
 				charted.add(column);
@@ -789,18 +817,18 @@ export function createTable({
 				map?.show(reply, wanted !== fitted);
 				fitted = wanted;
 			} else if (reply.type === "row" && reply.isForMap) {
-				map?.describe(reply.index, reply.row);
+				map?.describe(reply.index, pickShown(reply.row));
 			} else if (reply.type === "exported") {
 				saveFile(reply.blob, `${getFileName()}.${reply.format}`);
 			} else {
 				showRow({
-					columns,
-					row: reply.row,
+					columns: shownColumns,
+					row: pickShown(reply.row),
 					change: reply.change,
 					index: reply.index,
 					count,
 					search: current.search,
-					column: clickedColumn,
+					column: clickedColumn === undefined ? undefined : shown.indexOf(clickedColumn),
 					key: reply.key,
 					showHistory,
 					go: (index) => {

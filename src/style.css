@@ -872,7 +872,9 @@ a.button:hover {
 	font-variant-numeric: tabular-nums;
 }
 
-.strip > .link-button:last-child {
+.strip-end {
+	display: flex;
+	gap: 16px;
 	margin-left: auto;
 }
 
@@ -1625,6 +1627,258 @@ input[type="checkbox"] {
 	color: var(--quiet);
 }
 
+/* Embeds: the table or map inside someone else's page. That page's own colours aren't known, so these
+   are always light, like most pages and like the map. */
+
+.is-embed {
+	color-scheme: light;
+	background: none;
+}
+
+.is-embed .page {
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--page);
+}
+
+.is-embed .strip {
+	flex-wrap: nowrap;
+	padding: 6px 12px;
+}
+
+.is-embed .search {
+	flex: 0 1 320px;
+	min-width: 0;
+}
+
+.is-embed .summary {
+	margin-left: auto;
+	white-space: nowrap;
+}
+
+.is-embed
+	:is(.map-button, .chips, .strip > .link-button, .strip-end, .about, .pin, .chart, .filter) {
+	display: none;
+}
+
+.is-embed .row.header {
+	height: 36px;
+}
+
+.is-embed .no-rows {
+	top: 72px;
+}
+
+/* At the end of the rows, scrolling carries on down the page around it. */
+.is-embed .scroller {
+	overscroll-behavior: auto;
+}
+
+.is-embed .message {
+	margin-top: 24px;
+}
+
+.is-map-only .rows {
+	display: none;
+}
+
+.is-map-only .map {
+	flex: 1;
+	border: 0;
+}
+
+.embed-foot {
+	display: flex;
+	flex: none;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 6px 12px;
+	border-top: 1px solid var(--line);
+	color: var(--quiet);
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.embed-foot span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The window that gives the code for one */
+
+.embed-dialog {
+	width: min(1080px, calc(100vw - 24px));
+	max-height: calc(100dvh - 24px);
+	padding: 0;
+	border: 0;
+	border-radius: 12px;
+	background: var(--page);
+	color: var(--ink);
+}
+
+.embed-dialog[open] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 380px;
+}
+
+.embed-dialog::backdrop {
+	background: rgb(0 0 0 / 35%);
+}
+
+.embed-look {
+	overflow: auto;
+	max-height: calc(100dvh - 24px);
+	padding: 20px;
+	background: var(--panel);
+}
+
+.embed-look > p {
+	margin-bottom: 10px;
+	color: var(--quiet);
+}
+
+.embed-preview iframe {
+	display: block;
+	width: 100%;
+	border: 0;
+}
+
+.embed-form {
+	overflow: auto;
+	max-height: calc(100dvh - 24px);
+	padding: 20px;
+	border-left: 1px solid var(--line);
+	font-size: 14px;
+}
+
+.embed-form header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 14px;
+}
+
+.embed-form h2 {
+	font-size: 20px;
+}
+
+.segments {
+	display: flex;
+	margin-bottom: 14px;
+	border: 1px solid var(--field-line);
+	border-radius: 6px;
+}
+
+.segments label {
+	position: relative;
+	flex: 1;
+	cursor: pointer;
+	text-align: center;
+}
+
+.segments label + label {
+	border-left: 1px solid var(--field-line);
+}
+
+.segments input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.segments span {
+	display: block;
+	padding: 5px 8px;
+	border-radius: 5px;
+}
+
+.segments input:checked + span {
+	background: var(--changed);
+	color: var(--changed-ink);
+	font-weight: 600;
+}
+
+.segments input:focus-visible + span {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.embed-field {
+	display: grid;
+	grid-template-columns: 116px minmax(0, 1fr);
+	align-items: baseline;
+	margin-top: 10px;
+	color: var(--quiet);
+}
+
+.embed-field :is(input[type="number"], details) {
+	width: 100%;
+	border: 1px solid var(--field-line);
+	border-radius: 6px;
+	background: var(--field);
+	color: var(--ink);
+}
+
+.embed-field input[type="number"],
+.embed-field summary {
+	padding: 5px 10px;
+}
+
+.embed-field summary {
+	cursor: pointer;
+}
+
+.embed-columns {
+	overflow: auto;
+	max-height: 200px;
+	padding: 4px 10px 8px;
+	border-top: 1px solid var(--line);
+}
+
+.embed-columns p {
+	display: flex;
+	gap: 16px;
+	padding: 4px 0;
+}
+
+.embed-columns label {
+	display: flex;
+	gap: 8px;
+	padding: 3px 0;
+	overflow-wrap: anywhere;
+}
+
+.embed-code {
+	margin-top: 16px;
+}
+
+.embed-code textarea {
+	display: block;
+	width: 100%;
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--panel);
+	color: var(--ink);
+	font: 12.5px/1.5 var(--mono);
+	resize: vertical;
+	word-break: break-all;
+}
+
+.embed-code .button {
+	flex: none;
+}
+
+.embed-code div {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 10px;
+}
+
 /* Row details */
 
 .details {
@@ -1948,6 +2202,25 @@ input[type="checkbox"] {
 	.filter input,
 	.picker-list > input {
 		font-size: 16px;
+	}
+
+	/* The preview goes under the code. */
+	.embed-dialog[open] {
+		display: flex;
+		flex-direction: column;
+		overflow: auto;
+	}
+
+	.embed-look,
+	.embed-form {
+		flex: none;
+		overflow: visible;
+		max-height: none;
+	}
+
+	.embed-form {
+		order: -1;
+		border-left: 0;
 	}
 
 	.address-form {

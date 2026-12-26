@@ -195,6 +195,48 @@
 				the latest changes.
 			</p>
 
+			<h2 id="embeds">Embeds</h2>
+			<p>
+				The <strong>Embed</strong> link above a table writes these for you. To write one yourself,
+				put <code>/embed</code> before the file's address and use it in an <code>iframe</code>:
+			</p>
+			<pre><code>&lt;iframe src="https://flatdata.app/embed/github.com/givefood/data/foodbanks.csv?q=cornwall&amp;amp;columns=name,phone" title="foodbanks.csv" width="100%" height="420" loading="lazy" style="border:0"&gt;&lt;/iframe&gt;</code></pre>
+			<p>
+				All the parameters above work except <code>compare</code>, <code>changes</code> and
+				<code>matchBy</code>. Embeds have two more:
+			</p>
+			<table class="parameters">
+				<thead>
+					<tr>
+						<th scope="col">Parameter</th>
+						<th scope="col">What it does</th>
+						<th scope="col">Example</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row"><code>columns</code></th>
+						<td>
+							Shows only these columns, with commas between them. Searches still look in every
+							column.
+						</td>
+						<td><code>columns=name,phone</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>show</code></th>
+						<td>
+							<code>map</code> shows a map without its table. For both, use <code>map</code> on its
+							own, as above.
+						</td>
+						<td><code>show=map</code></td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				If a column's name has a comma in it, write that comma as <code>%252C</code>. Leaving a
+				column out doesn't keep it private, as anyone can open the whole file.
+			</p>
+
 			<h2 id="own-query">Files with a querystring of their own</h2>
 			<p>Leave the file's own querystring where it is, and add Flat Data's parameters after it:</p>
 			<pre><code>flatdata.app/example.com/export?format=csv&amp;id=3&amp;sort=name,asc</code></pre>

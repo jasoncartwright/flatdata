@@ -7,10 +7,12 @@ import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
 import { lineHash, parseLine, PREVIOUS, viewAddress } from "../view.ts";
 import type { View } from "../view.ts";
+import { getToken } from "../sources/tokens.ts";
 import { accessButton } from "./access.ts";
 import { topBar } from "./bar.ts";
 import { changesStrip } from "./changes.ts";
 import { formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
+import { showEmbed } from "./embed-dialog.ts";
 import { createHistory } from "./history.ts";
 import { createLoading } from "./loading.ts";
 import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.ts";
@@ -159,6 +161,16 @@ export function renderFile(
 				client?.send(request);
 			},
 			showHistory: history?.showRow,
+			showEmbed: () => {
+				showEmbed({
+					address,
+					view,
+					name: path.split("/").at(-1) ?? path,
+					columns: tabs[current]?.columns ?? [],
+					hasPlaces: tabs[current]?.hasPlaces ?? false,
+					hasToken: access !== undefined && getToken(access.host) !== undefined,
+				});
+			},
 			onChange: saveView,
 		});
 		table = next;

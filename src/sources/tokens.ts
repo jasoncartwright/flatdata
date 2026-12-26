@@ -8,8 +8,18 @@ export const LIST_PREFIX = "list:";
 const API_HOSTS = new Map([["api.github.com", "github.com"]]);
 const TOKEN = /^[\w.-]{10,400}$/u;
 
+let isIgnored = false;
+
+/** For embeds, which other people's pages can hold. They only ever open public files. */
+export function ignoreTokens(): void {
+	isIgnored = true;
+}
+
 /** Storage can be switched off. The site still works then, only without tokens. */
 function stores(): Array<Storage> {
+	if (isIgnored) {
+		return [];
+	}
 	try {
 		return [sessionStorage, localStorage];
 	} catch {

@@ -43,6 +43,7 @@ export interface MapOptions {
 	bounds?: Bounds;
 	fitBoundsOptions?: FitOptions;
 	attributionControl?: { compact?: boolean };
+	cooperativeGestures?: boolean;
 	dragRotate?: boolean;
 	pitchWithRotate?: boolean;
 	touchPitch?: boolean;
