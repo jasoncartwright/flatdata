@@ -27,6 +27,14 @@ describe("choices", () => {
 		]);
 	});
 
+	it("lists the most common first, but charts numbers in their own order", () => {
+		const data = table("n\n4\n8\n10\n8\n10\n10\n");
+		const [column] = describeColumns(data);
+		expect(column?.values?.map(({ value }) => value)).toEqual(["10", "8", "4"]);
+		const chart = column && drawChart(data, column, 0);
+		expect(chart?.labels.map(({ from }) => from)).toEqual(["4", "8", "10"]);
+	});
+
 	it("stops offering them past the limit", () => {
 		expect(describeColumns(table(rows(MAX_CHOICES)))[0]?.values).toHaveLength(MAX_CHOICES);
 		const [more] = describeColumns(table(rows(MAX_CHOICES + 1)));

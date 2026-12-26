@@ -61,11 +61,16 @@ function toTime(cell: Cell): number {
 export const CONVERT = { number: toNumber, date: toTime };
 
 /** Puts values in the order people expect: 2 before 10, and empty last. */
-function compareValues(a: ValueCount, b: ValueCount): number {
+export function compareValues(a: ValueCount, b: ValueCount): number {
 	if (a.value === "" || b.value === "") {
 		return a.value === "" ? 1 : -1;
 	}
 	return collator.compare(a.value, b.value);
+}
+
+/** Puts the most common values first. */
+function compareCounts(a: ValueCount, b: ValueCount): number {
+	return b.count - a.count || compareValues(a, b);
 }
 
 function countValues(
@@ -95,7 +100,7 @@ function countValues(
 		values.push({ value: "", count: empty });
 	}
 	return distinct <= MAX_CHOICES && values.length > 1 && isShort
-		? { distinct, values: values.toSorted(compareValues) }
+		? { distinct, values: values.toSorted(compareCounts) }
 		: { distinct };
 }
 

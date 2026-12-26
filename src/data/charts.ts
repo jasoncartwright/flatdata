@@ -1,5 +1,5 @@
 /** Summarises a column: a small chart for its heading, and the full figures behind it. */
-import { CONVERT, isEmpty } from "./columns.ts";
+import { compareValues, CONVERT, isEmpty } from "./columns.ts";
 import type { Column, ValueCount } from "./columns.ts";
 import type { Cell, Table } from "./tables.ts";
 
@@ -57,12 +57,14 @@ export function drawChart(table: Table, column: Column, index: number): Chart | 
 	const { type, values } = column;
 	const { rows } = table;
 	if (values) {
-		const positions = new Map(values.map(({ value }, position) => [value, position]));
+		// Text runs from the most common value to the least. Numbers and dates keep their own order.
+		const ordered = type === "text" ? values : values.toSorted(compareValues);
+		const positions = new Map(ordered.map(({ value }, position) => [value, position]));
 		const barOf = Uint8Array.from(rows, (row) => {
 			const cell = row[index];
 			return positions.get(isEmpty(cell) ? "" : String(cell)) ?? NO_BAR;
 		});
-		const labels = values.map(({ value }) => ({ from: value }));
+		const labels = ordered.map(({ value }) => ({ from: value }));
 		return { labels, barOf, all: countBars(barOf, labels.length) };
 	}
 	if (type === "text") {
