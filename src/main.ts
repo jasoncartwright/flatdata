@@ -4,14 +4,17 @@ import { h } from "./ui/dom.ts";
 import { renderFile } from "./ui/file.ts";
 import { renderFiles } from "./ui/files.ts";
 import { countVisits, countView } from "./analytics.ts";
-import { renderHome } from "./ui/home.ts";
+import { startHome } from "./ui/home.ts";
 import { renderOwner } from "./ui/owner.ts";
 import { messagePanel } from "./ui/messages.ts";
 import type { Navigation, Screen } from "./ui/navigation.ts";
 import { parseLine, parseView } from "./view.ts";
 import "./style.css";
 
-const HOME_TITLE = "Flat Data: see any data file as a table";
+const app = document.querySelector("#app");
+/** Only there when the visit began on the home page. It is kept, so that going back shows it again. */
+const home = document.querySelector<HTMLElement>("main.home");
+const firstTitle = document.title;
 
 let screen: Screen | undefined;
 /** The address of the page being shown, without the row it points to. */
@@ -46,10 +49,11 @@ function wrongAddress(text: string): Screen {
 function render(): { title: string; screen: Screen } {
 	const place = findPlace(location.pathname, location.search);
 	if (place === "home") {
-		return {
-			title: HOME_TITLE,
-			screen: { element: renderHome(navigation.go), close: () => undefined },
-		};
+		if (!home) {
+			location.replace("/");
+		}
+		const element = home ?? h("main");
+		return { title: firstTitle, screen: { element, close: () => undefined } };
 	}
 	if (typeof place === "string") {
 		const text =
@@ -79,7 +83,9 @@ function show(): void {
 	const next = render();
 	({ screen } = next);
 	document.title = next.title;
-	document.querySelector("#app")?.replaceChildren(screen.element);
+	if (!screen.element.isConnected) {
+		app?.replaceChildren(screen.element);
+	}
 }
 
 document.addEventListener("click", (event) => {
@@ -90,6 +96,10 @@ document.addEventListener("click", (event) => {
 		const address = link.pathname + link.search;
 		if (link.hash !== "" && address === location.pathname + location.search) {
 			// The browser changes the address, and the page then goes to the row.
+			return;
+		}
+		if (link.pathname === "/" && !home) {
+			// The home page is a separate page, so the browser loads it.
 			return;
 		}
 		event.preventDefault();
@@ -104,5 +114,8 @@ addEventListener("popstate", () => {
 		show();
 	}
 });
+if (home) {
+	startHome(home, navigation.go);
+}
 countVisits();
 show();

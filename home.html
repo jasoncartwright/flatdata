@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Flat Data: see any data file as a table</title>
+		<meta
+			name="description"
+			content="Open any CSV, JSON or YAML file on the web as a table you can sort, filter and share."
+		/>
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<div id="app">
+			<main class="home">
+				<section class="hero">
+					<h1>Flat Data</h1>
+					<p class="tagline">See any data file as a table</p>
+					<p>
+						Paste the address of a CSV, JSON or YAML file, or put flatdata.app/ in front of it. For
+						files on GitHub and GitLab you can also browse the repository, go back to earlier
+						versions and see what changed.
+					</p>
+					<form class="address-form">
+						<label for="address">flatdata.app/</label>
+						<input
+							type="text"
+							id="address"
+							name="address"
+							placeholder="example.com/data.csv"
+							autocomplete="off"
+							autocapitalize="off"
+							spellcheck="false"
+							aria-describedby="address-error"
+						/>
+						<button type="submit" class="button is-primary">Open</button>
+					</form>
+					<p id="address-error" class="address-error" role="alert"></p>
+					<noscript>
+						<p>Files open in your browser, so you need JavaScript switched on to see one.</p>
+					</noscript>
+				</section>
+				<section class="examples">
+					<h2>Try one</h2>
+					<ul>
+						<li>
+							<a href="/github.com/givefood/data/foodbanks.csv"
+								>github.com/givefood/data/foodbanks.csv</a
+							>
+							<span>UK food banks, updated through the day</span>
+						</li>
+						<li>
+							<a href="/github.com/givefood/data/foodbanks.csv?compare=previous"
+								>github.com/givefood/data/foodbanks.csv?compare=previous</a
+							>
+							<span>What the last update to that file changed</span>
+						</li>
+						<li>
+							<a href="/ourworldindata.org/grapher/life-expectancy.csv"
+								>ourworldindata.org/grapher/life-expectancy.csv</a
+							>
+							<span>Life expectancy by country since 1950</span>
+						</li>
+						<li>
+							<a href="/gitlab.com/crossref/retraction-watch-data/retraction_watch.csv"
+								>gitlab.com/crossref/retraction-watch-data/retraction_watch.csv</a
+							>
+							<span>Retracted scientific papers</span>
+						</li>
+						<li>
+							<a href="/www.gov.uk/bank-holidays.json">www.gov.uk/bank-holidays.json</a>
+							<span>UK bank holidays</span>
+						</li>
+						<li>
+							<a href="/github.com/datasets/country-codes/data/country-codes.csv"
+								>github.com/datasets/country-codes/data/country-codes.csv</a
+							>
+							<span>Country names and codes</span>
+						</li>
+						<li>
+							<a href="/github.com/vega/vega-datasets/data/cars.json"
+								>github.com/vega/vega-datasets/data/cars.json</a
+							>
+							<span>Cars from 1970 to 1982</span>
+						</li>
+						<li>
+							<a href="/github.com/cldf-datasets/wals/cldf/languages.csv"
+								>github.com/cldf-datasets/wals/cldf/languages.csv</a
+							>
+							<span>Languages of the world</span>
+						</li>
+					</ul>
+				</section>
+			</main>
+		</div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

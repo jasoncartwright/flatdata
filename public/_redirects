@@ -1,0 +1,3 @@
+# The home page is home.html. Every other address gets index.html, which opens the file it names.
+/ /home 200
+/home / 301

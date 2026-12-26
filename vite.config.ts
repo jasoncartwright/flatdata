@@ -3,7 +3,23 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-	plugins: [cloudflare()],
+	plugins: [
+		{
+			// The development server doesn't read public/_redirects.
+			name: "home-page",
+			configureServer: ({ middlewares }) => {
+				middlewares.use((request, _response, next) => {
+					if (/^\/(?:\?|$)/u.test(request.url ?? "")) {
+						request.url = "/home";
+						request.originalUrl = "/home";
+					}
+					next();
+				});
+			},
+		},
+		cloudflare(),
+	],
+	build: { rolldownOptions: { input: ["index.html", "home.html"] } },
 	fmt: { useTabs: true },
 	lint: {
 		extends: [workersLint],

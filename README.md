@@ -86,6 +86,7 @@ because every version has to be downloaded.
 
 ### The code
 
+- `home.html`: the home page, as plain HTML. Every other address gets `index.html` (see `public/_redirects`)
 - `src/sources`: turns addresses into places to read from
 - `src/data`: downloads, parses, compares, sorts and filters in a background thread
 - `src/ui`: the pages, the table and the pickers
