@@ -53,6 +53,10 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 - `stickyColumnName`: the column that stays in view when scrolling sideways. It is the first column unless this is set. Leave the value empty for none.
 - `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object.
 
+### Showing a map
+
+- `map`: shows a map beside the table, with the rows that match the search and filters. Leave the value empty (`?map=`) to have the columns worked out. That finds pairs such as `lat` and `lng`, one column that holds both numbers, well-known text such as `POINT(-0.12 51.5)`, and GeoJSON shapes. To choose them, give the latitude column, a comma and the longitude column (`?map=lat,lng`), or one column that holds both (`?map=location`). After a single column, `,lat` or `,lng` says which number comes first. Postcodes and addresses can't be mapped. Example: `https://flatdata.app/github.com/givefood/data/foodbanks.csv?q=cornwall&map=`
+
 ### Pointing to a row
 
 End the address with `#L` and a row number to scroll to that row and highlight it, such as `#L19` for row 19. It goes after any parameters. Rows are numbered from 1 in the order shown, after searching, filtering and sorting, and the heading row isn't counted. Example: `https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19`
@@ -76,5 +80,6 @@ Flat Data replaces flatgithub.com, so its links work here once the domain is cha
 
 - [Food banks in Wales, by name](https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc&filters=country%3D%253DWales)
 - [Food banks added, removed or changed in the last update](https://flatdata.app/github.com/givefood/data/foodbanks.csv?compare=previous)
+- [A map of food banks in Scotland](https://flatdata.app/github.com/givefood/data/foodbanks.csv?filters=country%3D%253DScotland&map=)
 - [Retracted scientific papers that mention vaccines](https://flatdata.app/gitlab.com/crossref/retraction-watch-data/retraction_watch.csv?q=Vaccines)
 - [Life expectancy since 2000, longest first](https://flatdata.app/ourworldindata.org/grapher/life-expectancy.csv?filters=Year%3D2000,&sort=Life%20expectancy,desc)

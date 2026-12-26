@@ -8,7 +8,7 @@ import { formatNumber, h, linked } from "./dom.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { showPanel } from "./panel.ts";
 
-const NAME = /^(?:full[ _-]?)?(?:name|title|label)$/iu;
+const NAME = /^(?:properties\.)?(?:full[ _-]?)?(?:name|title|label)$/iu;
 const MAX_TITLE = 120;
 
 interface RowDetails {
@@ -32,7 +32,7 @@ function valueOf(cell: Cell | undefined, search?: string): Node {
 }
 
 /** What the row is about: the value in its name column, or in the first one if that is text. */
-function titleOf(columns: Array<Column>, row: Array<Cell>): string | undefined {
+export function titleOf(columns: Array<Column>, row: Array<Cell>): string | undefined {
 	const named = columns.findIndex(({ name }) => NAME.test(name));
 	const cell = row[named === -1 && columns[0]?.type === "text" ? 0 : named];
 	const title = isEmpty(cell) ? "" : String(cell).trim();

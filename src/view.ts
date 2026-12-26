@@ -15,6 +15,11 @@ export interface View {
 	sort?: Sort;
 	/** The column kept in sight. Absent means the first, and empty means none. */
 	pinned?: string;
+	/**
+	 * Shows a map, using these columns: "lat,lng", or one that holds both. Empty works them out, and
+	 * absent means no map.
+	 */
+	map?: string;
 	/** Words to find in any column. */
 	search?: string;
 	filters: Record<string, string>;
@@ -36,6 +41,7 @@ export const VIEW_PARAMS = [
 	"q",
 	"sort",
 	"stickyColumnName",
+	"map",
 	"filters",
 	"filename",
 	"compare",
@@ -87,6 +93,10 @@ export function parseView(search: string, pathname = ""): View {
 	if (pinned !== null) {
 		view.pinned = pinned;
 	}
+	const map = params.get("map");
+	if (map !== null) {
+		view.map = map;
+	}
 	const words = params.get("q")?.trim();
 	if (words && isPageSearch(pathname)) {
 		view.search = words;
@@ -134,6 +144,9 @@ export function viewQuery(view: View): string {
 	}
 	if (view.pinned !== undefined) {
 		params.set("stickyColumnName", view.pinned);
+	}
+	if (view.map !== undefined) {
+		params.set("map", view.map);
 	}
 	const filters = Object.entries(view.filters)
 		.filter(([, value]) => value !== "")

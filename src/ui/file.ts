@@ -180,7 +180,9 @@ export function renderFile(
 			);
 			button.addEventListener("click", () => {
 				const { version, compare, search } = view;
-				saveView({ version, compare, search, tab: name, filters: {} });
+				// The columns it uses may not be in this list, so they are worked out again.
+				const map = view.map === undefined ? undefined : "";
+				saveView({ version, compare, search, map, tab: name, filters: {} });
 				showTab(position);
 				tabBar.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 			});

@@ -13,6 +13,8 @@ import { fillChart, fillNote, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
 import { createFilter, createSearch, describeFilter } from "./filters.ts";
 import type { RowHistoryRequest } from "./history.ts";
+import { createMap } from "./map.ts";
+import type { MapPane } from "./map.ts";
 import { menuButton } from "./menu.ts";
 import { showRow } from "./row-details.ts";
 
@@ -117,7 +119,7 @@ export function createTable({
 	showHistory,
 	onChange,
 }: TableSettings): TableHandle {
-	const { columns, rowCount } = info;
+	const { columns, rowCount, hasPlaces } = info;
 	const widths = columns.map(columnWidth);
 	let current = view;
 	let version = 0;
@@ -137,6 +139,7 @@ export function createTable({
 	const search = createSearch(view.search ?? "", (words) => {
 		change({ ...current, search: words === "" ? undefined : words });
 	});
+	const mapButton = h("button", { type: "button", class: "map-button" }, "Map");
 	const clearButton = h("button", { type: "button", class: "link-button" }, "Clear filters");
 	const filterChips = h("span", { class: "chips" });
 	const newColumns = new Set(comparison?.addedColumns);
@@ -164,12 +167,22 @@ export function createTable({
 		},
 		canvas,
 	);
+	const split = h("div", { class: "split" }, h("div", { class: "rows" }, scroller, empty));
 	const element = h(
 		"div",
 		{ class: comparison ? "table is-compared" : "table" },
-		h("div", { class: "strip" }, search, summary, lineNotice, filterChips, clearButton, download),
-		scroller,
-		empty,
+		h(
+			"div",
+			{ class: "strip" },
+			search,
+			mapButton,
+			summary,
+			lineNotice,
+			filterChips,
+			clearButton,
+			download,
+		),
+		split,
 	);
 
 	// Columns are drawn as: row number, pinned column, a gap for those scrolled past, the rest.
@@ -207,6 +220,43 @@ export function createTable({
 		body.replaceChildren();
 	};
 
+	let map: MapPane | undefined;
+	/** What the map was last moved to fit, so that sorting leaves it where it is. */
+	let fitted = "";
+	const requestPlaces = (): void => {
+		if (map && isReady) {
+			send({ type: "places", version, setting: current.map ?? "" });
+		}
+	};
+	/** Opens or closes the map to match the address. */
+	const updateMap = (): void => {
+		const isWanted = current.map !== undefined && (hasPlaces || current.map !== "");
+		mapButton.hidden = !hasPlaces && !isWanted;
+		mapButton.setAttribute("aria-pressed", String(isWanted));
+		if (isWanted && !map) {
+			map = createMap({
+				columns,
+				choose: (setting) => {
+					change({ ...current, map: setting });
+				},
+				pick: (index) => {
+					moveTo(index);
+					send({ type: "row", version, index, isForMap: true });
+				},
+				open: (index) => {
+					openRow(index);
+				},
+			});
+			fitted = "";
+			split.append(map.element);
+			map.select(activeRow);
+		} else if (!isWanted && map) {
+			map.close();
+			map = undefined;
+		}
+		requestPlaces();
+	};
+
 	const arrange = (): void => {
 		version += 1;
 		const arrangement: Arrangement = {
@@ -221,16 +271,20 @@ export function createTable({
 	};
 
 	const change = (next: View): void => {
-		const isOnlyPin =
+		const isSameRows =
 			next.sort === current.sort &&
 			next.filters === current.filters &&
 			next.search === current.search &&
 			next.only === current.only;
+		const isSameMap = next.map === current.map;
 		current = next;
 		for (const cell of headerCells.values()) {
 			cell.refresh();
 		}
-		if (isOnlyPin) {
+		if (!isSameMap) {
+			updateMap();
+		}
+		if (isSameRows) {
 			layOutColumns();
 			schedule();
 		} else {
@@ -547,6 +601,7 @@ export function createTable({
 		for (const [position, row] of drawnRows) {
 			row.classList.toggle("is-active", position === index);
 		}
+		map?.select(index);
 		send({ type: "row", version, index });
 	};
 
@@ -587,6 +642,7 @@ export function createTable({
 
 	const moveTo = (index: number, isCentred = false): void => {
 		activeRow = Math.max(0, Math.min(index, count - 1));
+		map?.select(activeRow);
 		scrollToRow(activeRow, isCentred);
 		clearRows();
 		draw();
@@ -621,6 +677,7 @@ export function createTable({
 			row.classList.toggle("is-active", index === activeRow);
 			row.classList.toggle("is-linked", index + 1 === linkedLine);
 		}
+		map?.select(activeRow);
 	};
 
 	scroller.addEventListener("scroll", schedule, { passive: true });
@@ -645,6 +702,16 @@ export function createTable({
 			openRow(Number(row.dataset.index), position > 1 ? position - 2 : undefined);
 		}
 	});
+	body.addEventListener("pointerover", (event) => {
+		const row = event.target instanceof Element ? event.target.closest<HTMLElement>(".row") : null;
+		map?.point(row ? Number(row.dataset.index) : undefined);
+	});
+	body.addEventListener("pointerleave", () => {
+		map?.point();
+	});
+	mapButton.addEventListener("click", () => {
+		change({ ...current, map: map ? undefined : "" });
+	});
 	clearButton.addEventListener("click", () => {
 		change({ ...current, filters: {} });
 		scroller.focus();
@@ -653,6 +720,7 @@ export function createTable({
 	resize.observe(scroller);
 
 	layOutColumns();
+	updateMap();
 	arrange();
 
 	return {
@@ -673,6 +741,7 @@ export function createTable({
 				describe();
 				showLine(true);
 				schedule();
+				requestPlaces();
 				if (isFindingChange) {
 					isFindingChange = false;
 					send({ type: "step", version, from: -1, step: 1 });
@@ -714,6 +783,13 @@ export function createTable({
 					scrollToColumn(reply.columns);
 					moveTo(reply.index, true);
 				}
+			} else if (reply.type === "places") {
+				const { filters, search: words, only } = current;
+				const wanted = JSON.stringify([filters, words, only, reply.columns]);
+				map?.show(reply, wanted !== fitted);
+				fitted = wanted;
+			} else if (reply.type === "row" && reply.isForMap) {
+				map?.describe(reply.index, reply.row);
 			} else if (reply.type === "exported") {
 				saveFile(reply.blob, `${getFileName()}.${reply.format}`);
 			} else {
@@ -748,6 +824,7 @@ export function createTable({
 		},
 		close: () => {
 			resize.disconnect();
+			map?.close();
 			cancelAnimationFrame(frame);
 		},
 	};
