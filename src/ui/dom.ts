@@ -1,5 +1,14 @@
 type Attributes = Record<string, string | number | boolean | undefined>;
 
+const LINK = /^https?:\/\/\S+$/iu;
+
+/** Turns a value from a file into text, or a link when it is a web address. */
+export function linked(text: string): Node {
+	return LINK.test(text)
+		? h("a", { href: text, target: "_blank", rel: "noopener noreferrer nofollow" }, text)
+		: document.createTextNode(text);
+}
+
 /** Makes an element. Text is always set as text, never as HTML. */
 export function h<Tag extends keyof HTMLElementTagNameMap>(
 	tag: Tag,
@@ -18,6 +27,10 @@ export function h<Tag extends keyof HTMLElementTagNameMap>(
 
 const count = new Intl.NumberFormat();
 
+export function formatNumber(value: number): string {
+	return count.format(value);
+}
+
 export function formatCount(value: number, singular: string, plural = `${singular}s`): string {
 	return `${count.format(value)} ${value === 1 ? singular : plural}`;
 }
@@ -28,6 +41,12 @@ export function formatBytes(bytes: number): string {
 	}
 	const [size, unit] = bytes < 1_000_000 ? [bytes / 1000, "KB"] : [bytes / 1_000_000, "MB"];
 	return `${size.toFixed(size < 10 ? 1 : 0)} ${unit}`;
+}
+
+/** A change in size, always with its sign. */
+export function formatSizeChange(bytes: number): string {
+	const sign = bytes < 0 ? "−" : "+";
+	return bytes === 0 ? "same size" : `${sign}${formatBytes(Math.abs(bytes))}`;
 }
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });

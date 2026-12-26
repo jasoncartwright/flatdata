@@ -17,6 +17,15 @@
 	--field: light-dark(#fff, #111613);
 	--field-line: light-dark(#83918a, #6d7d73);
 	--link: light-dark(#0c6b45, #6fd3a0);
+	/* What changed between two versions. */
+	--added: light-dark(#d3f2df, #12402a);
+	--added-ink: light-dark(#0a5c36, #86e0b1);
+	--removed: light-dark(#fde4e1, #4a211e);
+	--removed-ink: light-dark(#a3271b, #ffaba1);
+	--changed: light-dark(#dce9fb, #1c3558);
+	--changed-ink: light-dark(#1f4f96, #a5c8ff);
+	--bar: light-dark(#cfe0d6, #2f4438);
+	--bar-shown: light-dark(#2f8a60, #57b98a);
 	--accent: var(--link);
 	--gutter: 64px;
 	--mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -180,7 +189,8 @@ a.button:hover {
 	background: var(--brand-deep);
 }
 
-.address-error {
+.address-error,
+.form-error {
 	min-height: 1.5em;
 	margin-top: 10px;
 	font-weight: 600;
@@ -256,7 +266,16 @@ a.button:hover {
 }
 
 .bar .source {
+	order: 1;
 	margin-left: auto;
+}
+
+.bar .access {
+	order: 2;
+	padding: 0;
+	border: 0;
+	background: none;
+	text-decoration: underline;
 }
 
 .content {
@@ -271,6 +290,11 @@ a.button:hover {
 	flex-direction: column;
 	padding: 0;
 	overflow: hidden;
+}
+
+.content h2 {
+	margin-top: 28px;
+	font-size: 18px;
 }
 
 .content h1 {
@@ -336,6 +360,7 @@ a.button:hover {
 }
 
 .picker-name {
+	white-space: nowrap;
 	color: var(--control-quiet);
 }
 
@@ -455,12 +480,98 @@ a.button:hover {
 
 .strip {
 	display: flex;
-	gap: 16px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 16px;
 	padding: 8px 16px;
 	border-bottom: 1px solid var(--line);
 	color: var(--quiet);
 	font-size: 14px;
 	font-variant-numeric: tabular-nums;
+}
+
+.strip > .link-button:last-child {
+	margin-left: auto;
+}
+
+.strip .button {
+	color: var(--ink);
+}
+
+.button.is-small {
+	padding: 2px 10px;
+}
+
+.version-message {
+	overflow: hidden;
+	max-width: 80ch;
+	color: var(--ink);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.changes {
+	background: var(--panel);
+	color: var(--ink);
+}
+
+.changes p {
+	flex-basis: 100%;
+}
+
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.chip {
+	padding: 2px 10px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+}
+
+.chip:disabled {
+	background: none;
+	color: var(--quiet);
+	cursor: default;
+}
+
+.chip[aria-pressed="true"] {
+	border-color: currentcolor;
+	font-weight: 600;
+}
+
+.chip.is-added:enabled,
+.is-added .mark {
+	background: var(--added);
+	color: var(--added-ink);
+}
+
+.chip.is-removed:enabled,
+.is-removed .mark {
+	background: var(--removed);
+	color: var(--removed-ink);
+}
+
+.chip.is-changed:enabled,
+.is-changed .mark {
+	background: var(--changed);
+	color: var(--changed-ink);
+}
+
+.match {
+	color: var(--quiet);
+}
+
+.match select {
+	max-width: 260px;
+	padding: 2px 6px;
+	border: 1px solid var(--field-line);
+	border-radius: 6px;
+	background: var(--field);
+	color: var(--ink);
+	font: inherit;
 }
 
 .scroller {
@@ -509,9 +620,53 @@ a.button:hover {
 	background: var(--stripe);
 }
 
+.row.is-added {
+	background: var(--added);
+}
+
+.row.is-removed {
+	background: var(--removed);
+}
+
 .body .row:hover,
 .body .row.is-active {
 	background: var(--hover);
+}
+
+/* These rows keep their colour, so the one being looked at gets an outline too. */
+.body .row.is-added.is-active,
+.body .row.is-removed.is-active,
+.body .row.is-changed.is-active {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.body .row.is-added.is-active {
+	background: var(--added);
+}
+
+.body .row.is-removed.is-active {
+	background: var(--removed);
+}
+
+.mark {
+	font-weight: 700;
+}
+
+.row .mark {
+	float: left;
+	width: 18px;
+	margin-left: 4px;
+	font-size: 14px;
+	text-align: center;
+}
+
+.body .cell.is-changed {
+	background: var(--changed);
+}
+
+del {
+	color: var(--removed-ink);
 }
 
 .gutter,
@@ -561,7 +716,7 @@ a.button:hover {
 }
 
 .row.header {
-	height: 72px;
+	height: 104px;
 	background: var(--panel);
 }
 
@@ -573,6 +728,10 @@ a.button:hover {
 	border-right: 1px solid var(--line);
 	border-bottom-color: var(--field-line);
 	line-height: 1.4;
+}
+
+.header .cell.is-new .sort {
+	color: var(--added-ink);
 }
 
 .header .cell.is-pinned {
@@ -646,9 +805,135 @@ a.button:hover {
 	opacity: 1;
 }
 
+.chart {
+	display: block;
+	width: 100%;
+	height: 26px;
+	padding: 0 4px;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: var(--quiet);
+	font-size: 13px;
+	line-height: 26px;
+	text-align: left;
+}
+
+.chart span {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chart:hover {
+	background: var(--hover);
+	color: var(--ink);
+}
+
+.chart svg {
+	display: block;
+	width: 100%;
+	height: 24px;
+}
+
+.slot {
+	fill: transparent;
+}
+
+.bar-all {
+	fill: var(--bar);
+}
+
+.bar-shown {
+	fill: var(--bar-shown);
+}
+
 .filter {
 	display: flex;
 	gap: 4px;
+}
+
+.choice {
+	overflow: hidden;
+	width: 100%;
+	padding: 2px 20px 2px 6px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	/* A small arrow, drawn from two triangles. */
+	background:
+		linear-gradient(45deg, transparent 50%, var(--quiet) 50%) calc(100% - 11px) 55% / 4px 4px
+			no-repeat,
+		linear-gradient(-45deg, transparent 50%, var(--quiet) 50%) calc(100% - 7px) 55% / 4px 4px
+			no-repeat,
+		var(--field);
+	color: var(--quiet);
+	font-size: 13px;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.choice:hover {
+	border-color: var(--field-line);
+}
+
+.choice.is-set {
+	border-color: var(--accent);
+	color: var(--ink);
+}
+
+/* Menus */
+
+.menu {
+	position: fixed;
+	inset: auto;
+	overflow: auto;
+	min-width: 180px;
+	max-width: min(360px, calc(100vw - 16px));
+	max-height: min(460px, calc(100dvh - 16px));
+	margin: 0;
+	padding: 6px;
+	border: 1px solid var(--field-line);
+	border-radius: 8px;
+	background: var(--page);
+	box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
+	color: var(--ink);
+	font-size: 14px;
+}
+
+.menu label,
+.menu-item {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+	padding: 5px 8px;
+	border: 0;
+	border-radius: 5px;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+
+.menu label:hover,
+.menu-item:hover {
+	background: var(--hover);
+}
+
+.menu-count {
+	margin-left: auto;
+	padding-left: 12px;
+	color: var(--quiet);
+	font-variant-numeric: tabular-nums;
+}
+
+.menu .link-button {
+	padding: 6px 8px;
+}
+
+input[type="checkbox"] {
+	accent-color: var(--accent);
 }
 
 .filter input {
@@ -675,7 +960,7 @@ a.button:hover {
 
 .no-rows {
 	position: absolute;
-	top: 170px;
+	top: 210px;
 	right: 0;
 	left: 0;
 	color: var(--quiet);
@@ -731,6 +1016,128 @@ a.button:hover {
 	white-space: pre-wrap;
 }
 
+.details dd.is-changed {
+	font-weight: 600;
+}
+
+.details .was {
+	color: var(--quiet);
+}
+
+.details h3 {
+	padding: 24px 20px 8px;
+	font-size: 16px;
+}
+
+.figures {
+	width: calc(100% - 40px);
+	margin: 16px 20px 0;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.figures th,
+.figures td {
+	padding: 7px 0;
+	border-bottom: 1px solid var(--line);
+	font-weight: 400;
+	text-align: left;
+}
+
+.figures th {
+	color: var(--quiet);
+}
+
+.figures td {
+	text-align: right;
+}
+
+.common {
+	padding: 0 12px 32px;
+}
+
+.common button {
+	position: relative;
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	width: 100%;
+	padding: 6px 8px 9px;
+	border: 0;
+	border-radius: 5px;
+	background: none;
+	text-align: left;
+	font-variant-numeric: tabular-nums;
+}
+
+.common button:hover {
+	background: var(--hover);
+}
+
+.common-value {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.common-bar {
+	position: absolute;
+	bottom: 4px;
+	left: 8px;
+	max-width: calc(100% - 16px);
+	height: 3px;
+	border-radius: 2px;
+	background: var(--bar-shown);
+}
+
+/* Access tokens */
+
+.access-dialog {
+	width: min(520px, calc(100vw - 24px));
+	padding: 24px;
+	border: 1px solid var(--field-line);
+	border-radius: 12px;
+	background: var(--page);
+	color: var(--ink);
+}
+
+.access-dialog::backdrop {
+	background: rgb(0 0 0 / 35%);
+}
+
+.access-dialog h2 {
+	font-size: 20px;
+}
+
+.access-dialog p {
+	margin-top: 10px;
+}
+
+.access-dialog label {
+	display: block;
+	margin-top: 16px;
+}
+
+.access-dialog input[type="password"] {
+	width: 100%;
+	margin-top: 4px;
+	padding: 8px 10px;
+	border: 1px solid var(--field-line);
+	border-radius: 6px;
+	background: var(--field);
+	font-family: var(--mono);
+}
+
+.access-dialog .check {
+	display: flex;
+	gap: 8px;
+}
+
+.small {
+	color: var(--quiet);
+	font-size: 14px;
+}
+
 .is-empty {
 	color: var(--quiet);
 	font-style: italic;
@@ -752,6 +1159,7 @@ a.button:hover {
 	}
 
 	.bar .picker {
+		order: 3;
 		position: static;
 		flex: 1 1 40%;
 	}

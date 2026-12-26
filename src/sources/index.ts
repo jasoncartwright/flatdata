@@ -2,7 +2,7 @@
 import { VIEW_PARAMS } from "../view.ts";
 import { github } from "./github.ts";
 import { gitlab } from "./gitlab.ts";
-import type { Place, Source, Target } from "./source.ts";
+import type { Owner, Place, Source, Target } from "./source.ts";
 import { decodeSegment } from "./source.ts";
 import { web } from "./web.ts";
 
@@ -11,7 +11,7 @@ const SOURCES: Array<Source> = [github, gitlab, web];
 
 const HOST = /^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z][a-z\d-]*[a-z\d](?::\d{1,5})?$/iu;
 
-export type Found = Place | "home" | "incomplete" | "invalid";
+export type Found = Place | Owner | "home" | "incomplete" | "invalid";
 
 function find(path: string, query: string): Found {
 	const segments = path

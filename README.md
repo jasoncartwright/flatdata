@@ -2,14 +2,22 @@
 
 See any data file as a table: [flatdata.app](https://flatdata.app)
 
-Put `flatdata.app/` in front of the address of a CSV, TSV, JSON or GeoJSON file:
+Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, GeoJSON, TopoJSON or YAML file:
 
 - `flatdata.app/example.com/data.csv`
 - `flatdata.app/github.com/givefood/data/foodbanks.csv`
 - `flatdata.app/gitlab.com/group/project/-/blob/main/data.json`
 
-You can sort, filter and pin columns, and the link keeps what you did. It replaces flatgithub.com, so
-its old links work here once you change the domain.
+You can sort, filter and pin columns, see a summary of each one, and download the rows you end up
+with. The link keeps what you did. It replaces flatgithub.com, so its old links work here once you
+change the domain.
+
+On GitHub and GitLab you can also:
+
+- browse a person's or organisation's repositories, such as `flatdata.app/github.com/givefood`
+- pick any branch, tag, file or earlier version
+- compare two versions, and step through the rows that were added, removed or changed
+- open private repositories with an access token
 
 ## How it works
 
@@ -24,22 +32,35 @@ That means a file only opens if its site lets other sites read it (with an
 
 Any address works. Some platforms add more, and each one is a file in `src/sources`:
 
-| Source | Opens files | Lists a repository's files | Earlier versions |
-| ------ | ----------- | -------------------------- | ---------------- |
-| GitHub | Yes         | Yes                        | Yes              |
-| GitLab | Yes         | Yes                        | Yes              |
-| Others | Yes         | No                         | No               |
+| Source | Opens files | Repositories, branches and files | Versions and changes | Private files |
+| ------ | ----------- | -------------------------------- | -------------------- | ------------- |
+| GitHub | Yes         | Yes                              | Yes                  | With a token  |
+| GitLab | Yes         | Yes                              | Yes                  | With a token  |
+| Others | Yes         | No                               | No                   | No            |
 
 To add one, write a function that returns a `Place` (see `src/sources/source.ts`) and add it to the
 list in `src/sources/index.ts`. The pages show whatever the source offers.
 
 GitHub answers 60 list requests an hour for each visitor. Lists are only loaded when someone opens
-one, and opening a file by its address doesn't use any.
+one, and opening a file by its address doesn't use any. A token raises the limit to 5,000.
+
+### Access tokens
+
+A token stays in the visitor's browser: until they close the tab, or for longer if they ask. It is
+only sent to the site it is for. While one is saved, the fivebar visitor counter isn't loaded, so no
+other site's code runs beside the token or hears the names of private files. Cloudflare still sees
+the address of each page it serves, as it does for any site.
+
+### Comparing versions
+
+Rows are matched by the column, or pair of columns, that is different in every row and still matches
+the most rows between the two versions. When there isn't one, whole rows are compared, so an edited
+row shows as one removed and one added. Anyone can choose a different column on the page.
 
 ### The code
 
 - `src/sources`: turns addresses into places to read from
-- `src/data`: downloads, parses, sorts and filters in a background thread
+- `src/data`: downloads, parses, compares, sorts and filters in a background thread
 - `src/ui`: the pages, the table and the pickers
 - `src/view.ts`: keeps sorting, filters and the rest in the link
 

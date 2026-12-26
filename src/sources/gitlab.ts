@@ -1,7 +1,22 @@
 import { isDataFile } from "../data/format.ts";
-import { readList } from "./api.ts";
-import type { DataFile, FileList, Place, Source, VersionPage } from "./source.ts";
-import { decodeSegment, encodePath, splitTarget } from "./source.ts";
+import { ListError, readList } from "./api.ts";
+import type {
+	Access,
+	DataFile,
+	FileList,
+	Neighbours,
+	Owner,
+	Place,
+	Ref,
+	RefPage,
+	RepositoryPage,
+	Source,
+	Version,
+	VersionPage,
+} from "./source.ts";
+import { readFlatCommit } from "./flat.ts";
+import { decodeSegment, encodePath, FLAT_TOPIC, splitTarget } from "./source.ts";
+import { authorise } from "./tokens.ts";
 
 const HOST = "gitlab.com";
 const ROUTES = new Set(["blob", "raw", "tree", "blame", "commits", "edit"]);
@@ -17,8 +32,20 @@ interface TreeEntry {
 interface CommitResponse {
 	id: string;
 	title: string;
+	message?: string;
 	committed_date?: string;
 	created_at: string;
+}
+
+interface RefResponse {
+	name: string;
+}
+
+interface ProjectResponse {
+	name: string;
+	path_with_namespace: string;
+	description: string | null;
+	topics?: Array<string>;
 }
 
 interface Location {
@@ -69,7 +96,7 @@ async function listFiles(location: Location): Promise<FileList> {
 			paths: entries.flatMap(({ type, path }) =>
 				type === "blob" && isDataFile(path) ? [path] : [],
 			),
-			hasMore: Boolean(response.headers.get("x-next-page")),
+			hasMore: hasNextPage(response),
 		}));
 		files.push(
 			...paths.map((path) => ({ path, address: addressOf({ host, project, ref, path }) })),
@@ -81,21 +108,100 @@ async function listFiles(location: Location): Promise<FileList> {
 	return { files, isPartial: true };
 }
 
-async function listVersions(location: Location, page: number): Promise<VersionPage> {
+function hasNextPage(response: Response): boolean {
+	return Boolean(response.headers.get("x-next-page"));
+}
+
+async function readCommits(
+	location: Location,
+	version: string | undefined,
+	count: number,
+	page: number,
+): Promise<VersionPage> {
+	const { path = "" } = location;
 	const url = apiUrl(location, "commits", {
-		path: location.path,
-		ref_name: location.ref,
-		per_page: String(PER_PAGE),
+		path,
+		ref_name: version,
+		per_page: String(count),
 		page: String(page),
 	});
 	return await readList(url, (commits: Array<CommitResponse>, response) => ({
-		versions: commits.map(({ id, title, committed_date: committed, created_at: created }) => ({
-			id,
-			date: committed ?? created,
-			message: title,
-		})),
-		hasMore: Boolean(response.headers.get("x-next-page")),
+		versions: commits.map(
+			({ id, title, message, committed_date: committed, created_at: created }): Version => ({
+				id,
+				date: committed ?? created,
+				message: title,
+				...readFlatCommit(message ?? "", path),
+			}),
+		),
+		hasMore: hasNextPage(response),
 	}));
+}
+
+async function findVersion(location: Location, version = location.ref): Promise<Neighbours> {
+	const { versions } = await readCommits(location, version, 2, 1);
+	return { current: versions[0], previous: versions[1] };
+}
+
+async function listRefs(location: Location, page: number): Promise<RefPage> {
+	const read = async (kind: Ref["kind"], list: string): Promise<RefPage> => {
+		const url = apiUrl(location, list, { per_page: String(PER_PAGE), page: String(page) });
+		return await readList(url, (refs: Array<RefResponse>, response) => ({
+			refs: refs.map(({ name }) => ({
+				name,
+				kind,
+				address: addressOf({ ...location, ref: name }),
+			})),
+			hasMore: hasNextPage(response),
+		}));
+	};
+	const [branches, tags] = await Promise.all([read("Branch", "branches"), read("Tag", "tags")]);
+	return { refs: [...branches.refs, ...tags.refs], hasMore: branches.hasMore || tags.hasMore };
+}
+
+function accessTo(host: string): Access {
+	const query = new URLSearchParams({ name: "Flat Data", scopes: "read_api" });
+	return {
+		host,
+		createUrl: `https://${host}/-/user_settings/personal_access_tokens?${query.toString()}`,
+		advice:
+			"The read_api scope is already chosen. It lets Flat Data read, and never change, anything.",
+	};
+}
+
+function toOwner(host: string, name: string): Owner {
+	const read = async (kind: "groups" | "users", page: number): Promise<RepositoryPage> => {
+		const url = `https://${host}/api/v4/${kind}/${encodeURIComponent(name)}/projects?order_by=last_activity_at&per_page=${String(PER_PAGE)}&page=${String(page)}`;
+		return await readList(url, (projects: Array<ProjectResponse>, response) => ({
+			repositories: projects.map(
+				({ name: title, path_with_namespace: project, description, topics }) => ({
+					name: title,
+					about: description ?? "",
+					address: addressOf({ host, project }),
+					isTagged: topics?.includes(FLAT_TOPIC) ?? false,
+				}),
+			),
+			hasMore: hasNextPage(response),
+		}));
+	};
+	return {
+		site: "GitLab",
+		title: name,
+		address: `/${host}/${encodePath(name)}`,
+		webUrl: `https://${host}/${encodePath(name)}`,
+		access: accessTo(host),
+		listRepositories: async (page) => {
+			try {
+				return await read("groups", page);
+			} catch (error) {
+				// The address doesn't say whether it is a group or a person.
+				if (error instanceof ListError && error.code === "not_found") {
+					return await read("users", page);
+				}
+				throw error;
+			}
+		},
+	};
 }
 
 function toPlace(location: Location): Place {
@@ -107,10 +213,14 @@ function toPlace(location: Location): Place {
 		address: addressOf(location),
 		path,
 		folder,
-		fileUrl: (version) =>
-			apiUrl(location, `files/${encodeURIComponent(path ?? "")}/raw`, {
+		ref,
+		access: accessTo(host),
+		fileRequests: (version) => {
+			const url = apiUrl(location, `files/${encodeURIComponent(path ?? "")}/raw`, {
 				ref: version ?? ref ?? "HEAD",
-			}),
+			});
+			return [{ url, headers: authorise(url) }];
+		},
 		webUrl: (version) => {
 			const target = path ?? folder;
 			const suffix = target === undefined ? "" : `/${encodePath(target)}`;
@@ -119,7 +229,12 @@ function toPlace(location: Location): Place {
 		},
 		listFiles: async () => await listFiles(location),
 		listVersions:
-			path === undefined ? undefined : async (page) => await listVersions(location, page),
+			path === undefined
+				? undefined
+				: async (page) => await readCommits(location, ref, PER_PAGE, page),
+		findVersion:
+			path === undefined ? undefined : async (version) => await findVersion(location, version),
+		listRefs: async (page) => await listRefs(location, page),
 	};
 }
 
@@ -141,8 +256,11 @@ export const gitlab: Source = ({ host, segments }) => {
 		return undefined;
 	}
 	const [group, project, ...target] = parts;
-	if (group === undefined || project === undefined) {
+	if (group === undefined) {
 		return "incomplete";
+	}
+	if (project === undefined) {
+		return toOwner(host, group);
 	}
 	return toPlace({ host, project: `${group}/${project}`, ...splitTarget(target) });
 };

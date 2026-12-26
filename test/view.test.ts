@@ -9,7 +9,10 @@ describe("view", () => {
 			tab: "a & b",
 			sort: { column: "Price, GBP", descending: true },
 			pinned: "naïve=yes",
-			filters: { "50% & up": "a=b&c", count: "10," },
+			filters: { "50% & up": "a=b&c", count: "10,", kind: "=a,b\nc=d\n" },
+			compare: "previous",
+			matchBy: "",
+			only: "changed" as const,
 		};
 		expect(parseView(viewQuery(view))).toEqual(view);
 		expect(viewQuery({ filters: {} })).toBe("");
@@ -21,6 +24,11 @@ describe("view", () => {
 			"Home town": "St Ives",
 			price: "1,5",
 		});
+	});
+
+	it("drops comparison settings when there is no comparison", () => {
+		expect(parseView("?matchBy=id&changes=added")).toEqual({ filters: {} });
+		expect(parseView("?compare=nope")).toEqual({ filters: {} });
 	});
 
 	it("ignores nonsense", () => {

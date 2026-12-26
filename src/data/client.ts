@@ -1,6 +1,6 @@
 /** The page's side of the background thread. One is made for each file opened. */
 import type { DataFormat } from "./format.ts";
-import type { Reply, Request } from "./protocol.ts";
+import type { FileRequest, Reply, Request } from "./protocol.ts";
 
 export interface DataClient {
 	send: (request: Request) => void;
@@ -8,7 +8,7 @@ export interface DataClient {
 }
 
 export function openData(
-	url: string,
+	files: Array<FileRequest>,
 	format: DataFormat | undefined,
 	onReply: (reply: Reply) => void,
 ): DataClient {
@@ -22,7 +22,7 @@ export function openData(
 	worker.addEventListener("error", () => {
 		onReply({ type: "failed", code: "unreadable" });
 	});
-	send({ type: "load", url, format });
+	send({ type: "load", files, format });
 	return {
 		send,
 		close: () => {

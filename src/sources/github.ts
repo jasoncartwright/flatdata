@@ -1,7 +1,23 @@
 import { isDataFile } from "../data/format.ts";
+import type { FileRequest } from "../data/protocol.ts";
 import { readList } from "./api.ts";
-import type { DataFile, FileList, Place, Source, VersionPage } from "./source.ts";
-import { decodeSegment, encodePath, splitTarget } from "./source.ts";
+import { readFlatCommit } from "./flat.ts";
+import type {
+	Access,
+	DataFile,
+	FileList,
+	Neighbours,
+	Owner,
+	Place,
+	Ref,
+	RefPage,
+	RepositoryPage,
+	Source,
+	Version,
+	VersionPage,
+} from "./source.ts";
+import { decodeSegment, encodePath, FLAT_TOPIC, splitTarget } from "./source.ts";
+import { authorise } from "./tokens.ts";
 
 const HOSTS = new Set(["github.com", "www.github.com", "flatgithub.com", "www.flatgithub.com"]);
 const RAW_HOST = "raw.githubusercontent.com";
@@ -10,6 +26,16 @@ const ROUTES = new Set(["blob", "raw", "tree", "blame", "commits", "edit"]);
 const OWNER = /^[a-z\d][\w-]{0,99}$/iu;
 const REPO = /^(?!\.{1,2}$)[\w.-]{1,100}$/u;
 const PER_PAGE = 100;
+const ACCESS: Access = {
+	host: "github.com",
+	createUrl: `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
+		name: "Flat Data",
+		description: "Lets flatdata.app read data files",
+		contents: "read",
+	}).toString()}`,
+	advice:
+		"Under Repository access, choose only the repositories you want to open. The Contents permission is already set to read-only.",
+};
 
 interface TreeResponse {
 	tree: Array<{ path?: string; type?: string; size?: number }>;
@@ -19,6 +45,16 @@ interface TreeResponse {
 interface CommitResponse {
 	sha: string;
 	commit: { message: string; committer: { date?: string } | null };
+}
+
+interface RefResponse {
+	name: string;
+}
+
+interface RepositoryResponse {
+	name: string;
+	description: string | null;
+	topics?: Array<string>;
 }
 
 interface Location {
@@ -63,25 +99,99 @@ async function listFiles(location: Location): Promise<FileList> {
 	});
 }
 
-async function listVersions(
-	{ owner, repo, ref, path }: Location,
-	page: number,
+function hasNextPage(response: Response): boolean {
+	return response.headers.get("link")?.includes('rel="next"') ?? false;
+}
+
+async function readCommits(
+	{ owner, repo, path = "" }: Location,
+	query: Record<string, string>,
 ): Promise<VersionPage> {
-	const query = new URLSearchParams({
-		path: path ?? "",
+	const params = new URLSearchParams({ path, ...query });
+	const url = `${API}/repos/${owner}/${repo}/commits?${params.toString()}`;
+	return await readList(url, (commits: Array<CommitResponse>, response) => ({
+		versions: commits.map(({ sha, commit }): Version => ({
+			id: sha,
+			date: commit.committer?.date ?? "",
+			message: commit.message.split("\n", 1)[0] ?? "",
+			...readFlatCommit(commit.message, path),
+		})),
+		hasMore: hasNextPage(response),
+	}));
+}
+
+async function listVersions(location: Location, page: number): Promise<VersionPage> {
+	const { ref } = location;
+	return await readCommits(location, {
 		per_page: String(PER_PAGE),
 		page: String(page),
 		...(ref === undefined ? null : { sha: ref }),
 	});
-	const url = `${API}/repos/${owner}/${repo}/commits?${query.toString()}`;
-	return await readList(url, (commits: Array<CommitResponse>, response) => ({
-		versions: commits.map(({ sha, commit }) => ({
-			id: sha,
-			date: commit.committer?.date ?? "",
-			message: commit.message.split("\n", 1)[0] ?? "",
-		})),
-		hasMore: response.headers.get("link")?.includes('rel="next"') ?? false,
-	}));
+}
+
+async function findVersion(location: Location, version = location.ref): Promise<Neighbours> {
+	const { versions } = await readCommits(location, {
+		per_page: "2",
+		...(version === undefined ? null : { sha: version }),
+	});
+	return { current: versions[0], previous: versions[1] };
+}
+
+async function listRefs(location: Location, page: number): Promise<RefPage> {
+	const { owner, repo } = location;
+	const read = async (kind: Ref["kind"], list: string): Promise<RefPage> =>
+		await readList(
+			`${API}/repos/${owner}/${repo}/${list}?per_page=${String(PER_PAGE)}&page=${String(page)}`,
+			(refs: Array<RefResponse>, response) => ({
+				refs: refs.map(({ name }) => ({
+					name,
+					kind,
+					address: addressOf({ ...location, ref: name }),
+				})),
+				hasMore: hasNextPage(response),
+			}),
+		);
+	const [branches, tags] = await Promise.all([read("Branch", "branches"), read("Tag", "tags")]);
+	return { refs: [...branches.refs, ...tags.refs], hasMore: branches.hasMore || tags.hasMore };
+}
+
+function toOwner(owner: string): Owner {
+	return {
+		site: "GitHub",
+		title: owner,
+		address: `/github.com/${owner}`,
+		webUrl: `https://github.com/${owner}`,
+		access: ACCESS,
+		listRepositories: async (page): Promise<RepositoryPage> =>
+			await readList(
+				`${API}/users/${owner}/repos?sort=pushed&per_page=${String(PER_PAGE)}&page=${String(page)}`,
+				(repositories: Array<RepositoryResponse>, response) => ({
+					repositories: repositories.map(({ name, description, topics }) => ({
+						name,
+						about: description ?? "",
+						address: addressOf({ owner, repo: name }),
+						isTagged: topics?.includes(FLAT_TOPIC) ?? false,
+					})),
+					hasMore: hasNextPage(response),
+				}),
+			),
+	};
+}
+
+/** Only the API can open private files, but it counts towards a limit, so it comes second. */
+function fileRequests(
+	{ owner, repo, ref, path = "" }: Location,
+	version = ref,
+): Array<FileRequest> {
+	const raw = {
+		url: `https://${RAW_HOST}/${owner}/${repo}/${encodePath(version ?? "HEAD")}/${encodePath(path)}`,
+	};
+	const query = version === undefined ? "" : `?ref=${encodeURIComponent(version)}`;
+	const url = `${API}/repos/${owner}/${repo}/contents/${encodePath(path)}${query}`;
+	const headers = authorise(url);
+	return headers
+		? [raw, { url, headers: { ...headers, Accept: "application/vnd.github.raw+json" } }]
+		: [raw];
 }
 
 function toPlace(location: Location): Place {
@@ -95,8 +205,9 @@ function toPlace(location: Location): Place {
 		address: addressOf(location),
 		path,
 		folder,
-		fileUrl: (version) =>
-			`https://${RAW_HOST}/${owner}/${repo}/${encodePath(version ?? ref ?? "HEAD")}${suffix}`,
+		ref,
+		access: ACCESS,
+		fileRequests: (version) => fileRequests(location, version),
 		webUrl: (version) => {
 			const shown = version ?? ref;
 			const base = `https://github.com/${owner}/${repo}`;
@@ -108,6 +219,9 @@ function toPlace(location: Location): Place {
 		listFiles: async () => await listFiles(location),
 		listVersions:
 			path === undefined ? undefined : async (page) => await listVersions(location, page),
+		findVersion:
+			path === undefined ? undefined : async (version) => await findVersion(location, version),
+		listRefs: async (page) => await listRefs(location, page),
 	};
 }
 
@@ -118,6 +232,9 @@ export const github: Source = ({ host, segments, query }) => {
 	}
 	const [owner = "", repoName = "", ...rest] = segments.map(decodeSegment);
 	const repo = repoName.replace(/\.git$/iu, "");
+	if (!isRaw && OWNER.test(owner) && repo === "") {
+		return toOwner(owner);
+	}
 	if (!OWNER.test(owner) || !REPO.test(repo)) {
 		return "incomplete";
 	}

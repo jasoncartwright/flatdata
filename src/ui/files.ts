@@ -2,19 +2,26 @@
 import type { Place } from "../sources/source.ts";
 import { viewQuery } from "../view.ts";
 import type { View } from "../view.ts";
+import { FORMAT_NAMES } from "../data/format.ts";
+import { accessButton } from "./access.ts";
 import { PARTIAL_LIST, sortFiles, topBar } from "./bar.ts";
 import { formatBytes, formatCount, h } from "./dom.ts";
 import { listMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 
-export function renderFiles(place: Place, view: View, { replace }: Navigation): Screen {
-	const { site, folder, listFiles } = place;
+export function renderFiles(place: Place, view: View, { go, replace }: Navigation): Screen {
+	const { site, folder, access, listFiles } = place;
 	const content = h(
 		"main",
 		{ class: "content" },
 		h("p", { class: "loading", role: "status" }, "Loading files…"),
 	);
-	const element = h("div", { class: "page" }, topBar(place), content);
+	const element = h(
+		"div",
+		{ class: "page" },
+		topBar(place, () => view, go),
+		content,
+	);
 	const visit = h("a", { class: "button", href: place.webUrl() }, `View on ${site}`);
 	let isOpen = true;
 
@@ -33,7 +40,7 @@ export function renderFiles(place: Place, view: View, { replace }: Navigation): 
 		}
 		if (files.length === 0) {
 			const where = folder === undefined ? "This repository" : `The folder ${folder}`;
-			const text = `${where} has no CSV, TSV, JSON or GeoJSON files.`;
+			const text = `${where} has no ${FORMAT_NAMES} files.`;
 			content.replaceChildren(messagePanel({ title: "No data files", text }, visit));
 			return;
 		}
@@ -56,7 +63,8 @@ export function renderFiles(place: Place, view: View, { replace }: Navigation): 
 		);
 	};
 	show().catch((error: unknown) => {
-		content.replaceChildren(messagePanel(listMessage(error, site), visit, retryButton()));
+		const token = access ? [accessButton(access, site)] : [];
+		content.replaceChildren(messagePanel(listMessage(error, site), visit, ...token, retryButton()));
 	});
 	return {
 		element,

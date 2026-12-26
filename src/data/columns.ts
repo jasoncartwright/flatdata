@@ -9,7 +9,22 @@ export interface Column {
 	type: ColumnType;
 	/** Longest value in a sample of rows, in characters. */
 	length: number;
+	/** How many different values it holds. Counting stops just past MAX_DISTINCT. */
+	distinct: number;
+	/** Every value it holds, when there are few enough to choose from. */
+	values?: Array<ValueCount>;
 }
+
+export interface ValueCount {
+	/** Empty cells are counted under an empty value. */
+	value: string;
+	count: number;
+}
+
+/** Columns with this many different values or fewer offer them as a list to filter by. */
+export const MAX_CHOICES = 12;
+export const MAX_DISTINCT = 1000;
+const MAX_CHOICE_LENGTH = 100;
 
 const NUMBER =
 	/^[+-]?(?:(?:0|[1-9]\d{0,14}|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu;
@@ -19,6 +34,7 @@ const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2})$/u;
 const BOUND = /^(?<year>\d{4})(?:-(?<month>\d{1,2})(?:-(?<day>\d{1,2}))?)?$/u;
 const EPOCH_MS = /^-?\d{5,}$/u;
 const WIDTH_SAMPLE = 200;
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 export function isEmpty(cell: Cell | undefined): cell is null | undefined | "" {
 	return cell === null || cell === undefined || cell === "";
@@ -42,7 +58,46 @@ function toTime(cell: Cell): number {
 	return Date.parse(iso.length === 10 || HAS_ZONE.test(iso.slice(10)) ? iso : `${iso}Z`);
 }
 
-const CONVERT = { number: toNumber, date: toTime };
+export const CONVERT = { number: toNumber, date: toTime };
+
+/** Puts values in the order people expect: 2 before 10, and empty last. */
+function compareValues(a: ValueCount, b: ValueCount): number {
+	if (a.value === "" || b.value === "") {
+		return a.value === "" ? 1 : -1;
+	}
+	return collator.compare(a.value, b.value);
+}
+
+function countValues(
+	rows: Array<Array<Cell>>,
+	index: number,
+): { distinct: number; values?: Array<ValueCount> } {
+	const counts = new Map<string, number>();
+	let empty = 0;
+	for (const row of rows) {
+		const cell = row[index];
+		if (isEmpty(cell)) {
+			empty += 1;
+		} else {
+			const value = String(cell);
+			counts.set(value, (counts.get(value) ?? 0) + 1);
+			if (counts.size > MAX_DISTINCT) {
+				break;
+			}
+		}
+	}
+	const distinct = counts.size;
+	const values = [...counts].map(([value, count]) => ({ value, count }));
+	const isShort = values.every(
+		({ value }) => value.length <= MAX_CHOICE_LENGTH && !value.includes("\n"),
+	);
+	if (empty > 0) {
+		values.push({ value: "", count: empty });
+	}
+	return distinct <= MAX_CHOICES && values.length > 1 && isShort
+		? { distinct, values: values.toSorted(compareValues) }
+		: { distinct };
+}
 
 function typeOf(rows: Array<Array<Cell>>, index: number): ColumnType {
 	for (const type of ["number", "date"] as const) {
@@ -70,7 +125,7 @@ export function describeColumns({ columns, rows }: Table): Array<Column> {
 			const cell = rows[at]?.[index];
 			length = Math.max(length, isEmpty(cell) ? 0 : String(cell).length);
 		}
-		return { name, type: typeOf(rows, index), length };
+		return { name, type: typeOf(rows, index), length, ...countValues(rows, index) };
 	});
 }
 
@@ -102,7 +157,21 @@ export function splitRange(filter: string): [string, string] {
 
 type Test = (cell: Cell | undefined) => boolean;
 
+/** A filter that starts with = lists the exact values wanted, one to a line. */
+export function exactValues(filter: string): Array<string> | undefined {
+	return filter.startsWith("=") ? filter.slice(1).split("\n") : undefined;
+}
+
+export function exactFilter(values: Array<string>): string {
+	return values.length === 0 ? "" : `=${values.join("\n")}`;
+}
+
 function testFor(type: ColumnType, filter: string): Test {
+	const exact = exactValues(filter);
+	if (exact) {
+		const wanted = new Set(exact);
+		return (cell) => wanted.has(isEmpty(cell) ? "" : String(cell));
+	}
 	if (type === "text") {
 		const wanted = filter.toLowerCase();
 		return (cell) => !isEmpty(cell) && String(cell).toLowerCase().includes(wanted);
@@ -132,6 +201,7 @@ export function arrange(
 	{ rows }: Table,
 	columns: Array<Column>,
 	{ sort, filters }: { sort?: Sort; filters: Record<string, string> },
+	isWanted: (position: number) => boolean = () => true,
 ): Array<number> {
 	const tests = columns.flatMap(({ name, type }, index) => {
 		const filter = Object.hasOwn(filters, name) ? filters[name] : undefined;
@@ -139,7 +209,7 @@ export function arrange(
 	});
 	const order: Array<number> = [];
 	for (const [position, row] of rows.entries()) {
-		if (tests.every(({ index, test }) => test(row[index]))) {
+		if (isWanted(position) && tests.every(({ index, test }) => test(row[index]))) {
 			order.push(position);
 		}
 	}
@@ -153,7 +223,6 @@ export function arrange(
 	const filled = order.filter((position) => !isEmpty(rows[position]?.[sorted]));
 	const empty = order.filter((position) => isEmpty(rows[position]?.[sorted]));
 	if (type === "text") {
-		const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 		const keys = new Map(filled.map((position) => [position, String(rows[position]?.[sorted])]));
 		filled.sort((a, b) => direction * collator.compare(keys.get(a) ?? "", keys.get(b) ?? ""));
 	} else {

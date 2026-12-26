@@ -3,7 +3,9 @@ import { topBar } from "./ui/bar.ts";
 import { h } from "./ui/dom.ts";
 import { renderFile } from "./ui/file.ts";
 import { renderFiles } from "./ui/files.ts";
+import { countVisits, countView } from "./analytics.ts";
 import { renderHome } from "./ui/home.ts";
+import { renderOwner } from "./ui/owner.ts";
 import { messagePanel } from "./ui/messages.ts";
 import type { Navigation, Screen } from "./ui/navigation.ts";
 import { parseView } from "./view.ts";
@@ -15,6 +17,7 @@ let screen: Screen | undefined;
 
 const navigation: Navigation = {
 	go: (address) => {
+		countView(new URL(address, location.origin).pathname);
 		history.pushState(null, "", address);
 		show();
 	},
@@ -52,6 +55,9 @@ function render(): { title: string; screen: Screen } {
 				: "It should be the address of a data file, or of a GitHub or GitLab repository.";
 		return { title: "Flat Data", screen: wrongAddress(text) };
 	}
+	if ("listRepositories" in place) {
+		return { title: `${place.title} - Flat Data`, screen: renderOwner(place) };
+	}
 	const view = parseView(location.search);
 	const { path, title } = place;
 	return {
@@ -64,6 +70,7 @@ function render(): { title: string; screen: Screen } {
 }
 
 function show(): void {
+	countView(location.pathname);
 	screen?.close();
 	const next = render();
 	({ screen } = next);
@@ -82,4 +89,5 @@ document.addEventListener("click", (event) => {
 	}
 });
 addEventListener("popstate", show);
+countVisits();
 show();

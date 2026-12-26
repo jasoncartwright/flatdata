@@ -6,10 +6,14 @@ import type { Place } from "../src/sources/source.ts";
 function place(address: string): Place {
 	const url = new URL(address, "https://flatdata.app");
 	const found = findPlace(url.pathname, url.search);
-	if (typeof found === "string") {
-		throw new TypeError(`${address} gave ${found}`);
+	if (typeof found === "string" || !("fileRequests" in found)) {
+		throw new TypeError(`${address} didn't give a file or a repository`);
 	}
 	return found;
+}
+
+function fileUrl({ fileRequests }: Place, version?: string): string | undefined {
+	return fileRequests(version)[0]?.url;
 }
 
 /** What Cloudflare does to an address before serving the page. */
@@ -37,13 +41,13 @@ describe("GitHub addresses", () => {
 		["/raw.githubusercontent.com/a/b/refs/heads/main/x.csv", `${RAW}/a/b/main/x.csv`],
 		["/a/b.git/x.csv", `${RAW}/a/b/HEAD/x.csv`],
 	])("opens %s", (address, file) => {
-		expect(place(address).fileUrl()).toBe(file);
+		expect(fileUrl(place(address))).toBe(file);
 	});
 
 	it("opens old flatgithub.com links", () => {
 		const found = place("/githubocto/flat-demo?filename=data%2Fbtc.json&sha=abcdef1&sort=a,asc");
 		expect(found.path).toBe("data/btc.json");
-		expect(found.fileUrl("abcdef1")).toBe(`${RAW}/githubocto/flat-demo/abcdef1/data/btc.json`);
+		expect(fileUrl(found, "abcdef1")).toBe(`${RAW}/githubocto/flat-demo/abcdef1/data/btc.json`);
 	});
 
 	it("tells repositories and folders from files", () => {
@@ -71,8 +75,12 @@ describe("GitHub addresses", () => {
 		}
 	});
 
-	it("asks for the repository when only an owner is given", () => {
-		expect(findPlace("/givefood", "")).toBe("incomplete");
+	it("opens an owner's repositories when only the owner is given", () => {
+		const owner = { title: "givefood", address: "/github.com/givefood" };
+		expect(findPlace("/givefood", "")).toMatchObject(owner);
+		expect(findPlace("/github.com/givefood/", "")).toMatchObject(owner);
+		expect(findPlace("/gitlab.com/gitlab-org", "")).toMatchObject({ title: "gitlab-org" });
+		expect(findPlace("/raw.githubusercontent.com/givefood", "")).toBe("incomplete");
 		expect(findPlace("/github.com", "")).toBe("incomplete");
 	});
 });
@@ -81,16 +89,16 @@ describe("GitLab addresses", () => {
 	const api = "https://gitlab.com/api/v4/projects";
 
 	it("opens files", () => {
-		expect(place("/gitlab.com/group/project/data/x.csv").fileUrl()).toBe(
+		expect(fileUrl(place("/gitlab.com/group/project/data/x.csv"))).toBe(
 			`${api}/group%2Fproject/repository/files/data%2Fx.csv/raw?ref=HEAD`,
 		);
-		expect(place("/gitlab.com/a/b/c/-/blob/main/x.csv").fileUrl()).toBe(
+		expect(fileUrl(place("/gitlab.com/a/b/c/-/blob/main/x.csv"))).toBe(
 			`${api}/a%2Fb%2Fc/repository/files/x.csv/raw?ref=main`,
 		);
 	});
 
 	it("recognises other GitLab servers by their addresses", () => {
-		expect(place("/gitlab.gnome.org/GNOME/gtk/-/raw/main/x.json").fileUrl()).toBe(
+		expect(fileUrl(place("/gitlab.gnome.org/GNOME/gtk/-/raw/main/x.json"))).toBe(
 			"https://gitlab.gnome.org/api/v4/projects/GNOME%2Fgtk/repository/files/x.json/raw?ref=main",
 		);
 	});
@@ -99,15 +107,15 @@ describe("GitLab addresses", () => {
 describe("any other address", () => {
 	it("opens a file without lists or versions", () => {
 		const found = place("/example.com/data/x.csv");
-		expect(found.fileUrl()).toBe("https://example.com/data/x.csv");
+		expect(fileUrl(found)).toBe("https://example.com/data/x.csv");
 		expect(found.listFiles).toBeUndefined();
 		expect(found.listVersions).toBeUndefined();
 	});
 
 	it("keeps the file's own query apart from sorting and filters", () => {
 		const typed = place("/https://example.com/export?format=csv&id=3&sort=name,asc");
-		expect(typed.fileUrl()).toBe("https://example.com/export?format=csv&id=3");
-		expect(place(`${typed.address}?sort=name,asc`).fileUrl()).toBe(typed.fileUrl());
+		expect(fileUrl(typed)).toBe("https://example.com/export?format=csv&id=3");
+		expect(fileUrl(place(`${typed.address}?sort=name,asc`))).toBe(fileUrl(typed));
 	});
 
 	it("survives the way Cloudflare tidies addresses", () => {
@@ -118,12 +126,12 @@ describe("any other address", () => {
 		]) {
 			const found = findInput(url);
 			const address = typeof found === "object" ? found.address : "";
-			const reopened = new URL(place(tidy(address)).fileUrl());
+			const reopened = new URL(fileUrl(place(tidy(address))) ?? "");
 			expect(reopened.pathname).toBe(new URL(url).pathname);
 			expect([...reopened.searchParams]).toEqual([...new URL(url).searchParams]);
 			expect(place(tidy(address)).address).toBe(address);
 		}
-		expect(place(tidy("/https://example.com/x.csv")).fileUrl()).toBe("https://example.com/x.csv");
+		expect(fileUrl(place(tidy("/https://example.com/x.csv")))).toBe("https://example.com/x.csv");
 	});
 
 	it("refuses things that aren't addresses", () => {
@@ -141,6 +149,6 @@ describe("pasted text", () => {
 		["https://example.com/x.csv?sort=up", "https://example.com/x.csv?sort=up"],
 	])("opens %s", (text, file) => {
 		const found = findInput(text);
-		expect(typeof found === "object" && found.fileUrl()).toBe(file);
+		expect(fileUrl(place(typeof found === "object" ? found.address : ""))).toBe(file);
 	});
 });

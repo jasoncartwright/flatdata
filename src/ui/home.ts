@@ -3,6 +3,10 @@ import { h } from "./dom.ts";
 
 const EXAMPLES: Array<[address: string, about: string]> = [
 	["github.com/givefood/data/foodbanks.csv", "UK food banks, updated through the day"],
+	[
+		"github.com/givefood/data/foodbanks.csv?compare=previous",
+		"What the last update to that file changed",
+	],
 	["ourworldindata.org/grapher/life-expectancy.csv", "Life expectancy by country since 1950"],
 	["www.gov.uk/bank-holidays.json", "UK bank holidays"],
 	["github.com/datasets/country-codes/data/country-codes.csv", "Country names and codes"],
@@ -39,7 +43,7 @@ export function renderHome(go: (address: string) => void): HTMLElement {
 		error.textContent =
 			found === "incomplete"
 				? "Add the repository's name too, such as github.com/owner/repository."
-				: "Paste the address of a data file, or of a GitHub or GitLab repository.";
+				: "Paste the address of a data file, or of something on GitHub or GitLab.";
 		input.focus();
 	});
 
@@ -54,7 +58,7 @@ export function renderHome(go: (address: string) => void): HTMLElement {
 			h(
 				"p",
 				{},
-				"Paste the address of a CSV, TSV or JSON file, or put flatdata.app/ in front of it. For files on GitHub and GitLab you can also browse the repository and go back to earlier versions.",
+				"Paste the address of a CSV, JSON or YAML file, or put flatdata.app/ in front of it. For files on GitHub and GitLab you can also browse the repository, go back to earlier versions and see what changed.",
 			),
 			form,
 			error,

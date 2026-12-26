@@ -4,8 +4,9 @@
  * are kept for a while.
  */
 import { parseJson } from "../json.ts";
+import { authorise, LIST_PREFIX } from "./tokens.ts";
 
-export type ListErrorCode = "not_found" | "rate_limited" | "unavailable";
+export type ListErrorCode = "not_found" | "bad_token" | "rate_limited" | "unavailable";
 
 export class ListError extends Error {
 	readonly code: ListErrorCode;
@@ -21,9 +22,11 @@ export class ListError extends Error {
 }
 
 const KEEP_FOR_MS = 10 * 60 * 1000;
-const PREFIX = "list:";
 
 function toError({ status, headers }: Response): ListError {
+	if (status === 401) {
+		return new ListError("bad_token");
+	}
 	const isLimited =
 		status === 429 || (status === 403 && headers.get("x-ratelimit-remaining") === "0");
 	if (isLimited) {
@@ -36,7 +39,7 @@ function toError({ status, headers }: Response): ListError {
 /** Session storage can be full or switched off. Neither should stop the page working. */
 function recall<T>(url: string): T | undefined {
 	try {
-		const saved = sessionStorage.getItem(PREFIX + url);
+		const saved = sessionStorage.getItem(LIST_PREFIX + url);
 		if (saved !== null) {
 			const { at, value } = parseJson<{ at: number; value: T }>(saved);
 			return Date.now() - at < KEEP_FOR_MS ? value : undefined;
@@ -49,7 +52,7 @@ function recall<T>(url: string): T | undefined {
 
 function remember(url: string, value: unknown): void {
 	try {
-		sessionStorage.setItem(PREFIX + url, JSON.stringify({ at: Date.now(), value }));
+		sessionStorage.setItem(LIST_PREFIX + url, JSON.stringify({ at: Date.now(), value }));
 	} catch {
 		// The list is still shown, just not kept.
 	}
@@ -65,7 +68,11 @@ export async function readList<Body, T>(
 	}
 	let response: Response;
 	try {
-		response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
+		response = await fetch(url, {
+			headers: authorise(url),
+			credentials: "omit",
+			referrerPolicy: "no-referrer",
+		});
 	} catch {
 		throw new ListError("unavailable");
 	}

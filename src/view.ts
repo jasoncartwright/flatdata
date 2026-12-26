@@ -1,4 +1,5 @@
 /** How a file is being looked at. All of it lives in the query string, so links reopen it. */
+import type { ChangeKind } from "./data/compare.ts";
 
 export interface Sort {
 	column: string;
@@ -13,9 +14,18 @@ export interface View {
 	sort?: Sort;
 	pinned?: string;
 	filters: Record<string, string>;
+	/** The version to show changes since: PREVIOUS, or the ID of any other. */
+	compare?: string;
+	/** The column that says which row is which in both versions. Empty compares whole rows. */
+	matchBy?: string;
+	/** Shows only rows that changed in this way. */
+	only?: ChangeKind;
 }
 
-/** These are the names flatgithub.com used, so its old links keep working. */
+/** Compares with whichever version came before the one shown. */
+export const PREVIOUS = "previous";
+
+/** Those flatgithub.com had keep the names it used, so its old links work. */
 export const VIEW_PARAMS = [
 	"sha",
 	"tab",
@@ -23,8 +33,12 @@ export const VIEW_PARAMS = [
 	"stickyColumnName",
 	"filters",
 	"filename",
+	"compare",
+	"matchBy",
+	"changes",
 ] as const;
 
+const KINDS: ReadonlyArray<ChangeKind> = ["added", "removed", "changed"];
 const VERSION = /^[a-f\d]{7,64}$/iu;
 
 function decode(text: string): string {
@@ -42,6 +56,12 @@ export function parseView(search: string): View {
 	const version = params.get("sha");
 	if (version !== null && VERSION.test(version)) {
 		view.version = version;
+	}
+	const compare = params.get("compare");
+	if (compare !== null && (compare === PREVIOUS || VERSION.test(compare))) {
+		view.compare = compare;
+		view.matchBy = params.get("matchBy") ?? undefined;
+		view.only = KINDS.find((kind) => kind === params.get("changes"));
 	}
 	const tab = params.get("tab");
 	if (tab) {
@@ -73,6 +93,15 @@ export function viewQuery(view: View): string {
 	const params = new URLSearchParams();
 	if (view.version !== undefined) {
 		params.set("sha", view.version);
+	}
+	if (view.compare !== undefined) {
+		params.set("compare", view.compare);
+		if (view.matchBy !== undefined) {
+			params.set("matchBy", view.matchBy);
+		}
+		if (view.only !== undefined) {
+			params.set("changes", view.only);
+		}
 	}
 	if (view.tab !== undefined) {
 		params.set("tab", view.tab);

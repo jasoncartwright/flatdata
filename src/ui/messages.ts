@@ -8,20 +8,34 @@ export interface Message {
 	text: string;
 }
 
-export function listMessage(error: unknown, site: string): Message {
+const badToken = (site: string): Message => ({
+	title: `${site} didn't accept your token`,
+	text: "It may have expired or been deleted. Add a new one, or remove it to open public files.",
+});
+
+export function listMessage(
+	error: unknown,
+	site: string,
+	kind: "repository" | "owner" = "repository",
+): Message {
 	const code = error instanceof ListError ? error.code : "unavailable";
 	if (code === "not_found") {
-		return {
-			title: "Repository not found",
-			text: "Check the spelling. If it's private, Flat Data can't open it: only public repositories work.",
-		};
+		return kind === "owner"
+			? { title: "Nobody by that name", text: `Check the spelling, or look for them on ${site}.` }
+			: {
+					title: "Repository not found",
+					text: "Check the spelling. If it's private, you can open it with an access token.",
+				};
+	}
+	if (code === "bad_token") {
+		return badToken(site);
 	}
 	if (code === "rate_limited") {
 		const retryAt = error instanceof ListError ? error.retryAt : undefined;
 		const when = retryAt ? `after ${formatTime(retryAt)}` : "later";
 		return {
 			title: `${site} limit reached`,
-			text: `${site} limits how many lists of files and versions you can load in an hour. Try again ${when}. Links straight to a file still work.`,
+			text: `${site} limits how many lists of files and versions you can load in an hour. Try again ${when}, or use an access token to get a much higher limit. Links straight to a file still work.`,
 		};
 	}
 	return {
@@ -44,6 +58,7 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 			title: `${site} refused the request`,
 			text: "The file may need you to sign in, or the site may be having problems.",
 		},
+		bad_token: badToken(site),
 		too_large: { title: "File too large", text: "Flat Data opens files up to 100 MB." },
 		unreadable: { title: "File can't be read", text: "Its contents don't match its file type." },
 		web_page: {

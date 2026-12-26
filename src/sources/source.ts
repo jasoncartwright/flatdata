@@ -5,6 +5,9 @@
  * To support another platform, write a function that returns a Place and add it to index.ts.
  */
 
+import type { FileRequest } from "../data/protocol.ts";
+import type { FlatDetails } from "./flat.ts";
+
 export interface DataFile {
 	path: string;
 	/** In bytes, when the site says. */
@@ -19,7 +22,7 @@ export interface FileList {
 	isPartial: boolean;
 }
 
-export interface Version {
+export interface Version extends FlatDetails {
 	id: string;
 	date: string;
 	message: string;
@@ -28,6 +31,34 @@ export interface Version {
 export interface VersionPage {
 	versions: Array<Version>;
 	hasMore: boolean;
+}
+
+export interface Neighbours {
+	/** The version being shown. */
+	current?: Version;
+	/** The one before it. Absent for a file's first version. */
+	previous?: Version;
+}
+
+export interface Ref {
+	name: string;
+	kind: "Branch" | "Tag";
+	/** The same file or folder on this branch or tag, as an address on this site. */
+	address: string;
+}
+
+export interface RefPage {
+	refs: Array<Ref>;
+	hasMore: boolean;
+}
+
+/** How to get a token that opens private repositories. */
+export interface Access {
+	host: string;
+	/** The page on the site that makes one. */
+	createUrl: string;
+	/** What to choose on that page. */
+	advice: string;
 }
 
 export interface Place {
@@ -42,12 +73,42 @@ export interface Place {
 	/** The data file. Absent when the address names a whole repository or a folder. */
 	path?: string;
 	folder?: string;
-	/** Where the file's contents are downloaded from. */
-	fileUrl: (version?: string) => string;
+	/** Branch or tag named in the address. Absent means the default branch. */
+	ref?: string;
+	access?: Access;
+	/** Where the file's contents can be downloaded from, in the order to try them. */
+	fileRequests: (version?: string) => Array<FileRequest>;
 	/** The page to visit for this place on its own site. */
 	webUrl: (version?: string) => string;
 	listFiles?: () => Promise<FileList>;
 	listVersions?: (page: number) => Promise<VersionPage>;
+	/** Finds one version of the file and the one before it. */
+	findVersion?: (version?: string) => Promise<Neighbours>;
+	listRefs?: (page: number) => Promise<RefPage>;
+}
+
+export interface Repository {
+	name: string;
+	about: string;
+	address: string;
+	/** Whether it is tagged flat-data, which is how flatgithub.com found repositories. */
+	isTagged: boolean;
+}
+
+export interface RepositoryPage {
+	repositories: Array<Repository>;
+	hasMore: boolean;
+}
+
+/** A person, organisation or group, which holds repositories rather than files. */
+export interface Owner {
+	site: string;
+	title: string;
+	/** Address on this site. */
+	address: string;
+	webUrl: string;
+	access?: Access;
+	listRepositories: (page: number) => Promise<RepositoryPage>;
 }
 
 /** An address someone asked for, after the flatdata.app/ part. */
@@ -63,7 +124,9 @@ export interface Target {
 }
 
 /** Returns nothing when the address isn't for this source. */
-export type Source = (target: Target) => Place | "incomplete" | undefined;
+export type Source = (target: Target) => Place | Owner | "incomplete" | undefined;
+
+export const FLAT_TOPIC = "flat-data";
 
 export function decodeSegment(segment: string): string {
 	try {

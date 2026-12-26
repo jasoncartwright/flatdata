@@ -1,17 +1,39 @@
 /** The page for one file, open as a table. */
 import { openData } from "../data/client.ts";
-import { formatOf } from "../data/format.ts";
-import type { LoadErrorCode, TabInfo } from "../data/protocol.ts";
-import type { Place } from "../sources/source.ts";
-import { viewQuery } from "../view.ts";
+import type { DataClient } from "../data/client.ts";
+import type { ComparisonSummary } from "../data/compare.ts";
+import { FORMAT_NAMES, formatOf } from "../data/format.ts";
+import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
+import type { Neighbours, Place, Version } from "../sources/source.ts";
+import { PREVIOUS, viewQuery } from "../view.ts";
 import type { View } from "../view.ts";
-import { topBar } from "./bar.ts";
-import { formatBytes, h } from "./dom.ts";
+import { accessButton } from "./access.ts";
+import { SHORT_ID, topBar } from "./bar.ts";
+import { changesStrip } from "./changes.ts";
+import { formatBytes, formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
 import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
-import { closeRow } from "./row-details.ts";
+import { closePanel } from "./panel.ts";
 import { createTable } from "./table.ts";
 import type { TableHandle } from "./table.ts";
+
+/** Which version this is, and where Flat's Action fetched it from. */
+function versionStrip({ date, message, sizeChange, source }: Version): HTMLElement {
+	const parts = [
+		h("span", {}, `Version from ${formatDate(date)}`),
+		h("span", { class: "version-message" }, message),
+		...(sizeChange === undefined ? [] : [h("span", {}, formatSizeChange(sizeChange))]),
+		...(source === undefined
+			? []
+			: [h("a", { href: source, target: "_blank", rel: "noopener noreferrer" }, "Data source")]),
+	];
+	return h("p", { class: "strip" }, ...parts);
+}
+
+function fileNameOf(path: string): string {
+	const name = path.split("/").at(-1) ?? path;
+	return name.replace(/\.[^.]+$/u, "") || "data";
+}
 
 export function renderFile(
 	place: Place,
@@ -19,9 +41,14 @@ export function renderFile(
 	start: View,
 	navigation: Navigation,
 ): Screen {
-	const { site, address, listFiles } = place;
+	const { site, address, access, listFiles, findVersion } = place;
 	let view = start;
 	let table: TableHandle | undefined;
+	let client: DataClient | undefined;
+	let tabs: Array<TabInfo> = [];
+	let current = 0;
+	let isOpen = true;
+	let refreshChanges: (() => void) | undefined;
 	const content = h("main", { class: "content is-table" });
 	const element = h(
 		"div",
@@ -30,81 +57,205 @@ export function renderFile(
 		content,
 	);
 	const visit = h("a", { class: "button", href: place.webUrl(view.version) }, `View on ${site}`);
+	const close = (): void => {
+		isOpen = false;
+		table?.close();
+		client?.close();
+		closePanel();
+	};
 
 	const format = formatOf(path);
 	if (!format && listFiles) {
-		const text = "Flat Data opens CSV, TSV, JSON and GeoJSON files. Choose another file above.";
+		const text = `Flat Data opens ${FORMAT_NAMES} files. Choose another file above.`;
 		content.append(messagePanel({ title: "Not a data file", text }, visit));
-		return { element, close: () => undefined };
+		return { element, close };
 	}
 
 	const loading = h("p", { class: "loading", role: "status" }, "Loading…");
 	content.append(loading);
+	const tabBar = h("nav", { class: "tabs", "aria-label": "Lists in this file" });
+	const about = h("div", {});
+	const changes = h("div", {});
 
 	const saveView = (next: View): void => {
 		view = next;
 		navigation.replace(address + viewQuery(view));
+		refreshChanges?.();
 	};
 
-	const showTab = (tabs: Array<TabInfo>, index: number): void => {
+	const say = (text: string): void => {
+		refreshChanges = undefined;
+		changes.replaceChildren(h("p", { class: "strip", role: "status" }, text));
+	};
+
+	/** The version to compare with, once it is known, and how to describe it. */
+	let target: { id: string; since: string } | undefined;
+
+	const requestComparison = (): void => {
+		if (target) {
+			say("Comparing…");
+			client?.send({
+				type: "compare",
+				files: place.fileRequests(target.id),
+				tab: current,
+				matchBy: view.matchBy,
+			});
+		}
+	};
+
+	const drawTable = (info: TabInfo, comparison?: ComparisonSummary): void => {
+		table?.close();
+		const next = createTable({
+			tab: current,
+			info,
+			view,
+			comparison,
+			fileName: fileNameOf(path),
+			send: (request) => {
+				client?.send(request);
+			},
+			onChange: saveView,
+		});
+		table = next;
+		content.replaceChildren(...(tabs.length > 1 ? [tabBar] : []), about, changes, next.element);
+	};
+
+	const showTab = (index: number): void => {
 		const info = tabs[index];
 		if (!info) {
 			return;
 		}
-		const { send } = client;
-		table?.close();
-		table = createTable({ tab: index, info, view, send, onChange: saveView });
+		current = index;
 		const buttons = tabs.map(({ name = "", rowCount }, position) => {
 			const button = h(
 				"button",
 				{ type: "button", "aria-pressed": position === index ? "true" : "false" },
 				name,
-				h("span", {}, new Intl.NumberFormat().format(rowCount)),
+				h("span", {}, formatNumber(rowCount)),
 			);
 			button.addEventListener("click", () => {
-				saveView({ version: view.version, tab: name, filters: {} });
-				showTab(tabs, position);
-				content.querySelector<HTMLElement>('.tabs [aria-pressed="true"]')?.focus();
+				const { version, compare } = view;
+				saveView({ version, compare, tab: name, filters: {} });
+				showTab(position);
+				tabBar.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 			});
 			return button;
 		});
-		const nav = h("nav", { class: "tabs", "aria-label": "Lists in this file" }, ...buttons);
-		content.replaceChildren(...(tabs.length > 1 ? [nav] : []), table.element);
+		tabBar.replaceChildren(...buttons);
+		drawTable(info);
+		requestComparison();
+	};
+
+	const showComparison = (info: TabInfo, comparison: ComparisonSummary): void => {
+		const strip = changesStrip({
+			comparison,
+			columns: tabs[current]?.columns ?? [],
+			since: target?.since ?? "then",
+			getView: () => view,
+			setOnly: (only) => {
+				table?.setOnly(only);
+			},
+			setMatchBy: (matchBy) => {
+				saveView({ ...view, matchBy });
+				requestComparison();
+			},
+			step: (step) => {
+				table?.step(step);
+			},
+		});
+		changes.replaceChildren(strip.element);
+		refreshChanges = strip.refresh;
+		drawTable(info, comparison);
 	};
 
 	const fail = async (code: LoadErrorCode, detail?: string): Promise<void> => {
 		let message = loadMessage(code, site);
+		let mayBePrivate = code === "bad_token" || (code === "refused" && access !== undefined);
 		if (code === "not_found") {
 			// A missing file and a private repository look the same until the site is asked.
 			try {
 				await listFiles?.();
 			} catch (error) {
 				message = listMessage(error, site);
+				mayBePrivate = true;
 			}
 		}
 		const text = detail ? `${message.text} The error was: ${detail}` : message.text;
-		content.replaceChildren(messagePanel({ title: message.title, text }, visit, retryButton()));
+		const token = access && mayBePrivate ? [accessButton(access, site)] : [];
+		content.replaceChildren(
+			messagePanel({ title: message.title, text }, visit, ...token, retryButton()),
+		);
 	};
 
-	const client = openData(place.fileUrl(view.version), format, (reply) => {
+	const receive = (reply: Reply): void => {
 		if (reply.type === "progress") {
 			loading.textContent = `Loading… ${formatBytes(reply.bytes)}`;
 		} else if (reply.type === "loaded") {
-			const named = reply.tabs.findIndex(({ name }) => name !== undefined && name === view.tab);
-			showTab(reply.tabs, Math.max(0, named));
+			({ tabs } = reply);
+			const named = tabs.findIndex(({ name }) => name !== undefined && name === view.tab);
+			showTab(Math.max(0, named));
 		} else if (reply.type === "failed") {
 			void fail(reply.code, reply.detail);
+		} else if (reply.type === "compared") {
+			if (reply.tab === current) {
+				showComparison(reply.info, reply.comparison);
+			}
+		} else if (reply.type === "compare_failed") {
+			if (reply.tab === current) {
+				say(
+					reply.code === "not_found" || reply.code === "no_such_list"
+						? "The version you're comparing with doesn't have this data."
+						: `Couldn't compare. ${loadMessage(reply.code, site).title}.`,
+				);
+			}
 		} else {
 			table?.receive(reply);
 		}
-	});
-
-	return {
-		element,
-		close: () => {
-			table?.close();
-			client.close();
-			closeRow();
-		},
 	};
+
+	/** Asks the site about the version on show, and works out which one to compare it with. */
+	const findVersions = async (find: NonNullable<Place["findVersion"]>): Promise<Neighbours> => {
+		const { version, compare } = view;
+		const found = await find(version);
+		if (version !== undefined && found.current) {
+			about.replaceChildren(versionStrip(found.current));
+		}
+		if (compare === PREVIOUS) {
+			const { previous } = found;
+			target = previous && { id: previous.id, since: formatDate(previous.date) };
+			if (!previous) {
+				say("This is the file's first version, so there is nothing to compare it with.");
+			}
+		} else if (compare !== undefined) {
+			target = { id: compare, since: `version ${compare.slice(0, SHORT_ID)}` };
+			const { current: other } = await find(compare);
+			target.since = other ? formatDate(other.date) : target.since;
+		}
+		return found;
+	};
+
+	const load = async (): Promise<void> => {
+		const { version, compare } = view;
+		let shown = version;
+		if (findVersion && (version !== undefined || compare !== undefined)) {
+			const finding = findVersions(findVersion).catch((error: unknown) => {
+				if (compare !== undefined && !target) {
+					const { title, text } = listMessage(error, site);
+					say(`Couldn't find a version to compare with. ${title}. ${text}`);
+				}
+				return undefined;
+			});
+			if (compare !== undefined) {
+				// The latest file can lag behind the list of versions, so ask for exactly this one.
+				const found = await finding;
+				shown ??= found?.current?.id;
+			}
+		}
+		if (isOpen) {
+			client = openData(place.fileRequests(shown), format, receive);
+		}
+	};
+	void load();
+
+	return { element, close };
 }

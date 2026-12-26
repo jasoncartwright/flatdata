@@ -2,6 +2,7 @@
 import { parseJson } from "../json.ts";
 import { parseDelimited, sniffDelimiter } from "./delimited.ts";
 import type { DataFormat } from "./format.ts";
+import { parseYaml } from "./yaml.ts";
 
 export type Cell = string | number | boolean | null;
 
@@ -12,7 +13,7 @@ export interface Table {
 	rows: Array<Array<Cell>>;
 }
 
-type Json = string | number | boolean | null | Array<Json> | JsonObject;
+export type Json = string | number | boolean | null | Array<Json> | JsonObject;
 
 interface JsonObject {
 	[key: string]: Json;
@@ -128,12 +129,42 @@ function findLists(entries: Array<Entry>): Array<[name: string, items: Array<Jso
 	return nested.every((found) => found.length > 0) ? nested.flat() : [];
 }
 
+/** TopoJSON keeps each layer's shapes as references to shared lines, so show the rest of it. */
+function topologyTables(objects: JsonObject): Array<Table> {
+	const layers = Object.entries(objects).flatMap(([name, layer]): Array<Table> => {
+		if (!isObject(layer)) {
+			return [];
+		}
+		const shapes = Array.isArray(layer.geometries) ? layer.geometries : [layer];
+		return [
+			{
+				name,
+				...listTable(
+					shapes.map((shape) =>
+						isObject(shape)
+							? Object.fromEntries(
+									Object.entries(shape).filter(([key]) => key !== "arcs" && key !== "geometries"),
+								)
+							: shape,
+					),
+				),
+			},
+		];
+	});
+	return layers;
+}
+
 function jsonTables(value: Json): Array<Table> {
 	if (Array.isArray(value)) {
 		return [listTable(value)];
 	}
 	if (!isObject(value)) {
 		return [{ columns: ["value"], rows: [[toCell(value)]] }];
+	}
+
+	const { type, objects = null } = value;
+	if (type === "Topology" && isObject(objects)) {
+		return topologyTables(objects);
 	}
 
 	const entries = Object.entries(value);
@@ -151,6 +182,9 @@ function jsonTables(value: Json): Array<Table> {
 export function readTables(text: string, format: DataFormat): Array<Table> {
 	if (format === "json") {
 		return jsonTables(parseJson<Json>(text));
+	}
+	if (format === "yaml") {
+		return jsonTables(parseYaml(text));
 	}
 	return [delimitedTable(text, format === "tsv" ? "\t" : sniffDelimiter(text))];
 }

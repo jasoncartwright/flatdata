@@ -26,7 +26,7 @@ export const web: Source = ({ host, segments, endsInSlash, query }) => {
 		homeAddress: address,
 		address,
 		path: decodeSegment(segments.at(-1) ?? "") || host,
-		fileUrl: () => url,
+		fileRequests: () => [{ url }],
 		webUrl: () => url,
 	};
 };

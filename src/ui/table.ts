@@ -2,12 +2,17 @@
  * The table. Only the rows and columns on screen exist in the page, and rows are fetched from
  * the background thread in blocks as they come into view.
  */
-import { splitRange } from "../data/columns.ts";
+import { isEmpty } from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
+import type { ChangeKind, ComparisonSummary, RowChange } from "../data/compare.ts";
+import type { ExportFormat } from "../data/export.ts";
 import type { Arrangement, Reply, Request, TabInfo } from "../data/protocol.ts";
 import type { Cell } from "../data/tables.ts";
 import type { View } from "../view.ts";
-import { formatCount, h } from "./dom.ts";
+import { fillChart, showSummary } from "./column-summary.ts";
+import { formatCount, formatNumber, h, linked } from "./dom.ts";
+import { createFilter } from "./filters.ts";
+import { menuButton } from "./menu.ts";
 import { showRow } from "./row-details.ts";
 
 const ROW_HEIGHT = 32;
@@ -22,13 +27,15 @@ const MAX_WIDTH = 380;
 const CHARACTER_WIDTH = 7.7;
 const CELL_PADDING = 26;
 const HEADER_EXTRAS = 64;
-const TYPING_PAUSE_MS = 200;
-const LINK = /^https?:\/\/\S+$/iu;
 
 interface TableSettings {
 	tab: number;
 	info: TabInfo;
 	view: View;
+	/** Set when the rows are a comparison of two versions. */
+	comparison?: ComparisonSummary;
+	/** What to call a downloaded file, without its extension. */
+	fileName: string;
 	send: (request: Request) => void;
 	/** Called when sorting, filtering or pinning changes, so the address can be updated. */
 	onChange: (view: View) => void;
@@ -37,13 +44,21 @@ interface TableSettings {
 export interface TableHandle {
 	element: HTMLElement;
 	receive: (reply: Reply) => void;
+	/** Shows only rows that changed in one way, or every row. */
+	setOnly: (only?: ChangeKind) => void;
+	/** Moves to the next or previous changed row. */
+	step: (step: 1 | -1) => void;
 	close: () => void;
 }
 
 interface HeaderCell {
 	element: HTMLElement;
 	refresh: () => void;
-	clear: () => void;
+}
+
+interface Block {
+	rows: Array<Array<Cell>>;
+	changes?: Array<RowChange | undefined>;
 }
 
 function columnWidth({ name, length }: Column): number {
@@ -55,16 +70,44 @@ function columnWidth({ name, length }: Column): number {
 }
 
 function cellContent(value: Cell | undefined): Node | string {
-	if (value === null || value === undefined) {
-		return "";
-	}
-	const text = String(value);
-	return LINK.test(text)
-		? h("a", { href: text, target: "_blank", rel: "noopener noreferrer nofollow" }, text)
-		: text;
+	return value === null || value === undefined ? "" : linked(String(value));
 }
 
-export function createTable({ tab, info, view, send, onChange }: TableSettings): TableHandle {
+const MARKS: Record<ChangeKind, string> = { added: "+", removed: "−", changed: "~" };
+
+function downloadButton(ask: (format: ExportFormat) => void): HTMLButtonElement {
+	const button = h("button", { type: "button", class: "link-button" }, "Download");
+	return menuButton(button, "Download these rows", (close) => {
+		const choice = (format: ExportFormat, label: string): HTMLButtonElement => {
+			const item = h("button", { type: "button", class: "menu-item" }, label);
+			item.addEventListener("click", () => {
+				ask(format);
+				close();
+			});
+			return item;
+		};
+		return [choice("csv", "These rows as CSV"), choice("json", "These rows as JSON")];
+	});
+}
+
+function saveFile(blob: Blob, name: string): void {
+	const url = URL.createObjectURL(blob);
+	h("a", { href: url, download: name }).click();
+	// The browser needs the address for a moment after the click.
+	setTimeout(() => {
+		URL.revokeObjectURL(url);
+	}, 60_000);
+}
+
+export function createTable({
+	tab,
+	info,
+	view,
+	comparison,
+	fileName,
+	send,
+	onChange,
+}: TableSettings): TableHandle {
 	const { columns, rowCount } = info;
 	const widths = columns.map(columnWidth);
 	let current = view;
@@ -72,11 +115,16 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 	let count = 0;
 	let isReady = false;
 	let activeRow = -1;
-	let blocks = new Map<number, Array<Array<Cell>>>();
+	let blocks = new Map<number, Block>();
 	const requested = new Set<number>();
 
 	const summary = h("p", { class: "summary", role: "status" });
 	const clearButton = h("button", { type: "button", class: "link-button" }, "Clear filters");
+	const newColumns = new Set(comparison?.addedColumns);
+	const charted = new Set<number>();
+	const download = downloadButton((format) => {
+		send({ type: "export", version, format });
+	});
 	const headerRow = h("div", { class: "row header", role: "row", "aria-rowindex": 1 });
 	const body = h("div", { class: "body", role: "rowgroup" });
 	const empty = h("p", { class: "no-rows" });
@@ -100,7 +148,7 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 	const element = h(
 		"div",
 		{ class: "table" },
-		h("div", { class: "strip" }, summary, clearButton),
+		h("div", { class: "strip" }, summary, clearButton, download),
 		scroller,
 		empty,
 	);
@@ -138,12 +186,19 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 
 	const arrange = (): void => {
 		version += 1;
-		const arrangement: Arrangement = { tab, sort: current.sort, filters: current.filters };
+		const arrangement: Arrangement = {
+			tab,
+			sort: current.sort,
+			filters: current.filters,
+			isCompared: comparison !== undefined,
+			only: current.only,
+		};
 		send({ type: "arrange", version, arrangement });
 	};
 
 	const change = (next: View): void => {
-		const isOnlyPin = next.sort === current.sort && next.filters === current.filters;
+		const isOnlyPin =
+			next.sort === current.sort && next.filters === current.filters && next.only === current.only;
 		current = next;
 		for (const cell of headerCells.values()) {
 			cell.refresh();
@@ -162,65 +217,32 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 		change({ ...current, filters: value === "" ? others : { ...others, [name]: value } });
 	};
 
-	const createFilter = ({ name, type }: Column): { element: HTMLElement; clear: () => void } => {
-		const saved = Object.hasOwn(current.filters, name) ? (current.filters[name] ?? "") : "";
-		const makeInput = (label: string, placeholder: string, value: string): HTMLInputElement =>
-			h("input", {
-				type: "text",
-				"aria-label": `${name}: ${label}`,
-				placeholder,
-				value,
-				autocomplete: "off",
-				spellcheck: "false",
-			});
-		const [low, high] = splitRange(saved);
-		const isDate = type === "date";
-		const inputs =
-			type === "text"
-				? [makeInput("contains", "Filter", saved)]
-				: [
-						makeInput(isDate ? "from" : "minimum", isDate ? "From" : "Min", low),
-						makeInput(isDate ? "to" : "maximum", isDate ? "To" : "Max", high),
-					];
-		const read = (): string => {
-			const values = inputs.map((input) => input.value.trim());
-			return values.every((value) => value === "") ? "" : values.join(",");
-		};
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const apply = (): void => {
-			clearTimeout(timer);
-			if (read() !== (current.filters[name] ?? "")) {
-				setFilter(name, read());
-			}
-		};
-		for (const input of inputs) {
-			input.addEventListener("input", () => {
-				clearTimeout(timer);
-				timer = setTimeout(apply, TYPING_PAUSE_MS);
-			});
-			input.addEventListener("change", apply);
-		}
-		return {
-			element: h("div", { class: "filter" }, ...inputs),
-			clear: () => {
-				clearTimeout(timer);
-				for (const input of inputs) {
-					input.value = "";
-				}
-			},
-		};
-	};
-
 	const createHeaderCell = (index: number): HeaderCell => {
-		const column = columns[index] ?? { name: "", type: "text", length: 0 };
+		const column = columns[index] ?? { name: "", type: "text", length: 0, distinct: 0 };
 		const { name, type } = column;
 		const sortButton = h("button", { type: "button", class: "sort", title: name }, name);
 		const pinButton = h("button", { type: "button", class: "pin" });
-		const filter = createFilter(column);
+		const chart = h("button", {
+			type: "button",
+			class: "chart",
+			"aria-label": `Summary of ${name}`,
+		});
+		fillChart(chart, column);
+		chart.addEventListener("click", () => {
+			send({ type: "summary", version, column: index });
+		});
+		const filter = createFilter(column, (value) => {
+			setFilter(name, value);
+		});
 		const cell = h(
 			"div",
-			{ class: `cell is-${type}`, role: "columnheader", "aria-colindex": index + 2 },
+			{
+				class: `cell is-${type}${newColumns.has(name) ? " is-new" : ""}`,
+				role: "columnheader",
+				"aria-colindex": index + 2,
+			},
 			h("div", { class: "heading" }, sortButton, pinButton),
+			chart,
 			filter.element,
 		);
 		cell.style.width = `${String(widths[index])}px`;
@@ -234,6 +256,7 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 			pinButton.setAttribute("aria-pressed", String(isPinned));
 			pinButton.title = isPinned ? "Unpin column" : "Pin column";
 			pinButton.setAttribute("aria-label", `Pin ${name}`);
+			filter.show(Object.hasOwn(current.filters, name) ? (current.filters[name] ?? "") : "");
 		};
 		sortButton.addEventListener("click", () => {
 			const { sort } = current;
@@ -252,7 +275,7 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 			pinButton.focus();
 		});
 		refresh();
-		return { element: cell, refresh, clear: filter.clear };
+		return { element: cell, refresh };
 	};
 
 	const headerCell = (index: number): HeaderCell => {
@@ -301,16 +324,23 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 		visible: Array<number>,
 		gap: number,
 	): HTMLElement => {
-		const values = blocks.get(Math.floor(index / BLOCK))?.[index % BLOCK];
+		const block = blocks.get(Math.floor(index / BLOCK));
+		const values = block?.rows[index % BLOCK];
+		const change = block?.changes?.[index % BLOCK];
+		const before = change?.before;
 		const makeCell = (column: number, isPinned: boolean): HTMLElement => {
+			const isChanged = before?.has(column) ?? false;
+			const old = before?.get(column);
+			const names = [
+				`cell is-${columns[column]?.type ?? "text"}`,
+				...(isPinned ? ["is-pinned"] : []),
+				...(isChanged ? ["is-changed"] : []),
+			];
 			const cell = h(
 				"div",
-				{
-					class: `cell is-${columns[column]?.type ?? "text"}${isPinned ? " is-pinned" : ""}`,
-					role: "cell",
-					"aria-colindex": column + 2,
-				},
+				{ class: names.join(" "), role: "cell", "aria-colindex": column + 2 },
 				values ? cellContent(values[column]) : "",
+				...(isEmpty(old) ? [] : [" ", h("del", {}, String(old))]),
 			);
 			cell.style.width = `${String(widths[column])}px`;
 			return cell;
@@ -320,13 +350,23 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 		const row = h(
 			"div",
 			{ class: "row", role: "row", id: `row-${String(index)}`, "aria-rowindex": index + 2 },
-			h("div", { class: "gutter", role: "cell", "aria-colindex": 1 }, String(index + 1)),
+			h(
+				"div",
+				{ class: "gutter", role: "cell", "aria-colindex": 1 },
+				...(change
+					? [h("span", { class: "mark", title: change.kind }, MARKS[change.kind]), " "]
+					: []),
+				String(index + 1),
+			),
 			...(pinned === -1 ? [] : [makeCell(pinned, true)]),
 			spacer,
 			...visible.map((column) => makeCell(column, false)),
 		);
 		row.dataset.index = String(index);
 		row.classList.toggle("is-loading", !values);
+		if (change) {
+			row.classList.add(`is-${change.kind}`);
+		}
 		row.classList.toggle("is-active", index === activeRow);
 		row.classList.toggle("is-odd", index % 2 === 1);
 		return row;
@@ -383,6 +423,13 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 		const first = Math.max(0, Math.floor(top / ROW_HEIGHT) - EXTRA_ROWS);
 		const last = Math.min(count, Math.ceil((top + height) / ROW_HEIGHT) + EXTRA_ROWS);
 		requestBlocks(first, last);
+		for (const column of pinned === -1 ? visible : [pinned, ...visible]) {
+			const { type, values } = columns[column] ?? {};
+			if (!charted.has(column) && (values || type !== "text")) {
+				charted.add(column);
+				send({ type: "chart", version, column });
+			}
+		}
 
 		for (const [index, row] of drawnRows) {
 			if (index < first || index >= last) {
@@ -406,12 +453,13 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 
 	const describe = (): void => {
 		const filters = activeFilters();
+		const isPartial = filters > 0 || current.only !== undefined;
 		const total = formatCount(rowCount, "row");
-		summary.textContent =
-			filters === 0
-				? `${total}, ${formatCount(columns.length, "column")}`
-				: `${new Intl.NumberFormat().format(count)} of ${total}`;
+		summary.textContent = isPartial
+			? `${formatNumber(count)} of ${total}`
+			: `${total}, ${formatCount(columns.length, "column")}`;
 		clearButton.hidden = filters === 0;
+		download.hidden = count === 0;
 		empty.textContent = rowCount === 0 ? "This file has no rows." : "No rows match these filters.";
 		empty.hidden = count > 0;
 		scroller.setAttribute("aria-rowcount", String(count + 1));
@@ -425,20 +473,36 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 		send({ type: "row", version, index });
 	};
 
-	const scrollToRow = (index: number): void => {
+	const scrollToRow = (index: number, isCentred: boolean): void => {
 		const { height, scale } = viewport();
 		const top = scroller.scrollTop * scale;
 		const start = index * ROW_HEIGHT;
-		if (start < top) {
-			scroller.scrollTop = start / scale;
-		} else if (start + ROW_HEIGHT > top + height) {
-			scroller.scrollTop = (start + ROW_HEIGHT - height) / scale;
+		const isAbove = start < top;
+		if (isAbove || start + ROW_HEIGHT > top + height) {
+			const edge = isAbove ? start : start + ROW_HEIGHT - height;
+			scroller.scrollTop = (isCentred ? start - (height - ROW_HEIGHT) / 2 : edge) / scale;
 		}
 	};
 
-	const moveTo = (index: number): void => {
+	/** Brings the first of these columns into view, unless one of them already is. */
+	const scrollToColumn = (wanted: Array<number>): void => {
+		const pinned = pinnedIndex();
+		const from = scroller.scrollLeft;
+		const room = scroller.clientWidth - corner.offsetWidth - (widths[pinned] ?? 0);
+		const spans = wanted.flatMap((column) => {
+			const left = lefts[unpinned.indexOf(column)];
+			return left === undefined ? [] : [{ left, right: left + (widths[column] ?? 0) }];
+		});
+		const isInView = spans.some(({ left, right }) => left >= from && right <= from + room);
+		const [first] = spans;
+		if (first && spans.length === wanted.length && !isInView) {
+			scroller.scrollLeft = first.left - Math.max(0, (room - (first.right - first.left)) / 2);
+		}
+	};
+
+	const moveTo = (index: number, isCentred = false): void => {
 		activeRow = Math.max(0, Math.min(index, count - 1));
-		scrollToRow(activeRow);
+		scrollToRow(activeRow, isCentred);
 		clearRows();
 		draw();
 		scroller.setAttribute("aria-activedescendant", `row-${String(activeRow)}`);
@@ -465,9 +529,6 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 		}
 	});
 	clearButton.addEventListener("click", () => {
-		for (const cell of headerCells.values()) {
-			cell.clear();
-		}
 		change({ ...current, filters: {} });
 		scroller.focus();
 	});
@@ -490,6 +551,7 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 				activeRow = -1;
 				blocks = new Map();
 				requested.clear();
+				charted.clear();
 				clearRows();
 				describe();
 				schedule();
@@ -498,7 +560,7 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 				if (blocks.size >= MAX_BLOCKS) {
 					blocks.clear();
 				}
-				blocks.set(reply.block, reply.rows);
+				blocks.set(reply.block, { rows: reply.rows, changes: reply.changes });
 				for (const [index, row] of drawnRows) {
 					if (Math.floor(index / BLOCK) === reply.block) {
 						row.remove();
@@ -506,10 +568,31 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 					}
 				}
 				schedule();
+			} else if (reply.type === "chart") {
+				const column = columns[reply.column];
+				const chart = headerCells.get(reply.column)?.element.querySelector<HTMLElement>(".chart");
+				if (column && chart && reply.bars) {
+					fillChart(chart, column, reply.bars);
+				}
+			} else if (reply.type === "summary") {
+				const column = columns[reply.column];
+				if (column) {
+					showSummary(column, reply.summary, (value) => {
+						setFilter(column.name, value);
+					});
+				}
+			} else if (reply.type === "step") {
+				if (reply.index !== undefined) {
+					scrollToColumn(reply.columns);
+					moveTo(reply.index, true);
+				}
+			} else if (reply.type === "exported") {
+				saveFile(reply.blob, `${fileName}.${reply.format}`);
 			} else {
 				showRow({
 					columns,
 					row: reply.row,
+					change: reply.change,
 					index: reply.index,
 					count,
 					go: (index) => {
@@ -518,6 +601,12 @@ export function createTable({ tab, info, view, send, onChange }: TableSettings):
 					},
 				});
 			}
+		},
+		setOnly: (only) => {
+			change({ ...current, only });
+		},
+		step: (step) => {
+			send({ type: "step", version, from: activeRow, step });
 		},
 		close: () => {
 			resize.disconnect();

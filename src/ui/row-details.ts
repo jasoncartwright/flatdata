@@ -1,84 +1,51 @@
-/** A side panel with every value in one row, in full. */
-import type { Column } from "../data/columns.ts";
+/** Every value in one row, in full, with what each held before when versions are compared. */
 import { isEmpty } from "../data/columns.ts";
+import type { Column } from "../data/columns.ts";
+import type { RowChange } from "../data/compare.ts";
 import type { Cell } from "../data/tables.ts";
-import { h } from "./dom.ts";
+import { formatNumber, h, linked } from "./dom.ts";
+import { showPanel } from "./panel.ts";
 
 interface RowDetails {
 	columns: Array<Column>;
 	row: Array<Cell>;
+	change?: RowChange;
 	index: number;
 	count: number;
 	go: (index: number) => void;
 }
 
-const LINK = /^https?:\/\/\S+$/iu;
-let dialog: HTMLDialogElement | undefined;
-
-function getDialog(): HTMLDialogElement {
-	if (!dialog?.isConnected) {
-		const created = h("dialog", { class: "details", "aria-labelledby": "details-title" });
-		created.addEventListener("click", (event) => {
-			// Only a click on the backdrop lands on the dialog itself.
-			if (event.target === created) {
-				created.close();
-			}
-		});
-		document.body.append(created);
-		dialog = created;
-	}
-	return dialog;
-}
-
 function valueOf(cell: Cell | undefined): Node {
-	if (isEmpty(cell)) {
-		return h("span", { class: "is-empty" }, "Empty");
-	}
-	const text = String(cell);
-	return LINK.test(text)
-		? h("a", { href: text, target: "_blank", rel: "noopener noreferrer nofollow" }, text)
-		: document.createTextNode(text);
+	return isEmpty(cell) ? h("span", { class: "is-empty" }, "Empty") : linked(String(cell));
 }
 
-export function closeRow(): void {
-	dialog?.close();
-}
-
-export function showRow({ columns, row, index, count, go }: RowDetails): void {
-	const panel = getDialog();
+export function showRow({ columns, row, change, index, count, go }: RowDetails): void {
 	const step = (label: string, to: number): HTMLButtonElement => {
-		const button = h("button", { type: "button", class: "button", "data-step": label }, label);
+		const button = h("button", { type: "button", class: "button" }, label);
 		button.disabled = to < 0 || to >= count;
 		button.addEventListener("click", () => {
 			go(to);
 		});
 		return button;
 	};
-	const close = h("button", { type: "button", class: "button" }, "Close");
-	close.addEventListener("click", closeRow);
-
-	const focused =
-		document.activeElement instanceof HTMLElement ? document.activeElement.dataset.step : undefined;
-	const steps = [step("Previous", index - 1), step("Next", index + 1)];
-	panel.replaceChildren(
-		h(
-			"header",
-			{},
-			h("h2", { id: "details-title" }, `Row ${new Intl.NumberFormat().format(index + 1)}`),
-			...steps,
-			close,
-		),
+	const { kind, before } = change ?? {};
+	const suffix = kind === undefined ? "" : `, ${kind}`;
+	showPanel(
+		`Row ${formatNumber(index + 1)}${suffix}`,
+		[step("Previous", index - 1), step("Next", index + 1)],
 		h(
 			"dl",
 			{},
-			...columns.flatMap(({ name }, position) => [
-				h("dt", {}, name),
-				h("dd", {}, valueOf(row[position])),
-			]),
+			...columns.flatMap(({ name }, position) => {
+				const isChanged = before?.has(position) ?? false;
+				return [
+					h("dt", {}, name),
+					h("dd", isChanged ? { class: "is-changed" } : {}, valueOf(row[position])),
+					...(isChanged
+						? [h("dd", { class: "was" }, "Was ", h("del", {}, valueOf(before?.get(position))))]
+						: []),
+				];
+			}),
 		),
 	);
-	if (!panel.open) {
-		panel.showModal();
-	}
-	(steps.find((button) => button.dataset.step === focused && !button.disabled) ?? close).focus();
 }
