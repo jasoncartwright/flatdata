@@ -16,6 +16,7 @@ Put `https://flatdata.app/` in front of the file's address. The `https://` of th
 - Any other Forgejo or Gitea server, as long as the address has `/src/branch/`, `/src/tag/` or `/src/commit/` in it: `https://flatdata.app/git.example.org/owner/repository/src/branch/main/data.csv`
 - Bitbucket: `https://flatdata.app/bitbucket.org/workspace/repository/src/main/data.csv`
 - Hugging Face datasets: `https://flatdata.app/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv`
+- A Parquet file in a Hugging Face dataset: `https://flatdata.app/huggingface.co/datasets/openai/gsm8k/blob/main/main/test-00000-of-00001.parquet`
 - GitHub Gist: `https://flatdata.app/gist.github.com/owner/0123456789abcdef0123456789abcdef/data.csv`
 - Google Sheets: `https://flatdata.app/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0`. The `gid` is the tab, and the first tab is shown without it.
 
@@ -28,8 +29,9 @@ These open a list to choose from:
 
 What can be opened:
 
-- Formats: CSV, TSV, JSON, GeoJSON, TopoJSON and YAML. An address without a file extension, such as an API, works too: the format is worked out from the response. Parquet and Excel files can't be opened.
-- Size: up to 100 MB.
+- Formats: CSV, TSV, JSON, GeoJSON, TopoJSON, YAML and Parquet. An address without a file extension, such as an API, works too: the format is worked out from the response. Excel files can't be opened.
+- Size: up to 100 MB. Parquet files can be bigger than that, but only the first rows of a big one are loaded, from a few thousand to a few hundred thousand. Searches, filters, sorting and maps then only cover those rows, and `compare` doesn't work.
+- Parquet columns of pictures, sound or other binary data are left out.
 - Access: the file's site has to let other sites read it, with an `Access-Control-Allow-Origin` header. All the sites named above and many open data sites do. There is no proxy for those that don't. A Google Sheet has to be shared with anyone who has the link.
 - Nested JSON objects become columns with dots in their names, such as `address.town`.
 

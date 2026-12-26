@@ -1,63 +1,26 @@
 /** Downloads a data file and turns it into tables. Runs in the background threads. */
 import { guessFormat } from "./format.ts";
 import type { DataFormat } from "./format.ts";
+import { codeFor, LoadError } from "./load-error.ts";
 import type { FileRequest, LoadErrorCode } from "./protocol.ts";
+import { measure, openRanged, RangedFile, toSize } from "./ranged-file.ts";
+import type { OnProgress } from "./ranged-file.ts";
 import { readTables } from "./tables.ts";
 import type { Table } from "./tables.ts";
 
 const MAX_BYTES = 100 * 1024 * 1024;
 const MEASURE_AFTER_MS = 300;
 const WEB_PAGE = /^\s*<(?:!doctype html|html)\b/iu;
+/** How Parquet files start and end. */
+const PARQUET_MARK = "PAR1";
+/** As much of the end of a file as hyparquet starts by asking for. */
+const PARQUET_TAIL = 512 * 1024;
 const LFS_POINTER = "version https://git-lfs.github.com/spec/";
-
-export class LoadError extends Error {
-	readonly code: LoadErrorCode;
-
-	constructor(code: LoadErrorCode, detail = "") {
-		super(detail);
-		this.name = "LoadError";
-		this.code = code;
-	}
-}
 
 interface Download {
 	bytes: number;
-	text: string;
+	buffer: ArrayBuffer;
 	contentType: string;
-}
-
-function codeFor(status: number, hasToken: boolean): LoadErrorCode {
-	if (status === 401 && hasToken) {
-		return "bad_token";
-	}
-	return status === 404 ? "not_found" : "refused";
-}
-
-/** Says how much has arrived, and how much there is once that is known. */
-type OnProgress = (bytes: number, total?: number) => void;
-
-function toSize(text: string | null): number | undefined {
-	const size = Number(text);
-	return size > 0 ? size : undefined;
-}
-
-/**
- * Asks how big a file is. Most sites compress what they send and only give the smaller size, but
- * browsers ask for part of a file uncompressed, so asking for a part that is all of it gives the
- * full size. HEAD means none of it is sent.
- */
-async function measure(url: string, headers?: Record<string, string>): Promise<number | undefined> {
-	try {
-		const { ok, headers: found } = await fetch(url, {
-			method: "HEAD",
-			headers: { ...headers, Range: "bytes=0-" },
-			credentials: "omit",
-			referrerPolicy: "no-referrer",
-		});
-		return ok ? toSize(found.get("content-length")) : undefined;
-	} catch {
-		return undefined;
-	}
 }
 
 /** Tries each place in turn, moving on only when the file isn't there. */
@@ -98,7 +61,7 @@ async function download(files: Array<FileRequest>, onProgress?: OnProgress): Pro
 	const { headers } = files.find(({ url }) => url === response.url) ?? {};
 	const timer = isUnknown
 		? setTimeout(() => {
-				void measure(response.url, headers).then((size) => {
+				void measure({ url: response.url, headers }).then((size) => {
 					total = size;
 				});
 			}, MEASURE_AFTER_MS)
@@ -125,10 +88,9 @@ async function download(files: Array<FileRequest>, onProgress?: OnProgress): Pro
 		onProgress?.(bytes, total);
 	}
 
-	const buffer = await new Blob(chunks).arrayBuffer();
 	return {
 		bytes,
-		text: decodeText(buffer),
+		buffer: await new Blob(chunks).arrayBuffer(),
 		contentType: response.headers.get("content-type") ?? "",
 	};
 }
@@ -146,17 +108,55 @@ function decodeText(buffer: ArrayBuffer): string {
 	}
 }
 
+interface Contents {
+	bytes: number;
+	tables: Array<Table>;
+}
+
+async function openParquet(file: RangedFile, needsAll: boolean): Promise<Contents> {
+	const { readParquet } = await import("./parquet.ts");
+	try {
+		const table = await readParquet(file, needsAll);
+		return { bytes: file.bytes, tables: [table] };
+	} catch (error) {
+		if (error instanceof LoadError) {
+			throw error;
+		}
+		throw new LoadError("unreadable", error instanceof Error ? error.message : "");
+	}
+}
+
+function isParquet(buffer: ArrayBuffer): boolean {
+	const start = new Uint8Array(buffer, 0, Math.min(PARQUET_MARK.length, buffer.byteLength));
+	return String.fromCodePoint(...start) === PARQUET_MARK;
+}
+
+/** Big Parquet files are read in part, unless all of it is needed. */
 export async function readFile(
 	files: Array<FileRequest>,
 	format?: DataFormat,
 	onProgress?: OnProgress,
-): Promise<{ bytes: number; tables: Array<Table> }> {
-	const { bytes, text, contentType } = await download(files, onProgress);
+	needsAll = false,
+): Promise<Contents> {
+	if (format === "parquet") {
+		const file = await openRanged(files, PARQUET_MARK, PARQUET_TAIL, onProgress);
+		if (file) {
+			return await openParquet(file, needsAll);
+		}
+	}
+	const { bytes, buffer, contentType } = await download(files, onProgress);
+	if ((format === undefined || format === "parquet") && isParquet(buffer)) {
+		return await openParquet(RangedFile.from(new Uint8Array(buffer)), needsAll);
+	}
+	const text = decodeText(buffer);
 	if (text.startsWith(LFS_POINTER)) {
 		throw new LoadError("stored_elsewhere");
 	}
 	if (WEB_PAGE.test(text)) {
 		throw new LoadError("web_page");
+	}
+	if (format === "parquet") {
+		throw new LoadError("unreadable");
 	}
 	try {
 		return { bytes, tables: readTables(text, format ?? guessFormat(contentType, text)) };

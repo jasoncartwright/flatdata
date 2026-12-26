@@ -68,7 +68,14 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 			text: "The file may need you to sign in, or the site may be limiting how often you can ask.",
 		},
 		bad_token: badToken(site),
-		too_large: { title: "File too large", text: "Flat Data opens files up to 100 MB." },
+		too_large: {
+			title: "File too large",
+			text: "Flat Data opens files up to 100 MB, and the start of most Parquet files that are bigger than that.",
+		},
+		too_large_to_compare: {
+			title: "File too large to compare",
+			text: "Only the start of a Parquet file this big is loaded, so its versions can't be compared.",
+		},
 		unreadable: { title: "File can't be read", text: "Its contents don't match its file type." },
 		web_page: {
 			title: "That's a web page",

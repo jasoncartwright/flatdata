@@ -14,7 +14,8 @@ import { findPlaces, placesFrom } from "./places.ts";
 import type { Places } from "./places.ts";
 import type { Arrangement, FileRequest, Reply, Request, RowPlace, TabInfo } from "./protocol.ts";
 import type { RowKey } from "./history.ts";
-import { LoadError, readFile } from "./read.ts";
+import { LoadError } from "./load-error.ts";
+import { readFile } from "./read.ts";
 import { rowSearch } from "./search.ts";
 import type { Cell, Table } from "./tables.ts";
 
@@ -57,8 +58,9 @@ function toSheet(table: Table, changes?: Sheet["changes"]): Sheet {
 }
 
 function describeSheet({ table, columns, places }: Sheet): TabInfo {
+	const { name, rows, totalRows, leftOut } = table;
 	const hasPlaces = places !== undefined;
-	return { name: table.name, rowCount: table.rows.length, columns, hasPlaces };
+	return { name, rowCount: rows.length, columns, hasPlaces, totalRows, leftOut };
 }
 
 async function load(files: Array<FileRequest>): Promise<void> {
@@ -84,9 +86,12 @@ function widen({ table, columns, changes }: Sheet): void {
 }
 
 async function compare({ files, tab, matchBy }: Extract<Request, { type: "compare" }>) {
+	if (sheets[tab]?.table.totalRows !== undefined) {
+		throw new LoadError("too_large_to_compare");
+	}
 	const url = files[0]?.url ?? "";
 	if (earlier?.url !== url) {
-		const { tables } = await readFile(files, fileFormat);
+		const { tables } = await readFile(files, fileFormat, undefined, true);
 		earlier = { url, tables };
 	}
 	const after = sheets[tab]?.table;

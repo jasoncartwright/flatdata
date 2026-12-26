@@ -241,6 +241,10 @@ export function createHistory({
 				});
 				return reply.type === "difference" ? toNote(reply.difference) : { text: "", rest: "" };
 			} catch (error) {
+				if (error instanceof HistoryError && error.code === "too_large_to_compare") {
+					const text = "Too large to compare";
+					return { text, rest: text };
+				}
 				if (error instanceof HistoryError && BROKEN.has(error.code)) {
 					const text = "This version or the one before it can't be read";
 					return { text, rest: text };
