@@ -24,8 +24,8 @@
 				<h1>Docs</h1>
 				<p>
 					Flat Data shows a data file on the web as a table. You can search it, sort it, filter it
-					and send someone a link to exactly what you see. For files on GitHub and GitLab, you can
-					also go back to earlier versions and see what changed.
+					and send someone a link to exactly what you see. On sites such as GitHub, GitLab and
+					Hugging Face, you can also go back to earlier versions and see what changed.
 				</p>
 
 				<h2 id="open">Open a file</h2>
@@ -72,7 +72,7 @@
 				</table>
 				<p>
 					An address with no file extension, such as an API or an export link, works too. Flat Data
-					looks at what comes back to work out its type.
+					looks at what comes back to work out its type. Excel and Parquet files can't be opened.
 				</p>
 
 				<h3 id="limits">Limits</h3>
@@ -112,10 +112,40 @@
 							<td>With a token</td>
 						</tr>
 						<tr>
+							<th scope="row"><a href="#gists">GitHub Gist</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
 							<th scope="row"><a href="#gitlab">GitLab</a></th>
 							<td>Yes</td>
 							<td>Yes</td>
 							<td>With a token</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#codeberg">Codeberg, Forgejo and Gitea</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#bitbucket">Bitbucket</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#hugging-face">Hugging Face datasets</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#google-sheets">Google Sheets</a></th>
+							<td>Its tabs</td>
+							<td>No</td>
+							<td>No</td>
 						</tr>
 					</tbody>
 				</table>
@@ -166,7 +196,8 @@
 				</table>
 				<p>
 					Addresses that start with <code>raw.githubusercontent.com</code> work as well. A
-					repository with only one data file opens straight at that file.
+					repository with only one data file opens straight at that file. If a branch has a slash in
+					its name, choose it from the version menu, or write the slash as <code>%252F</code>.
 				</p>
 				<p>
 					GitHub lets each visitor load 60 lists an hour. Lists of files, versions and branches all
@@ -174,6 +205,17 @@
 					<a href="#private">use an access token</a>, which raises the limit to 5,000.
 				</p>
 
+				<h3 id="gists">GitHub Gist</h3>
+				<p>
+					Paste the address of a gist to choose from its data files, or add a file's name to open
+					that one:
+				</p>
+				<pre><code>flatdata.app/gist.github.com/<var>user</var>/<var>gist ID</var>/data.csv</code></pre>
+				<p>
+					<code>gist.github.com/<var>user</var></code> lists someone's public gists that have data
+					files. Versions are of the whole gist, so some may not change the file you're looking at.
+					Gists share GitHub's limit of 60 lists an hour.
+				</p>
 				<h3 id="gitlab">GitLab</h3>
 				<p>Files, projects, people and groups open in the same way as on GitHub:</p>
 				<pre><a href="/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv">flatdata.app/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv</a></pre>
@@ -182,11 +224,53 @@
 					from the file's own page on that server.
 				</p>
 
+				<h3 id="codeberg">Codeberg, Forgejo and Gitea</h3>
+				<p>
+					Files, repositories, people and organisations on codeberg.org and gitea.com open in the
+					same way as on GitHub:
+				</p>
+				<pre><a href="/codeberg.org/Codeberg-Infrastructure/opendata/src/branch/main/data/user-storage-growth.csv">flatdata.app/codeberg.org/Codeberg-Infrastructure/opendata/src/branch/main/data/user-storage-growth.csv</a></pre>
+				<p>
+					Other Forgejo and Gitea servers work too, as long as the address has
+					<code>/src/branch/</code>, <code>/src/tag/</code> or <code>/src/commit/</code> in it.
+				</p>
+
+				<h3 id="bitbucket">Bitbucket</h3>
+				<p>Files, repositories and workspaces open by their address on bitbucket.org:</p>
+				<pre><code>flatdata.app/bitbucket.org/<var>workspace</var>/<var>repository</var>/src/main/data.csv</code></pre>
+				<p>
+					Bitbucket lets each visitor make 60 requests an hour, and opening a file counts as one. To
+					save them, what each version changed is only worked out when you ask.
+				</p>
+
+				<h3 id="hugging-face">Hugging Face datasets</h3>
+				<p>
+					Open a file, or leave out everything after the dataset's name to choose from its files:
+				</p>
+				<pre><a href="/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv">flatdata.app/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv</a></pre>
+				<p>
+					Many datasets are stored as Parquet, which Flat Data can't open yet. Models and Spaces
+					aren't supported.
+				</p>
+
+				<h3 id="google-sheets">Google Sheets</h3>
+				<p>Paste the address of a sheet from your browser:</p>
+				<pre><a href="/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0">flatdata.app/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0</a></pre>
+				<p>
+					The sheet has to be shared with anyone who has the link. In Google Sheets, choose
+					<strong>Share</strong>, then change <strong>General access</strong> to
+					<strong>Anyone with the link</strong>.
+				</p>
+				<p>
+					Each tab opens as its own table. The <code>gid</code> in the address says which one, and
+					you get the first tab without it. Google doesn't give out earlier versions.
+				</p>
+
 				<h3 id="private">Private repositories</h3>
 				<p>
-					To open private files on GitHub or GitLab, you need an access token from that site. Open
-					the file's address, choose <strong>Use an access token</strong> and follow the link to
-					create one that can only read.
+					To open private files on GitHub or GitLab, you need an access token from that site. The
+					other sources only open public files. Open the file's address, choose
+					<strong>Use an access token</strong> and follow the link to create one that can only read.
 				</p>
 				<p>
 					The token stays in your browser until you close the tab, or for longer if you ask. It's
@@ -264,14 +348,17 @@
 				</p>
 
 				<h2 id="versions">Versions and changes</h2>
-				<p>These work for files on GitHub and GitLab.</p>
+				<p>
+					These work for every source that has <a href="#sources">versions</a>, which is all of them
+					except Google Sheets and other websites.
+				</p>
 
 				<h3 id="earlier">Earlier versions</h3>
 				<p>
 					The version menu at the top lists every time the file was changed, with how many rows were
 					added, removed or changed. For files over 2 MB, you're asked before those counts are
 					worked out, because each version has to be downloaded. You can switch to another branch or
-					tag in the same menu.
+					tag in the same menu, except on gists, which have none.
 				</p>
 
 				<h3 id="compare">Compare two versions</h3>
@@ -352,8 +439,8 @@
 						<tr>
 							<th scope="row"><code>sha</code></th>
 							<td>
-								Shows the file as it was at a commit, by its full ID. GitHub and GitLab only, like
-								the three below.
+								Shows the file as it was at a commit, by its full ID. This and the three below need
+								a source that has <a href="#versions">versions</a>.
 							</td>
 							<td>
 								<code>sha=<var>commit ID</var></code>
@@ -483,7 +570,8 @@
 							<th scope="row">Couldn't read the file</th>
 							<td>
 								The site didn't answer, or it doesn't let other websites read its files. Look for a
-								copy somewhere else, such as GitHub.
+								copy somewhere else, such as GitHub. For a Google Sheet, check
+								<a href="#google-sheets">how it's shared</a>.
 							</td>
 						</tr>
 						<tr>
@@ -491,16 +579,18 @@
 							<td>Look for a download or export link on the page, and use its address.</td>
 						</tr>
 						<tr>
-							<th scope="row">Repository not found</th>
+							<th scope="row">Repository, dataset, gist or sheet not found</th>
 							<td>
-								Check the spelling. If it's private, <a href="#private">use an access token</a>.
+								Check the spelling. If it's private on GitHub or GitLab,
+								<a href="#private">use an access token</a>.
 							</td>
 						</tr>
 						<tr>
 							<th scope="row">Limit reached</th>
 							<td>
-								You've loaded as many lists as the site allows for now. Links straight to a file
-								still work, and <a href="#private">an access token</a> raises the limit.
+								You've loaded as much as the site allows for now, so try again later. On GitHub and
+								GitLab, links straight to a file still work, and
+								<a href="#private">an access token</a> raises the limit.
 							</td>
 						</tr>
 						<tr>
@@ -536,7 +626,12 @@
 						<ul>
 							<li><a href="#any-website">Any website</a></li>
 							<li><a href="#github">GitHub</a></li>
+							<li><a href="#gists">GitHub Gist</a></li>
 							<li><a href="#gitlab">GitLab</a></li>
+							<li><a href="#codeberg">Codeberg, Forgejo and Gitea</a></li>
+							<li><a href="#bitbucket">Bitbucket</a></li>
+							<li><a href="#hugging-face">Hugging Face datasets</a></li>
+							<li><a href="#google-sheets">Google Sheets</a></li>
 							<li><a href="#private">Private repositories</a></li>
 						</ul>
 					</li>
