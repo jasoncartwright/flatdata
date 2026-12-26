@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Opening files - Docs - Flat Data</title>
+		<meta
+			name="description"
+			content="How to open a file, the types and sources Flat Data supports, and how to open private files."
+		/>
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/docs/opening-files" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<!-- docs-pages -->
+		<main class="docs">
+			<h1>Opening files</h1>
+
+			<p>
+				Paste the file's address into the box on the <a href="/">home page</a>, or put
+				<code>flatdata.app/</code> in front of the address yourself:
+			</p>
+			<pre><a href="/ourworldindata.org/grapher/life-expectancy.csv">flatdata.app/ourworldindata.org/grapher/life-expectancy.csv</a></pre>
+			<p>You can leave out the <code>https://</code>. Files are always loaded over https.</p>
+
+			<h2 id="formats">File types</h2>
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Type</th>
+						<th scope="col">How it's shown</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">CSV and TSV</th>
+						<td>
+							The first row gives the column names. Commas, semicolons, tabs and vertical bars are
+							all recognised as separators.
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">JSON and YAML</th>
+						<td>
+							A list becomes a table with a row for each item. Nested values get columns with dots
+							in their names, such as <code>address.town</code>. A file with several lists has
+							<a href="/docs/using-the-table#tabs">a tab for each one</a>.
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">GeoJSON</th>
+						<td>A row for each feature, with its properties as columns. There's no map.</td>
+					</tr>
+					<tr>
+						<th scope="row">TopoJSON</th>
+						<td>A tab for each layer, and a row for each shape. There's no map.</td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				An address with no file extension, such as an API or an export link, works too. Flat Data
+				looks at what comes back to work out its type. Excel and Parquet files can't be opened.
+			</p>
+
+			<h2 id="limits">Limits</h2>
+			<ul>
+				<li>Files can be up to 100 MB.</li>
+				<li>
+					The file's site has to let other websites read it. Many open data sites do, but some
+					don't, and Flat Data has no way round that.
+				</li>
+			</ul>
+
+			<h2 id="sources">Where files can come from</h2>
+			<p>
+				Flat Data opens files from any site that allows it. It can do more with the sites it knows
+				about:
+			</p>
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Source</th>
+						<th scope="col">Browse files</th>
+						<th scope="col">Versions and changes</th>
+						<th scope="col">Private files</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row"><a href="#any-website">Any website</a></th>
+						<td>No</td>
+						<td>No</td>
+						<td>No</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="#github">GitHub</a></th>
+						<td>Yes</td>
+						<td>Yes</td>
+						<td>With a token</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="#gists">GitHub Gist</a></th>
+						<td>Yes</td>
+						<td>Yes</td>
+						<td>No</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="#gitlab">GitLab</a></th>
+						<td>Yes</td>
+						<td>Yes</td>
+						<td>With a token</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="#codeberg">Codeberg, Forgejo and Gitea</a></th>
+						<td>Yes</td>
+						<td>Yes</td>
+						<td>No</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="#bitbucket">Bitbucket</a></th>
+						<td>Yes</td>
+						<td>Yes</td>
+						<td>No</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="#hugging-face">Hugging Face datasets</a></th>
+						<td>Yes</td>
+						<td>Yes</td>
+						<td>No</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="#google-sheets">Google Sheets</a></th>
+						<td>Its tabs</td>
+						<td>No</td>
+						<td>No</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<h3 id="any-website">Any website</h3>
+			<p>Use the address of the file itself, not of a page that links to it.</p>
+			<pre><a href="/www.gov.uk/bank-holidays.json">flatdata.app/www.gov.uk/bank-holidays.json</a></pre>
+
+			<h3 id="github">GitHub</h3>
+			<p>Paste any of these addresses from GitHub:</p>
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">To open</th>
+						<th scope="col">After flatdata.app/</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">A file</th>
+						<td>
+							<a href="/github.com/givefood/data/foodbanks.csv"
+								><code>github.com/givefood/data/foodbanks.csv</code></a
+							>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">A file on a branch, tag or commit</th>
+						<td>
+							<a href="/github.com/givefood/data/blob/main/foodbanks.csv"
+								><code>github.com/givefood/data/blob/main/foodbanks.csv</code></a
+							>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">A list of the data files in a repository</th>
+						<td>
+							<a href="/github.com/givefood/data"><code>github.com/givefood/data</code></a>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">A list of someone's public repositories</th>
+						<td>
+							<a href="/github.com/givefood"><code>github.com/givefood</code></a>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				Addresses that start with <code>raw.githubusercontent.com</code> work as well. A repository
+				with only one data file opens straight at that file. If a branch has a slash in its name,
+				choose it from the version menu, or write the slash as <code>%252F</code>.
+			</p>
+			<p>
+				GitHub lets each visitor load 60 lists an hour. Lists of files, versions and branches all
+				count, but opening a file by its address doesn't. If you run out, wait or
+				<a href="#private">use an access token</a>, which raises the limit to 5,000.
+			</p>
+
+			<h3 id="gists">GitHub Gist</h3>
+			<p>
+				Paste the address of a gist to choose from its data files, or add a file's name to open that
+				one:
+			</p>
+			<pre><code>flatdata.app/gist.github.com/<var>user</var>/<var>gist ID</var>/data.csv</code></pre>
+			<p>
+				<code>gist.github.com/<var>user</var></code> lists someone's public gists that have data
+				files. Versions are of the whole gist, so some may not change the file you're looking at.
+				Gists share GitHub's limit of 60 lists an hour.
+			</p>
+			<h3 id="gitlab">GitLab</h3>
+			<p>Files, projects, people and groups open in the same way as on GitHub:</p>
+			<pre><a href="/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv">flatdata.app/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv</a></pre>
+			<p>
+				Other GitLab servers work too, as long as the address has <code>/-/</code> in it. Copy it
+				from the file's own page on that server.
+			</p>
+
+			<h3 id="codeberg">Codeberg, Forgejo and Gitea</h3>
+			<p>
+				Files, repositories, people and organisations on codeberg.org and gitea.com open in the same
+				way as on GitHub:
+			</p>
+			<pre><a href="/codeberg.org/Codeberg-Infrastructure/opendata/src/branch/main/data/user-storage-growth.csv">flatdata.app/codeberg.org/Codeberg-Infrastructure/opendata/src/branch/main/data/user-storage-growth.csv</a></pre>
+			<p>
+				Other Forgejo and Gitea servers work too, as long as the address has
+				<code>/src/branch/</code>, <code>/src/tag/</code> or <code>/src/commit/</code> in it.
+			</p>
+
+			<h3 id="bitbucket">Bitbucket</h3>
+			<p>Files, repositories and workspaces open by their address on bitbucket.org:</p>
+			<pre><code>flatdata.app/bitbucket.org/<var>workspace</var>/<var>repository</var>/src/main/data.csv</code></pre>
+			<p>
+				Bitbucket lets each visitor make 60 requests an hour, and opening a file counts as one. To
+				save them, what each version changed is only worked out when you ask.
+			</p>
+
+			<h3 id="hugging-face">Hugging Face datasets</h3>
+			<p>Open a file, or leave out everything after the dataset's name to choose from its files:</p>
+			<pre><a href="/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv">flatdata.app/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv</a></pre>
+			<p>
+				Many datasets are stored as Parquet, which Flat Data can't open yet. Models and Spaces
+				aren't supported.
+			</p>
+
+			<h3 id="google-sheets">Google Sheets</h3>
+			<p>Paste the address of a sheet from your browser:</p>
+			<pre><a href="/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0">flatdata.app/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0</a></pre>
+			<p>
+				The sheet has to be shared with anyone who has the link. In Google Sheets, choose
+				<strong>Share</strong>, then change <strong>General access</strong> to
+				<strong>Anyone with the link</strong>.
+			</p>
+			<p>
+				Each tab opens as its own table. The <code>gid</code> in the address says which one, and you
+				get the first tab without it. Google doesn't give out earlier versions.
+			</p>
+
+			<h2 id="private">Private repositories</h2>
+			<p>
+				To open private files on GitHub or GitLab, you need an access token from that site. The
+				other sources only open public files. Open the file's address, choose
+				<strong>Use an access token</strong> and follow the link to create one that can only read.
+			</p>
+			<p>
+				The token stays in your browser until you close the tab, or for longer if you ask. It's only
+				sent to the site it's for. To remove it, choose <strong>Token in use</strong> at the top of
+				the page.
+			</p>
+		</main>
+		<!-- docs-contents -->
+		<script type="module" src="/src/docs.ts"></script>
+	</body>
+</html>

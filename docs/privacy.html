@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Privacy - Docs - Flat Data</title>
+		<meta name="description" content="What Flat Data and the sites you open files from can see." />
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/docs/privacy" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<!-- docs-pages -->
+		<main class="docs">
+			<h1>Privacy</h1>
+
+			<h2 id="files">The files you open</h2>
+			<p>
+				Files go straight from their own site to your browser. They don't pass through Flat Data,
+				and nothing you open is stored on a server. The file's own site sees your request, as it
+				would if you downloaded the file from there.
+			</p>
+			<h2 id="visits">The pages you visit</h2>
+			<p>
+				Cloudflare serves the site, so it sees the address of each page you visit. Visits are
+				counted with fivebar, which doesn't use cookies.
+			</p>
+			<h2 id="tokens">Access tokens</h2>
+			<p>
+				If you add <a href="/docs/opening-files#private">an access token</a> to open private files,
+				it stays in your browser and is only sent to the site it's for. Visits aren't counted while
+				one is saved.
+			</p>
+		</main>
+		<!-- docs-contents -->
+		<script type="module" src="/src/docs.ts"></script>
+	</body>
+</html>

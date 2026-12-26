@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>When a file won't open - Docs - Flat Data</title>
+		<meta name="description" content="What each message means, and what to do about it." />
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/docs/fixing-problems" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<!-- docs-pages -->
+		<main class="docs">
+			<h1>When a file won't open</h1>
+
+			<p>If something goes wrong, Flat Data shows one of these messages.</p>
+			<h2 id="blocked">Couldn't read the file</h2>
+			<p>
+				The site didn't answer, or it doesn't let other websites read its files. Look for a copy
+				somewhere else, such as GitHub.
+			</p>
+			<p>
+				For a Google Sheet, check <a href="/docs/opening-files#google-sheets">how it's shared</a>.
+			</p>
+			<h2 id="web-page">That's a web page</h2>
+			<p>
+				The address is of a page, not a data file. Look for a download or export link on the page,
+				and use its address.
+			</p>
+			<h2 id="file-not-found">File not found</h2>
+			<p>
+				The file may have been moved, renamed or deleted, or it isn't in the version you asked for.
+			</p>
+			<h2 id="not-found">Repository, dataset, gist or sheet not found</h2>
+			<p>
+				Check the spelling. If it's private on GitHub or GitLab,
+				<a href="/docs/opening-files#private">use an access token</a>.
+			</p>
+			<h2 id="limit">Limit reached</h2>
+			<p>
+				You've loaded as much as the site allows for now, so try again later. On GitHub and GitLab,
+				links straight to a file still work, and
+				<a href="/docs/opening-files#private">an access token</a> raises the limit.
+			</p>
+			<h2 id="refused">Refused the request</h2>
+			<p>The file may need you to sign in, or the site may be limiting how often you can ask.</p>
+			<h2 id="token">Didn't accept your token</h2>
+			<p>
+				The access token may have expired or been deleted.
+				<a href="/docs/opening-files#private">Add a new one</a>, or remove it to open public files.
+			</p>
+			<h2 id="too-large">File too large</h2>
+			<p>Flat Data opens files up to 100 MB.</p>
+			<h2 id="unreadable">File can't be read</h2>
+			<p>
+				What's in the file doesn't match its type, such as a file named <code>.json</code> that
+				isn't valid JSON.
+			</p>
+			<h2 id="parquet">Parquet file</h2>
+			<p>Flat Data can't open Parquet files yet. Look for a CSV or JSON copy.</p>
+			<h2 id="lfs">File is in Git LFS</h2>
+			<p>The repository only holds a pointer to this file, and Flat Data can't follow those yet.</p>
+		</main>
+		<!-- docs-contents -->
+		<script type="module" src="/src/docs.ts"></script>
+	</body>
+</html>

@@ -1,14 +1,69 @@
-/* The docs page. It uses the colours and the bar from style.css. */
+/* The docs pages. They use the colours and the bar from style.css. */
 
-.docs {
-	display: grid;
-	grid-template-columns: minmax(0, 720px) 220px;
-	gap: 64px;
-	justify-content: center;
-	padding: 40px 20px 96px;
+.docs-bar {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	height: 48px;
+	padding: 0 24px;
+	background: var(--page);
 }
 
-.docs main {
+/* The text stays in the middle of what the list of pages leaves, with the headings to its right. */
+body:has(.docs) {
+	display: grid;
+	grid-template-columns: 250px minmax(0, 1fr) 250px;
+}
+
+.docs-bar {
+	grid-column: 1 / -1;
+}
+
+.docs-pages,
+.docs-contents {
+	position: sticky;
+	top: 48px;
+	align-self: start;
+	overflow: auto;
+	padding: 28px 16px;
+	overscroll-behavior: contain;
+}
+
+.docs-pages {
+	height: calc(100dvh - 48px);
+	border-right: 1px solid var(--line);
+}
+
+.docs-contents {
+	max-height: calc(100dvh - 48px);
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+.docs-pages a {
+	display: block;
+	padding: 6px 10px;
+	border-radius: 6px;
+	color: var(--quiet);
+	text-decoration: none;
+}
+
+.docs-pages a:hover {
+	background: var(--hover);
+	color: var(--ink);
+}
+
+.docs-pages a[aria-current] {
+	background: var(--hover);
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.docs {
+	width: 100%;
+	max-width: 760px;
+	margin: 0 auto;
+	padding: 40px 40px 96px;
 	font-size: 16px;
 	line-height: 1.6;
 }
@@ -21,11 +76,9 @@
 }
 
 .docs h2 {
-	margin-top: 56px;
-	padding-top: 24px;
-	border-top: 1px solid var(--line);
-	font-size: 26px;
-	line-height: 1.2;
+	margin-top: 44px;
+	font-size: 24px;
+	line-height: 1.25;
 	letter-spacing: -0.02em;
 }
 
@@ -36,19 +89,19 @@
 }
 
 .docs :is(h2, h3) {
-	scroll-margin-top: 24px;
+	scroll-margin-top: 72px;
 }
 
-.docs main :is(p, ul, pre, table) {
+.docs :is(p, ul, pre, table) {
 	margin-top: 12px;
 }
 
-.docs main ul {
+.docs ul {
 	padding-left: 20px;
 	list-style: disc;
 }
 
-.docs main li {
+.docs li {
 	margin-top: 4px;
 }
 
@@ -106,24 +159,13 @@
 	font-weight: 600;
 }
 
-.docs nav {
-	position: sticky;
-	top: 24px;
-	align-self: start;
-	overflow: auto;
-	max-height: calc(100dvh - 48px);
-	overscroll-behavior: contain;
-	font-size: 14px;
-	line-height: 1.4;
-}
-
-.docs nav p {
+.docs-contents p {
 	margin-bottom: 6px;
 	padding-left: 14px;
 	font-weight: 600;
 }
 
-.docs nav a {
+.docs-contents a {
 	display: block;
 	padding: 4px 8px 4px 12px;
 	border-left: 2px solid var(--line);
@@ -131,62 +173,89 @@
 	text-decoration: none;
 }
 
-.docs nav li li a {
+.docs-contents .is-inner a {
 	padding-left: 26px;
 }
 
-.docs nav a:hover {
+.docs-contents a:hover {
 	color: var(--ink);
 }
 
-.docs nav a:focus-visible {
+.docs-contents a:focus-visible {
 	outline-offset: -2px;
 }
 
-.docs nav a[aria-current] {
+.docs-contents a[aria-current] {
 	border-left-color: var(--link);
 	color: var(--link);
 	font-weight: 600;
 }
 
-/* With no room beside the text, the main sections are listed under the introduction. */
-@media (width < 900px) {
-	.docs {
-		display: flex;
-		flex-direction: column;
-		gap: 0;
-		padding-top: 24px;
+.docs .docs-index {
+	padding: 0;
+	list-style: none;
+}
+
+.docs-index li {
+	margin: 0;
+	padding: 18px 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.docs-index h2 {
+	margin: 0;
+	font-size: 18px;
+}
+
+.docs .docs-index p {
+	margin-top: 2px;
+	color: var(--quiet);
+}
+
+@media (width < 1140px) {
+	body:has(.docs) {
+		grid-template-columns: 220px minmax(0, 1fr);
 	}
 
-	/* This lets the list go between two parts of it. */
-	.docs main {
-		display: contents;
-	}
-
-	.docs h1,
-	.docs h1 + p {
-		order: -2;
-	}
-
-	.docs nav {
-		position: static;
-		order: -1;
-		align-self: stretch;
-		max-height: none;
-		margin-top: 24px;
-		font-size: 16px;
-	}
-
-	.docs nav ul ul {
+	.docs-contents {
 		display: none;
 	}
+}
 
-	.docs nav a,
-	.docs nav a[aria-current] {
-		padding-block: 7px;
-		border-left-color: var(--line);
-		color: var(--link);
-		font-weight: 400;
+/* The list of pages goes above the text. */
+@media (width < 760px) {
+	body:has(.docs) {
+		display: block;
+	}
+
+	.docs-bar {
+		padding: 0 20px;
+	}
+
+	.docs-pages {
+		position: static;
+		height: auto;
+		padding: 10px 12px;
+		border-right: 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.docs-pages ul {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.docs-pages a {
+		padding: 5px 8px;
+		font-size: 15px;
+	}
+
+	.docs {
+		padding: 28px 20px 64px;
+	}
+
+	.docs h1 {
+		font-size: 34px;
 	}
 
 	.docs :is(th, td) {

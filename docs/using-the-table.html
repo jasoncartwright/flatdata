@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Using the table - Docs - Flat Data</title>
+		<meta
+			name="description"
+			content="Search, filter and sort a file, see charts of its columns, and download the rows you want."
+		/>
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/docs/using-the-table" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<!-- docs-pages -->
+		<main class="docs">
+			<h1>Using the table</h1>
+
+			<p>
+				The address of the page changes as you search, filter, sort and pin, so you can copy it at
+				any time to share what you see.
+			</p>
+
+			<h2 id="search">Search</h2>
+			<p>
+				The search box finds rows that have all of your words, in any column. Put a phrase in quotes
+				to keep its words together. Capitals don't matter.
+			</p>
+
+			<h2 id="filter">Filter a column</h2>
+			<p>Each column has a filter under its name. What it looks like depends on the column:</p>
+			<ul>
+				<li><strong>Text:</strong> type something the value contains.</li>
+				<li>
+					<strong>Numbers and dates:</strong> type the lowest and highest you want, or just one of
+					them. A date can be a year, a month or a day, such as 2024, 2024-06 or 2024-06-30.
+				</li>
+				<li><strong>12 or fewer different values:</strong> tick the ones you want from a list.</li>
+			</ul>
+
+			<h2 id="sort">Sort</h2>
+			<p>
+				Click a column's name to sort by it, again to reverse the order, and once more to stop.
+				Empty values always go last.
+			</p>
+
+			<h2 id="pin">Pin a column</h2>
+			<p>
+				The first column stays in view when you scroll sideways. To keep a different one there, use
+				the pin button beside its name.
+			</p>
+
+			<h2 id="summary">Charts and column summaries</h2>
+			<p>
+				The small chart under a column's name shows how its values are spread. Click a bar to see
+				only those rows, and again to go back.
+			</p>
+			<p>
+				The chart button beside the name opens a summary: how many rows are empty, how many
+				different values there are and which are the most common. For numbers it also has the
+				lowest, highest, median and mean.
+			</p>
+
+			<h2 id="row">See a whole row</h2>
+			<p>
+				Click a row to see everything in it. You can also use the up and down arrow keys to move
+				through the table, and Enter to open a row.
+			</p>
+			<p>To link to a row, click its number and copy the address.</p>
+
+			<h2 id="tabs">Files with several lists</h2>
+			<p>
+				Some JSON and YAML files hold more than one list. Each gets a tab above the table, such as
+				the <a href="/www.gov.uk/bank-holidays.json?tab=scotland.events">bank holidays</a> for each
+				part of the UK.
+			</p>
+
+			<h2 id="download">Download</h2>
+			<p>
+				<strong>Download</strong> saves the rows you've searched and filtered, in the order shown,
+				as CSV or JSON. If you're comparing versions, a Change column says what happened to each
+				row.
+			</p>
+		</main>
+		<!-- docs-contents -->
+		<script type="module" src="/src/docs.ts"></script>
+	</body>
+</html>

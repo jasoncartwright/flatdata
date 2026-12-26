@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Tracking changes - Docs - Flat Data</title>
+		<meta
+			name="description"
+			content="Go back to earlier versions of a file, compare two of them, and follow one row through time."
+		/>
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/docs/tracking-changes" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<!-- docs-pages -->
+		<main class="docs">
+			<h1>Tracking changes</h1>
+
+			<p>
+				These work for every source that has <a href="/docs/opening-files#sources">versions</a>,
+				which is all of them except Google Sheets and other websites.
+			</p>
+
+			<h2 id="earlier">Earlier versions</h2>
+			<p>
+				The version menu at the top lists every time the file was changed, with how many rows were
+				added, removed or changed. For files over 2 MB, you're asked before those counts are worked
+				out, because each version has to be downloaded. You can switch to another branch or tag in
+				the same menu, except on gists, which have none.
+			</p>
+
+			<h2 id="compare">Compare two versions</h2>
+			<p>
+				Choose <strong>Compare</strong> to see what changed since the previous version, a week, a
+				month or a year ago, or any other version. New rows are green, removed ones red and changed
+				cells blue, with the old value crossed out.
+				<a href="/github.com/givefood/data/foodbanks.csv?compare=previous"
+					>See the last update to a list of food banks</a
+				>.
+			</p>
+			<p>
+				Flat Data looks for a column that tells the rows apart, such as an ID. If it picks the wrong
+				one, choose another under <strong>Rows matched by</strong>. If there isn't one, whole rows
+				are compared, so an edited row shows as one removed and one added.
+			</p>
+
+			<h2 id="history">Follow a row through time</h2>
+			<p>
+				Click a row, then choose <strong>Row history</strong> to see when it was added and each
+				change since. The clock beside a value shows the history of that value alone.
+			</p>
+			<p>
+				Files with a lot of versions aren't checked one by one, so a change that was quickly
+				reversed might not show.
+			</p>
+		</main>
+		<!-- docs-contents -->
+		<script type="module" src="/src/docs.ts"></script>
+	</body>
+</html>
