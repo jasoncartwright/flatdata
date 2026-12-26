@@ -192,6 +192,24 @@ a.button:hover {
 	padding: 40px max(20px, calc((100vw - 920px) / 2));
 }
 
+.home footer {
+	padding: 0 max(20px, calc((100vw - 920px) / 2)) 48px;
+}
+
+.home footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 0;
+	color: var(--quiet);
+	text-decoration: none;
+}
+
+.home footer a:hover {
+	color: var(--link);
+	text-decoration: underline;
+}
+
 .examples h2 {
 	margin-bottom: 8px;
 	font-size: 20px;

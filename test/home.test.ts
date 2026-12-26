@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import page from "../home.html?raw";
 import { findPlace } from "../src/sources/index.ts";
 
-const links = [...page.matchAll(/<a href="([^"]+)"/gu)].map(([, address = ""]) => address);
+const links = [...page.matchAll(/<a href="(\/[^"]+)"/gu)].map(([, address = ""]) => address);
 
 describe("the home page", () => {
 	it("has examples in its HTML", () => {
