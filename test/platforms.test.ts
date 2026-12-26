@@ -3,35 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFlatCommit } from "../src/sources/flat.ts";
 import { findPlace } from "../src/sources/index.ts";
 import type { Place } from "../src/sources/source.ts";
+import { MemoryStorage } from "./memory-storage.ts";
 import { forgetToken, getToken, hasTokens, saveToken } from "../src/sources/tokens.ts";
-
-class MemoryStorage implements Storage {
-	private readonly items = new Map<string, string>();
-
-	get length(): number {
-		return this.items.size;
-	}
-
-	clear(): void {
-		this.items.clear();
-	}
-
-	getItem(key: string): string | null {
-		return this.items.get(key) ?? null;
-	}
-
-	key(index: number): string | null {
-		return [...this.items.keys()][index] ?? null;
-	}
-
-	removeItem(key: string): void {
-		this.items.delete(key);
-	}
-
-	setItem(key: string, value: string): void {
-		this.items.set(key, value);
-	}
-}
 
 const TOKEN = "not-a-real-token";
 /** Cut-down versions of what the platforms send. */
@@ -146,7 +119,7 @@ describe("branches and owners", () => {
 		const list = await place("/github.com/a/b/data/x.csv").listRefs?.(1);
 		expect(list?.refs.map(({ address }) => address)).toEqual([
 			"/github.com/a/b/blob/main/data/x.csv",
-			"/github.com/a/b/blob/new%2Flook/data/x.csv",
+			"/github.com/a/b/blob/new%252Flook/data/x.csv",
 			"/github.com/a/b/blob/v1/data/x.csv",
 		]);
 	});

@@ -1,13 +1,18 @@
 /** Works out which source an address belongs to. */
 import { isPageSearch, VIEW_PARAMS } from "../view.ts";
+import { bitbucket } from "./bitbucket.ts";
+import { forgejo } from "./forgejo.ts";
+import { gist } from "./gist.ts";
 import { github } from "./github.ts";
 import { gitlab } from "./gitlab.ts";
+import { huggingface } from "./huggingface.ts";
+import { moveTab, sheets } from "./sheets.ts";
 import type { Owner, Place, Source, Target } from "./source.ts";
 import { decodeSegment } from "./source.ts";
 import { web } from "./web.ts";
 
 /** Tried in order. The last one accepts anything. */
-const SOURCES: Array<Source> = [github, gitlab, web];
+const SOURCES: Array<Source> = [github, gist, gitlab, forgejo, bitbucket, huggingface, sheets, web];
 
 const HOST = /^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z][a-z\d-]*[a-z\d](?::\d{1,5})?$/iu;
 
@@ -62,7 +67,7 @@ export function findPlace(pathname: string, search: string): Found {
 /** Reads whatever someone pasted into the box on the home page. */
 export function findInput(text: string): Found {
 	const address = text.trim().replace(/^(?:https?:\/\/)?(?:www\.)?flatdata\.app(?:\/|$)/iu, "/");
-	const [whole = ""] = address.split("#", 1);
+	const [whole = ""] = moveTab(address).split("#", 1);
 	const at = whole.indexOf("?");
 	const path = at === -1 ? whole : whole.slice(0, at);
 	if (address.startsWith("/")) {

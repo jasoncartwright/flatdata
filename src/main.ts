@@ -1,4 +1,5 @@
 import { findPlace } from "./sources/index.ts";
+import { moveTab } from "./sources/sheets.ts";
 import { plainBar } from "./ui/bar.ts";
 import { h } from "./ui/dom.ts";
 import { renderFile } from "./ui/file.ts";
@@ -59,7 +60,7 @@ function render(): { title: string; screen: Screen } {
 		const text =
 			place === "incomplete"
 				? "Add the repository's name after its owner, such as flatdata.app/github.com/owner/repository."
-				: "It should be the address of a data file, or of a GitHub or GitLab repository.";
+				: "It should be the address of a data file, a repository or a public Google Sheet.";
 		return { title: "Flat Data", screen: wrongAddress(text) };
 	}
 	if ("listRepositories" in place) {
@@ -77,6 +78,9 @@ function render(): { title: string; screen: Screen } {
 }
 
 function show(): void {
+	if (location.hash.includes("gid=")) {
+		history.replaceState(null, "", moveTab(location.href));
+	}
 	shown = location.pathname + location.search;
 	countView(location.pathname);
 	screen?.close();

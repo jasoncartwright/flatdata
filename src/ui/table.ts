@@ -38,7 +38,8 @@ interface TableSettings {
 	/** Set when the rows are a comparison of two versions. */
 	comparison?: ComparisonSummary;
 	/** What to call a downloaded file, without its extension. */
-	fileName: string;
+	/** Asked for when it is needed, as a better one can turn up later. */
+	getFileName: () => string;
 	send: (request: Request) => void;
 	/** Absent when the file has no earlier versions to look through. */
 	showHistory?: (request: RowHistoryRequest) => void;
@@ -111,7 +112,7 @@ export function createTable({
 	view,
 	line,
 	comparison,
-	fileName,
+	getFileName,
 	send,
 	showHistory,
 	onChange,
@@ -714,7 +715,7 @@ export function createTable({
 					moveTo(reply.index, true);
 				}
 			} else if (reply.type === "exported") {
-				saveFile(reply.blob, `${fileName}.${reply.format}`);
+				saveFile(reply.blob, `${getFileName()}.${reply.format}`);
 			} else {
 				showRow({
 					columns,

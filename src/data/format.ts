@@ -10,6 +10,9 @@ const EXTENSIONS = new Map<string, DataFormat>([
 	["yml", "yaml"],
 ]);
 
+/** The ends of the names of files that can be opened. */
+export const DATA_EXTENSIONS: ReadonlyArray<string> = [...EXTENSIONS.keys()];
+
 /** Settings for tools rather than data, so they are left out of file lists. */
 const SETTINGS =
 	/(?:^|\/)(?:(?:package|package-lock|tsconfig|composer)\.json|(?:docker-compose|compose|mkdocs|pnpm-lock|pnpm-workspace|codecov|appveyor|_config|action)\.ya?ml)$|(?:^|\/)\./u;
@@ -23,6 +26,10 @@ export const FORMAT_NAMES = "CSV, TSV, JSON, GeoJSON, TopoJSON and YAML";
 
 export function isDataFile(path: string): boolean {
 	return formatOf(path) !== undefined && !SETTINGS.test(path);
+}
+
+export function isParquet(path: string): boolean {
+	return /\.parquet$/iu.test(path);
 }
 
 /** For addresses with no file extension, such as an API or an export link. */

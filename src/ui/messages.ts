@@ -19,12 +19,15 @@ export function listMessage(
 	kind: "repository" | "owner" = "repository",
 ): Message {
 	const code = error instanceof ListError ? error.code : "unavailable";
+	const { thing = "Repository", isPublicOnly = false } = error instanceof ListError ? error : {};
 	if (code === "not_found") {
 		return kind === "owner"
 			? { title: "Nobody by that name", text: `Check the spelling, or look for them on ${site}.` }
 			: {
-					title: "Repository not found",
-					text: "Check the spelling. If it's private, you can open it with an access token.",
+					title: `${thing} not found`,
+					text: isPublicOnly
+						? "Check the address, and that it's public. Private ones can't be opened from here."
+						: "Check the spelling. If it's private, you can open it with an access token.",
 				};
 	}
 	if (code === "bad_token") {
@@ -33,6 +36,12 @@ export function listMessage(
 	if (code === "rate_limited") {
 		const retryAt = error instanceof ListError ? error.retryAt : undefined;
 		const when = retryAt ? `after ${formatTime(retryAt)}` : "later";
+		if (isPublicOnly) {
+			return {
+				title: `${site} limit reached`,
+				text: `${site} limits how much you can load without signing in. Try again ${when}.`,
+			};
+		}
 		return {
 			title: `${site} limit reached`,
 			text: `${site} limits how many lists of files and versions you can load in an hour. Try again ${when}, or use an access token to get a much higher limit. Links straight to a file still work.`,

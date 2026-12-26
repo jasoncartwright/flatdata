@@ -22,7 +22,9 @@ const MAX_NAMED = 2;
 const CHANGES_AT_ONCE = 5;
 /** Few enough to check every one. */
 const FEW_VERSIONS = 12;
-const VERSIONS_AT_ONCE = 60;
+const MOST_VERSIONS_AT_ONCE = 60;
+/** For sites where opening a file counts towards the same limit as a list. */
+const LIMITED_VERSIONS_AT_ONCE = 12;
 /** GitHub allows 60 lists an hour, for everything someone does on the page. */
 const LISTS_AT_ONCE = 3;
 /** Versions saved wrongly, such as with an error page in place of the data. */
@@ -212,6 +214,7 @@ export function createHistory({
 	getTab,
 	getSize,
 }: HistorySettings): FileHistory {
+	const versionsAtOnce = place.limitsFiles ? LIMITED_VERSIONS_AT_ONCE : MOST_VERSIONS_AT_ONCE;
 	let client: HistoryClient | undefined;
 	const getClient = (): HistoryClient => {
 		client ??= openHistory();
@@ -219,7 +222,7 @@ export function createHistory({
 	};
 
 	const notes: Notes = {
-		isAutomatic: () => (getSize() ?? Infinity) <= MAX_AUTOMATIC,
+		isAutomatic: () => !place.limitsFiles && (getSize() ?? Infinity) <= MAX_AUTOMATIC,
 		askLabel: () => {
 			const size = getSize();
 			return size === undefined
@@ -253,7 +256,7 @@ export function createHistory({
 		const snapshots = new Map<number, Promise<Snapshot | undefined>>();
 		const seen = new Map<number, Version>();
 		const states = new Map<number, string>();
-		let allowance = VERSIONS_AT_ONCE;
+		let allowance = versionsAtOnce;
 		let listAllowance = LISTS_AT_ONCE;
 		let pageSize = 1;
 		let lastPage = Infinity;
@@ -398,7 +401,7 @@ export function createHistory({
 		};
 		const lookBack = async (): Promise<void> => {
 			actions.hidden = true;
-			allowance = VERSIONS_AT_ONCE;
+			allowance = versionsAtOnce;
 			listAllowance = LISTS_AT_ONCE;
 			isLooking = true;
 			report();
