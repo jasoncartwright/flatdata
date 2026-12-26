@@ -52,14 +52,21 @@
 				<a href="/docs/opening-files#private">Add a new one</a>, or remove it to open public files.
 			</p>
 			<h2 id="too-large">File too large</h2>
-			<p>Flat Data opens files up to 100 MB.</p>
+			<p>
+				Flat Data opens files up to 100 MB. It can usually open
+				<a href="/docs/opening-files#big-parquet">the start of a bigger Parquet file</a>, but not if
+				its rows aren't divided into groups.
+			</p>
+			<h2 id="too-large-to-compare">File too large to compare</h2>
+			<p>
+				Only the start of a big Parquet file is loaded, so there's no way to tell which rows were
+				added or removed.
+			</p>
 			<h2 id="unreadable">File can't be read</h2>
 			<p>
 				What's in the file doesn't match its type, such as a file named <code>.json</code> that
 				isn't valid JSON.
 			</p>
-			<h2 id="parquet">Parquet file</h2>
-			<p>Flat Data can't open Parquet files yet. Look for a CSV or JSON copy.</p>
 			<h2 id="lfs">File is in Git LFS</h2>
 			<p>The repository only holds a pointer to this file, and Flat Data can't follow those yet.</p>
 		</main>

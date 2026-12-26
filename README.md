@@ -2,7 +2,7 @@
 
 See any data file as a table: [flatdata.app](https://flatdata.app)
 
-Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, GeoJSON, TopoJSON or YAML file:
+Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, GeoJSON, TopoJSON, YAML or Parquet file:
 
 - `flatdata.app/example.com/data.csv`
 - `flatdata.app/github.com/givefood/data/foodbanks.csv`
@@ -27,8 +27,9 @@ give out earlier versions. On GitHub and GitLab, an access token opens private r
 
 Everything runs in the visitor's browser. Files go straight from their own site to the browser, and
 Cloudflare only serves the page itself. There is no server code, database, proxy or API key. The
-only library is [MapLibre](https://github.com/maplibre/maplibre-gl-js), which draws the maps. It is
-copied into `vendor` rather than loaded from a CDN, and only downloaded when someone opens a map.
+only libraries are [MapLibre](https://github.com/maplibre/maplibre-gl-js), which draws the maps, and
+[hyparquet](https://github.com/hyparam/hyparquet), which reads Parquet files. They are copied into
+`vendor` rather than loaded from a CDN, and only downloaded when someone opens a map or a Parquet file.
 
 That means a file only opens if its site lets other sites read it (with an
 `Access-Control-Allow-Origin` header). Every source below and many open data sites do.
@@ -55,7 +56,7 @@ Some have limits of their own:
 - **Bitbucket** answers 60 requests an hour for each visitor, and opening a file counts as one. So what
   each version changed is only worked out when someone asks.
 - **Hugging Face** can't list the versions of one file. They are found by asking which commit last
-  changed it, then looking further back from there. Parquet files can't be opened yet.
+  changed it, then looking further back from there.
 - **Google Sheets** have to be shared with anyone who has the link. The tab names come from the sheet's
   plain web page, as there is no list of them to ask for.
 
@@ -86,6 +87,20 @@ rows make sense before the page offers a map. `?map=` opens it, and can name the
 
 The background map is the Bright style from maptiles.opencommons.uk. That site sees which tiles are
 asked for, but never the rows. Up to 200,000 rows are drawn.
+
+### Parquet files
+
+Parquet files can be far bigger than a CSV, but they list their parts at the end. So the page asks for
+the end first, then only for the parts it needs, using range requests. Sites that can't send part of a
+file have all of it downloaded, up to 100 MB.
+
+- A file is read in full if that takes up to 100 MB of downloads, 300 MB of memory once decompressed and
+  10 million values. Otherwise only its first rows are read, up to about a quarter to a half of that,
+  and the page says how many there are in all. These limits are at the top of `src/data/parquet.ts`.
+- Part of a file can't be compared with another version, as rows would seem to be added or removed.
+- Columns of pictures, sound and other binary data are left out, and named above the table.
+- Whole numbers and decimals too long to hold exactly are kept as text. Structs become columns such as
+  `address.town`, and lists and maps are shown as JSON.
 
 ### Links
 
@@ -134,6 +149,7 @@ because every version has to be downloaded.
 - `docs.html` and `docs`: the docs pages. `src/docs.ts` marks the section being read
 - `src/sources`: turns addresses into places to read from
 - `src/data`: downloads, parses, compares, sorts and filters in a background thread
+- `src/data/parquet.ts`: reads Parquet files with `vendor/hyparquet`, whose README says how to update it
 - `src/map`: loads MapLibre from `vendor/maplibre-gl`, whose README says how to update it
 - `src/ui`: the pages, the table and the pickers
 - `src/view.ts`: keeps sorting, filters and the rest in the link

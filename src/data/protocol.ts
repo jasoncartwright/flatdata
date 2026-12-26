@@ -15,6 +15,10 @@ export interface TabInfo {
 	columns: Array<Column>;
 	/** Whether some columns seem to say where each row is. */
 	hasPlaces: boolean;
+	/** How many rows the file has, when it was too big to read them all. */
+	totalRows?: number;
+	/** Columns that were left out, as they hold pictures or the like. */
+	leftOut?: Array<string>;
 }
 
 /** Where one of the rows being shown is. */
@@ -63,6 +67,7 @@ export type LoadErrorCode =
 	| "refused"
 	| "bad_token"
 	| "too_large"
+	| "too_large_to_compare"
 	| "unreadable"
 	| "web_page"
 	| "stored_elsewhere";

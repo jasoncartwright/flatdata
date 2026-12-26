@@ -283,14 +283,16 @@ describe("Hugging Face", () => {
 		expect(await findVersionAt?.("2026-01-13T00:00:00Z")).toMatchObject({ id: "12" });
 	});
 
-	it("counts the files it can't open", async () => {
+	it("lists Parquet files", async () => {
 		answer = () =>
 			Response.json([
 				{ type: "file", path: "x.parquet", size: 9 },
 				{ type: "directory", path: "y.csv" },
 			]);
 		const list = await place("/huggingface.co/datasets/a/b").listFiles?.();
-		expect(list).toMatchObject({ files: [], parquetCount: 1 });
+		expect(list?.files).toEqual([
+			{ path: "x.parquet", size: 9, address: "/huggingface.co/datasets/a/b/x.parquet" },
+		]);
 	});
 
 	it("says a dataset isn't there when it is asked to sign in", async () => {

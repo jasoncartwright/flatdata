@@ -1,7 +1,7 @@
 /** Turns a file's text into one or more tables. */
 import { parseJson } from "../json.ts";
 import { parseDelimited, sniffDelimiter } from "./delimited.ts";
-import type { DataFormat } from "./format.ts";
+import type { TextFormat } from "./format.ts";
 import { parseYaml } from "./yaml.ts";
 
 export type Cell = string | number | boolean | null;
@@ -11,6 +11,10 @@ export interface Table {
 	name?: string;
 	columns: Array<string>;
 	rows: Array<Array<Cell>>;
+	/** How many rows the file has, when it was too big to read them all. */
+	totalRows?: number;
+	/** Columns that aren't here, as they hold pictures or the like. */
+	leftOut?: Array<string>;
 }
 
 export type Json = string | number | boolean | null | Array<Json> | JsonObject;
@@ -37,7 +41,7 @@ function toCell(value: Json | undefined): Cell {
 	return JSON.stringify(value);
 }
 
-function uniqueNames(names: Array<string>, count: number): Array<string> {
+export function uniqueNames(names: Array<string>, count: number): Array<string> {
 	const seen = new Set<string>();
 	return Array.from({ length: count }, (_, index) => {
 		const name = names[index]?.trim() || `Column ${String(index + 1)}`;
@@ -179,7 +183,7 @@ function jsonTables(value: Json): Array<Table> {
 	return [{ columns: ["key", "value"], rows: fields.map(([key, cell]) => [key, cell]) }];
 }
 
-export function readTables(text: string, format: DataFormat): Array<Table> {
+export function readTables(text: string, format: TextFormat): Array<Table> {
 	if (format === "json") {
 		return jsonTables(parseJson<Json>(text));
 	}
