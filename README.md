@@ -16,7 +16,7 @@ On GitHub and GitLab you can also:
 
 - browse a person's or organisation's repositories, such as `flatdata.app/github.com/givefood`
 - pick any branch, tag, file or earlier version
-- compare two versions, and step through the rows that were added, removed or changed
+- compare with the previous version, how things were a week, month or year ago, or any other version, and step through the rows that were added, removed or changed
 - see what each version changed in the list of versions
 - follow one row, or one value in it, back through earlier versions
 - open private repositories with an access token

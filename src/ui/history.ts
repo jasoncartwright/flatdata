@@ -12,7 +12,7 @@ import type { View } from "../view.ts";
 import { formatBytes, formatCount, formatDate, formatNumber, h, linked } from "./dom.ts";
 import { listMessage, loadMessage } from "./messages.ts";
 import { isShowing, showPanel } from "./panel.ts";
-import type { Notes } from "./picker.ts";
+import type { Note, Notes } from "./picker-list.ts";
 import type { VersionLists } from "./version-lists.ts";
 
 /** Files up to this size have their versions summarised without being asked. */
@@ -89,6 +89,24 @@ export function describeDifference({
 		parts.push(`${formatCount(removedColumns.length, "column")} removed`);
 	}
 	return parts.length === 0 ? "No rows changed" : parts.join(", ");
+}
+
+/** The same, with the counts apart from the rest. */
+export function toNote(difference: Difference): Note {
+	const { counts, columns, addedColumns, removedColumns } = difference;
+	const others = describeDifference({
+		counts: { added: 0, removed: 0, changed: 0 },
+		columns: [],
+		addedColumns,
+		removedColumns,
+	});
+	const hasOthers = addedColumns.length > 0 || removedColumns.length > 0;
+	const isSame = counts.added + counts.removed + counts.changed === 0;
+	return {
+		text: describeDifference(difference),
+		counts,
+		rest: [...columns, ...(hasOthers || isSame ? [others] : [])].join(", "),
+	};
 }
 
 interface Snapshot {
@@ -218,10 +236,11 @@ export function createHistory({
 					format,
 					matchBy: getView().matchBy,
 				});
-				return reply.type === "difference" ? describeDifference(reply.difference) : "";
+				return reply.type === "difference" ? toNote(reply.difference) : { text: "", rest: "" };
 			} catch (error) {
 				if (error instanceof HistoryError && BROKEN.has(error.code)) {
-					return "This version or the one before it can't be read";
+					const text = "This version or the one before it can't be read";
+					return { text, rest: text };
 				}
 				throw error;
 			}

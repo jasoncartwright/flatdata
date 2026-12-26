@@ -522,29 +522,6 @@ a.button:hover {
 	left: auto;
 }
 
-.picker-tabs {
-	display: flex;
-	gap: 6px;
-}
-
-.picker-tabs button {
-	padding: 4px 12px;
-	border: 1px solid transparent;
-	border-radius: 6px;
-	background: none;
-	color: var(--quiet);
-}
-
-.picker-tabs button:hover {
-	background: var(--hover);
-}
-
-.picker-tabs button[aria-pressed="true"] {
-	background: var(--hover);
-	color: var(--ink);
-	font-weight: 650;
-}
-
 .picker-current {
 	overflow: hidden;
 	max-width: 36ch;
@@ -552,96 +529,278 @@ a.button:hover {
 	white-space: nowrap;
 }
 
-.picker-panel,
-.picker-list {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	min-height: 0;
-}
-
 .picker-panel {
 	position: absolute;
 	z-index: 10;
 	top: calc(100% + 6px);
 	left: 0;
-	width: min(520px, calc(100vw - 32px));
-	max-height: min(480px, 70dvh);
-	padding: 10px;
-	border: 1px solid var(--field-line);
-	border-radius: 10px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	width: min(480px, calc(100vw - 32px));
+	max-height: min(520px, 74dvh);
+	border: 1px solid var(--line);
+	border-radius: 12px;
 	background: var(--page);
-	box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
+	box-shadow:
+		0 12px 36px rgb(0 0 0 / 18%),
+		0 2px 6px rgb(0 0 0 / 8%);
 	color: var(--ink);
 	--accent: var(--link);
 }
 
-.picker-panel input {
+.tools .picker-panel {
+	width: min(420px, calc(100vw - 32px));
+}
+
+.picker-list {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.picker-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 8px 4px 18px;
+}
+
+.picker-title strong {
+	font-weight: 650;
+}
+
+.search-button {
+	padding: 8px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--quiet);
+}
+
+.search-button:hover {
+	background: var(--hover);
+	color: var(--ink);
+}
+
+.search-button::before,
+.picker-swap::before {
+	content: "";
+	display: block;
+	flex: none;
+	width: 16px;
+	height: 16px;
+	background: currentcolor;
+	mask: url("/search.svg");
+}
+
+.picker-list > input {
+	margin: 8px 8px 4px;
 	padding: 7px 10px;
 	border: 1px solid var(--field-line);
 	border-radius: 6px;
 	background: var(--field);
 }
 
-.picker-panel ul {
+.picker-scroll {
 	min-height: 0;
+	padding: 2px 8px 8px;
 	overflow: auto;
+	overscroll-behavior: contain;
 }
 
-.picker-panel li {
+/* The option that has the focus is shaded instead. */
+.picker-scroll ul:focus-visible {
+	outline: none;
+}
+
+.picker-scroll > .button {
+	width: 100%;
+	margin-top: 6px;
+}
+
+.picker-scroll [role="option"] {
 	display: flex;
 	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 0 16px;
+	align-items: center;
+	gap: 0 12px;
 	padding: 6px 10px;
-	border-radius: 6px;
+	border-radius: 7px;
 	cursor: pointer;
+	scroll-margin: 34px 0 8px;
 }
 
-.picker-panel li:hover,
-.picker-panel li.is-active {
+.picker-scroll .is-active {
 	background: var(--hover);
 }
 
-.picker-panel li[aria-selected="true"] .option-label {
-	font-weight: 700;
+.picker-scroll [aria-selected="true"]::after {
+	content: "";
+	order: 1;
+	width: 6px;
+	height: 11px;
+	margin: -3px 4px 0 2px;
+	border: solid var(--link);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+
+.option-heading {
+	padding: 12px 10px 4px;
+	color: var(--quiet);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.option-heading:first-child {
+	padding-top: 4px;
+}
+
+.is-shortcut + .option-heading {
+	margin: 8px -8px 0;
+	padding-left: 18px;
+	border-top: 1px solid var(--line);
 }
 
 .option-label {
+	flex: 1;
 	overflow-wrap: anywhere;
 }
 
-.option-label + .option-detail {
-	flex: 0 1 auto;
+.is-shortcut .option-label {
+	font-weight: 550;
 }
 
-/* Holds its line while it loads, so that the list stays still. */
+.is-version .option-label {
+	flex: none;
+	min-width: 5ch;
+	font-variant-numeric: tabular-nums;
+}
+
+.has-long-times .is-version .option-label {
+	min-width: 8ch;
+}
+
+.option-detail {
+	flex: none;
+	color: var(--quiet);
+	font-size: 14px;
+}
+
 .option-note {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	min-height: 22px;
+}
+
+.note-rest,
+.option-message {
 	overflow: hidden;
-	flex: 0 0 100%;
-	min-height: 1.5em;
 	color: var(--quiet);
 	font-size: 14px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.option-detail {
-	overflow: hidden;
-	max-width: 60%;
-	color: var(--quiet);
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.count + .note-rest {
+	margin-left: 6px;
+}
+
+.option-message {
+	order: 2;
+	flex: 0 0 100%;
+}
+
+.count {
+	flex: none;
+	padding: 0 7px;
+	border-radius: 5px;
+	font-size: 13px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 21px;
+}
+
+.count.is-added {
+	background: var(--added);
+	color: var(--added-ink);
+}
+
+.count.is-removed {
+	background: var(--removed);
+	color: var(--removed-ink);
+}
+
+.count.is-changed {
+	background: var(--changed);
+	color: var(--changed-ink);
 }
 
 .picker-status {
-	padding: 0 10px;
+	padding: 4px 18px 10px;
 	color: var(--quiet);
 	font-size: 14px;
 }
 
 .picker-status:empty {
 	display: none;
+}
+
+.picker-ask {
+	margin: 8px 12px 12px;
+}
+
+.picker-swap {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 18px;
+	border: 0;
+	border-top: 1px solid var(--line);
+	background: none;
+	color: var(--quiet);
+	font-size: 14px;
+	text-align: left;
+}
+
+.picker-swap:hover {
+	background: var(--hover);
+}
+
+.picker-swap::before {
+	mask: url("/branch.svg");
+}
+
+.picker-swap strong {
+	overflow: hidden;
+	color: var(--ink);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picker-change {
+	margin-left: auto;
+	color: var(--link);
+}
+
+.picker-swap.is-back {
+	color: var(--link);
+}
+
+.picker-swap.is-back::before {
+	width: 7px;
+	height: 7px;
+	margin: 0 2px 0 4px;
+	border: solid currentcolor;
+	border-width: 0 0 1.5px 1.5px;
+	background: none;
+	mask: none;
+	transform: rotate(45deg);
 }
 
 /* Table */
@@ -1543,7 +1702,7 @@ input[type="checkbox"] {
 
 	/* iOS zooms in on any field with text smaller than this. */
 	.filter input,
-	.picker-panel input {
+	.picker-list > input {
 		font-size: 16px;
 	}
 

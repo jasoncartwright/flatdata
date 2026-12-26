@@ -98,6 +98,28 @@ export function formatShortDate(iso: string): string {
 	}).format(date);
 }
 
+/** The day something happened, such as Yesterday or Wednesday 23 December. */
+export function formatDay(iso: string, isShort = false): string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) {
+		return "";
+	}
+	const now = new Date();
+	const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+	if (date.toDateString() === now.toDateString()) {
+		return "Today";
+	}
+	if (date.toDateString() === yesterday.toDateString()) {
+		return "Yesterday";
+	}
+	return new Intl.DateTimeFormat(undefined, {
+		year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+		month: isShort ? "short" : "long",
+		day: "numeric",
+		weekday: isShort ? undefined : "long",
+	}).format(date);
+}
+
 export function formatTime(date: Date): string {
 	return time.format(date);
 }

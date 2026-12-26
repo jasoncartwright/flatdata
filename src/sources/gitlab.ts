@@ -117,11 +117,13 @@ async function readCommits(
 	version: string | undefined,
 	count: number,
 	page: number,
+	until?: string,
 ): Promise<VersionPage> {
 	const { path = "" } = location;
 	const url = apiUrl(location, "commits", {
 		path,
 		ref_name: version,
+		until,
 		per_page: String(count),
 		page: String(page),
 	});
@@ -141,6 +143,11 @@ async function readCommits(
 async function findVersion(location: Location, version = location.ref): Promise<Neighbours> {
 	const { versions } = await readCommits(location, version, 2, 1);
 	return { current: versions[0], previous: versions[1] };
+}
+
+async function findVersionAt(location: Location, date: string): Promise<Version | undefined> {
+	const { versions } = await readCommits(location, location.ref, 1, 1, date);
+	return versions[0];
 }
 
 async function listRefs(location: Location, page: number): Promise<RefPage> {
@@ -234,6 +241,8 @@ function toPlace(location: Location): Place {
 				: async (page, from) => await readCommits(location, from ?? ref, PER_PAGE, page),
 		findVersion:
 			path === undefined ? undefined : async (version) => await findVersion(location, version),
+		findVersionAt:
+			path === undefined ? undefined : async (date) => await findVersionAt(location, date),
 		listRefs: async (page) => await listRefs(location, page),
 	};
 }

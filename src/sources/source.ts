@@ -87,6 +87,8 @@ export interface Place {
 	listVersions?: (page: number, from?: string) => Promise<VersionPage>;
 	/** Finds one version of the file and the one before it. */
 	findVersion?: (version?: string) => Promise<Neighbours>;
+	/** Finds what the latest version was at a time in the past. */
+	findVersionAt?: (date: string) => Promise<Version | undefined>;
 	listRefs?: (page: number) => Promise<RefPage>;
 }
 

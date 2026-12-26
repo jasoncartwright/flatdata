@@ -146,6 +146,15 @@ async function findVersion(location: Location, version = location.ref): Promise<
 	return { current: versions[0], previous: versions[1] };
 }
 
+async function findVersionAt(location: Location, date: string): Promise<Version | undefined> {
+	const { versions } = await readCommits(location, {
+		per_page: "1",
+		until: date,
+		...(location.ref === undefined ? null : { sha: location.ref }),
+	});
+	return versions[0];
+}
+
 async function listRefs(location: Location, page: number): Promise<RefPage> {
 	const { owner, repo } = location;
 	const read = async (kind: Ref["kind"], list: string): Promise<RefPage> =>
@@ -232,6 +241,8 @@ function toPlace(location: Location): Place {
 				: async (page, from) => await listVersions(location, page, from),
 		findVersion:
 			path === undefined ? undefined : async (version) => await findVersion(location, version),
+		findVersionAt:
+			path === undefined ? undefined : async (date) => await findVersionAt(location, date),
 		listRefs: async (page) => await listRefs(location, page),
 	};
 }

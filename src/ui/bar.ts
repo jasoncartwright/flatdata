@@ -7,10 +7,11 @@ import { PREVIOUS, viewAddress } from "../view.ts";
 import type { View } from "../view.ts";
 import { getToken } from "../sources/tokens.ts";
 import { showAccess } from "./access.ts";
-import { formatBytes, formatDate, formatShortDate, formatSizeChange, h } from "./dom.ts";
+import { formatBytes, formatShortDate, h } from "./dom.ts";
 import { createPicker } from "./picker.ts";
-import type { ListSettings, Notes, Option, Page, Picker } from "./picker.ts";
-import { versionListsOf } from "./version-lists.ts";
+import type { Picker } from "./picker.ts";
+import type { ListSettings, Notes, Page } from "./picker-list.ts";
+import { comparisonLoader, versionLoader } from "./version-menus.ts";
 
 export interface BarSettings {
 	getView: () => View;
@@ -72,13 +73,23 @@ function filePart({ site, path, address, listFiles }: Place, go: BarSettings["go
 		site,
 		name: "File",
 		current: pathParts(path ?? ""),
-		lists: [{ name: "Files", currentId: address, searchLabel: "Find a file", load, choose: go }],
+		list: {
+			name: "Files",
+			currentId: address,
+			searchLabel: "Find a file",
+			moreLabel: "Load more",
+			load,
+			choose: go,
+		},
 	}).element;
 }
 
-function refList({ address, listRefs }: Place, { getView, go }: BarSettings): Array<ListSettings> {
+function refList(
+	{ address, listRefs }: Place,
+	{ getView, go }: BarSettings,
+): ListSettings | undefined {
 	if (!listRefs) {
-		return [];
+		return undefined;
 	}
 	const load = async (page: number): Promise<Page> => {
 		const { refs, hasMore } = await listRefs(page);
@@ -87,79 +98,54 @@ function refList({ address, listRefs }: Place, { getView, go }: BarSettings): Ar
 			more: hasMore ? async () => await load(page + 1) : undefined,
 		};
 	};
-	return [
-		{
-			name: "Branches and tags",
-			currentId: address,
-			searchLabel: "Find a branch or tag",
-			load: async () => await load(1),
-			choose: (to) => {
-				// Versions belong to the branch they were chosen on.
-				go(viewAddress(to, { ...getView(), version: undefined, compare: undefined }));
-			},
+	return {
+		name: "Branches and tags",
+		currentId: address,
+		searchLabel: "Find a branch or tag",
+		moreLabel: "Load more",
+		load: async () => await load(1),
+		choose: (to) => {
+			// Versions belong to the branch they were chosen on.
+			go(viewAddress(to, { ...getView(), version: undefined, compare: undefined }));
 		},
-	];
-}
-
-/** The versions of a file, after any other choices. */
-function versionList(
-	place: Place,
-	first: Array<Option>,
-	settings: Omit<ListSettings, "name" | "load">,
-): Array<ListSettings> {
-	const lists = versionListsOf(place);
-	if (!lists) {
-		return [];
-	}
-	const load = async (page: number): Promise<Page> => {
-		const { versions, hasMore } = await lists.read(page);
-		return {
-			options: [
-				...(page === 1 ? first : []),
-				...versions.map(({ id, date, message, sizeChange }, index) => ({
-					id,
-					previous: versions[index + 1]?.id,
-					label: formatDate(date),
-					detail:
-						sizeChange === undefined ? message : `${formatSizeChange(sizeChange)}, ${message}`,
-				})),
-			],
-			more: hasMore ? async () => await load(page + 1) : undefined,
-		};
 	};
-	return [
-		{
-			...settings,
-			name: "Versions",
-			moreLabel: "Load older versions",
-			load: async () => await load(1),
-		},
-	];
 }
 
 function versionPicker(place: Place, settings: BarSettings): Picker | undefined {
 	const { site, address, ref, path } = place;
 	const { getView, go, notes } = settings;
 	const { version } = getView();
-	const latest = { id: "", label: "Latest", detail: "Always the newest version" };
-	const versions = versionList(place, [latest], {
-		notes,
-		currentId: version ?? "",
-		searchLabel: "Find a version",
-		choose: (id) => {
-			go(viewAddress(address, { ...getView(), version: id === "" ? undefined : id }));
-		},
-	});
-	const lists = [...(path === undefined ? [] : versions), ...refList(place, settings)];
-	if (lists.length === 0) {
-		return undefined;
-	}
-	if (path === undefined) {
-		return createPicker({ site, name: "Branch", current: [ref ?? "Default branch"], lists });
+	const refs = refList(place, settings);
+	const load = path === undefined ? undefined : versionLoader(place);
+	if (!load) {
+		return (
+			refs && createPicker({ site, name: "Branch", current: [ref ?? "Default branch"], list: refs })
+		);
 	}
 	const newest = ref === undefined ? ["Latest", wide(" version")] : [`Latest on ${ref}`];
-	const current = version === undefined ? newest : [version.slice(0, SHORT_ID)];
-	const picker = createPicker({ site, name: "Version", current, lists });
+	const picker = createPicker({
+		site,
+		name: "Version",
+		current: version === undefined ? newest : [version.slice(0, SHORT_ID)],
+		list: {
+			name: "Versions",
+			isTitled: true,
+			currentId: version ?? "",
+			searchLabel: "Find a version",
+			moreLabel: "Search older versions",
+			notes,
+			load,
+			choose: (id) => {
+				go(viewAddress(address, { ...getView(), version: id === "" ? undefined : id }));
+			},
+		},
+		second: refs && {
+			name: ref === undefined ? "Branch" : "Branch or tag",
+			current: ref ?? "Default",
+			backLabel: "Back to versions",
+			list: refs,
+		},
+	});
 	picker.element.classList.toggle("is-set", version !== undefined);
 	return picker;
 }
@@ -167,23 +153,28 @@ function versionPicker(place: Place, settings: BarSettings): Picker | undefined 
 function comparePicker(place: Place, settings: BarSettings): Picker | undefined {
 	const { site, address } = place;
 	const { getView, go, notes } = settings;
-	const { compare } = getView();
+	const { version, compare } = getView();
 	const choose = (id?: string): void => {
 		go(viewAddress(address, { ...getView(), compare: id, only: undefined }));
 	};
-	const lists = versionList(
-		place,
-		[{ id: PREVIOUS, label: "Previous version", detail: "See what the last update changed" }],
-		{ notes, currentId: compare, searchLabel: "Find a version to compare with", choose },
-	);
-	if (lists.length === 0) {
+	const load = comparisonLoader(place, version);
+	if (!load) {
 		return undefined;
 	}
 	const picker = createPicker({
 		site,
 		name: "Compare",
 		current: compare === undefined ? ["Compare"] : comparedWith(compare),
-		lists,
+		list: {
+			name: "Compare with",
+			isTitled: true,
+			currentId: compare,
+			searchLabel: "Find a version to compare with",
+			moreLabel: "Search older versions",
+			notes,
+			load,
+			choose,
+		},
 	});
 	if (compare !== undefined) {
 		const stop = h("button", {
