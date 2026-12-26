@@ -113,3 +113,7 @@ Pushes to `main` deploy by themselves once the repository has an
 [Actions secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
 called `CLOUDFLARE_API_TOKEN`. The token needs to edit Workers Scripts on one account and Workers
 Routes on the flatdata.app zone.
+
+## Licence
+
+[MIT](LICENSE)
