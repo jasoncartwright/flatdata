@@ -8,6 +8,10 @@ const EXAMPLES: Array<[address: string, about: string]> = [
 		"What the last update to that file changed",
 	],
 	["ourworldindata.org/grapher/life-expectancy.csv", "Life expectancy by country since 1950"],
+	[
+		"gitlab.com/diw-evu/oet/openenergytracker/-/blob/main/docs/germany/data/pv.csv",
+		"Solar power in Germany, against its targets",
+	],
 	["www.gov.uk/bank-holidays.json", "UK bank holidays"],
 	["github.com/datasets/country-codes/data/country-codes.csv", "Country names and codes"],
 	["github.com/vega/vega-datasets/data/cars.json", "Cars from 1970 to 1982"],
@@ -53,8 +57,8 @@ export function renderHome(go: (address: string) => void): HTMLElement {
 		h(
 			"section",
 			{ class: "hero" },
-			h("p", { class: "brand" }, "Flat Data"),
-			h("h1", {}, "See any data file as a table"),
+			h("h1", {}, "Flat Data"),
+			h("p", { class: "tagline" }, "See any data file as a table"),
 			h(
 				"p",
 				{},
@@ -73,15 +77,6 @@ export function renderHome(go: (address: string) => void): HTMLElement {
 				...EXAMPLES.map(([address, about]) =>
 					h("li", {}, h("a", { href: `/${address}` }, address), h("span", {}, about)),
 				),
-			),
-		),
-		h(
-			"footer",
-			{},
-			h(
-				"p",
-				{},
-				"Files go straight from their own site to your browser, not through ours. Links from flatgithub.com work here too.",
 			),
 		),
 	);
