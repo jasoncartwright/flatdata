@@ -7,7 +7,8 @@ import type { DataFormat } from "./format.ts";
 import { findRow, toDifference } from "./history.ts";
 import type { HistoryReply, HistoryRequest } from "./history.ts";
 import type { FileRequest } from "./protocol.ts";
-import { LoadError, readFile } from "./read.ts";
+import { LoadError } from "./load-error.ts";
+import { readFile } from "./read.ts";
 import type { Table } from "./tables.ts";
 
 const MAX_KEPT = 12;
@@ -37,7 +38,7 @@ async function readTable(
 	format: DataFormat | undefined,
 ): Promise<Table> {
 	const url = files[0]?.url ?? "";
-	const reading = kept.get(url) ?? readFile(files, format);
+	const reading = kept.get(url) ?? readFile(files, format, undefined, true);
 	// Putting it back at the end marks it as the most recent.
 	kept.delete(url);
 	kept.set(url, reading);

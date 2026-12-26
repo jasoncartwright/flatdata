@@ -27,6 +27,8 @@ export default defineConfig({
 		},
 		cloudflare(),
 	],
+	// The code that reads Parquet files is only loaded for them, which needs modules.
+	worker: { format: "es" },
 	build: {
 		rolldownOptions: {
 			input: [

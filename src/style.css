@@ -1705,6 +1705,11 @@ input[type="checkbox"] {
 	text-overflow: ellipsis;
 }
 
+.embed-foot .embed-part {
+	flex: none;
+	margin-left: auto;
+}
+
 /* The window that gives the code for one */
 
 .embed-dialog {

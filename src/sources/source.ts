@@ -23,8 +23,6 @@ export interface FileList {
 	isPartial: boolean;
 	/** True when the order means something, as it does for the tabs of a sheet. */
 	isOrdered?: boolean;
-	/** How many files hold data that can't be opened yet, when the source counts them. */
-	parquetCount?: number;
 }
 
 export interface Version extends FlatDetails {

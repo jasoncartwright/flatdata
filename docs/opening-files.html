@@ -57,21 +57,37 @@
 						<th scope="row">TopoJSON</th>
 						<td>A tab for each layer, and a row for each shape. There's no map.</td>
 					</tr>
+					<tr>
+						<th scope="row">Parquet</th>
+						<td>
+							Nested values get columns with dots in their names, and lists are shown as JSON.
+							Columns of pictures, sound or other binary data are left out.
+							<a href="#big-parquet">Big files open in part</a>.
+						</td>
+					</tr>
 				</tbody>
 			</table>
 			<p>
 				An address with no file extension, such as an API or an export link, works too. Flat Data
-				looks at what comes back to work out its type. Excel and Parquet files can't be opened.
+				looks at what comes back to work out its type. Excel files can't be opened.
 			</p>
 
 			<h2 id="limits">Limits</h2>
 			<ul>
-				<li>Files can be up to 100 MB.</li>
+				<li>Files can be up to 100 MB, apart from Parquet.</li>
 				<li>
 					The file's site has to let other websites read it. Many open data sites do, but some
 					don't, and Flat Data has no way round that.
 				</li>
 			</ul>
+
+			<h3 id="big-parquet">Big Parquet files</h3>
+			<p>
+				Only the first rows of a big Parquet file are loaded, from a few thousand to a few hundred
+				thousand depending on how much is in them. A note above the table says how many there are in
+				all. Searches, filters, sorting, maps and downloads only cover the rows that are loaded, and
+				the file can't be compared with other versions.
+			</p>
 
 			<h2 id="sources">Where files can come from</h2>
 			<p>
@@ -236,8 +252,8 @@
 			<p>Open a file, or leave out everything after the dataset's name to choose from its files:</p>
 			<pre><a href="/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv">flatdata.app/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv</a></pre>
 			<p>
-				Many datasets are stored as Parquet, which Flat Data can't open yet. Models and Spaces
-				aren't supported.
+				Many datasets are stored as Parquet, and some split it across several files. Each one opens
+				as its own table. Models and Spaces aren't supported.
 			</p>
 
 			<h3 id="google-sheets">Google Sheets</h3>

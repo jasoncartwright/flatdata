@@ -1,5 +1,5 @@
 /** Datasets on Hugging Face. Its models and apps are left to be opened like files on any site. */
-import { isDataFile, isParquet } from "../data/format.ts";
+import { isDataFile } from "../data/format.ts";
 import type { ReadOptions } from "./api.ts";
 import { nextLink, readList } from "./api.ts";
 import { findVersionByDate } from "./find-version.ts";
@@ -110,34 +110,30 @@ function apiUrl({ owner, name }: Location, path: string, query?: Record<string, 
 async function listFiles(location: Location): Promise<FileList> {
 	const { ref = DEFAULT_REF } = location;
 	const files: Array<DataFile> = [];
-	let parquetCount = 0;
 	let url: string | undefined = apiUrl(location, `tree/${encodeURIComponent(ref)}`, {
 		recursive: "true",
 	});
 	for (let page = 1; page <= MAX_FILE_PAGES && url !== undefined; page += 1) {
 		// Each page has to arrive before the next one's address is known.
-		const list: { files: Array<DataFile>; parquetCount: number; next?: string } = await readList(
+		const list: { files: Array<DataFile>; next?: string } = await readList(
 			url,
 			(entries: Array<TreeEntry>, response) => {
-				const all = entries.filter(({ type }) => type === "file");
 				const next = nextLink(response);
 				return {
-					files: all.flatMap(({ path, size }) =>
-						isDataFile(path)
+					files: entries.flatMap(({ type, path, size }) =>
+						type === "file" && isDataFile(path)
 							? [{ path, size, address: addressOf({ ...location, path, folder: undefined }) }]
 							: [],
 					),
-					parquetCount: all.filter(({ path }) => isParquet(path)).length,
 					next: next?.startsWith(`${API}/`) ? next : undefined,
 				};
 			},
 			OPTIONS,
 		);
 		files.push(...list.files);
-		parquetCount += list.parquetCount;
 		url = list.next;
 	}
-	return { files, isPartial: url !== undefined, parquetCount };
+	return { files, isPartial: url !== undefined };
 }
 
 /** Commits to the whole dataset, as it can't list those to one file. */

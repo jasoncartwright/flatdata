@@ -1,12 +1,12 @@
 /** What an embed shows: a file's rows with a search box, and a link to open them on this site. */
 import { openData } from "../data/client.ts";
-import { FORMAT_NAMES, formatOf, isParquet } from "../data/format.ts";
+import { FORMAT_NAMES, formatOf } from "../data/format.ts";
 import type { LoadErrorCode, Reply } from "../data/protocol.ts";
 import type { Embed } from "../embed.ts";
 import { findPlace } from "../sources/index.ts";
 import type { Place } from "../sources/source.ts";
 import { lineHash, parseLine, parseView, viewAddress } from "../view.ts";
-import { h } from "./dom.ts";
+import { formatCount, formatNumber, h } from "./dom.ts";
 import { createLoading } from "./loading.ts";
 import { loadMessage, messagePanel, retryButton } from "./messages.ts";
 import { createTable } from "./table.ts";
@@ -51,7 +51,7 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 		{ class: "button", href: place.webUrl(view.version), ...NEW_TAB },
 		`View on ${site}`,
 	);
-	if (isParquet(path) || (!format && place.listFiles)) {
+	if (!format && place.listFiles) {
 		const text = `Flat Data opens ${FORMAT_NAMES} files.`;
 		content.append(messagePanel({ title: "This file can't be shown", text }, visit));
 		return element;
@@ -101,6 +101,11 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 					},
 				});
 				content.replaceChildren(table.element);
+				if (info.totalRows !== undefined) {
+					const all = formatCount(info.totalRows, "row");
+					const part = `First ${formatNumber(info.rowCount)} of ${all}`;
+					link.before(h("span", { class: "embed-part" }, part));
+				}
 			}
 		} else {
 			table?.receive(reply);

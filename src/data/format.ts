@@ -1,4 +1,5 @@
-export type DataFormat = "csv" | "tsv" | "json" | "yaml";
+export type TextFormat = "csv" | "tsv" | "json" | "yaml";
+export type DataFormat = TextFormat | "parquet";
 
 const EXTENSIONS = new Map<string, DataFormat>([
 	["csv", "csv"],
@@ -8,6 +9,7 @@ const EXTENSIONS = new Map<string, DataFormat>([
 	["topojson", "json"],
 	["yaml", "yaml"],
 	["yml", "yaml"],
+	["parquet", "parquet"],
 ]);
 
 /** The ends of the names of files that can be opened. */
@@ -22,18 +24,14 @@ export function formatOf(path: string): DataFormat | undefined {
 }
 
 /** What the page says it can open. */
-export const FORMAT_NAMES = "CSV, TSV, JSON, GeoJSON, TopoJSON and YAML";
+export const FORMAT_NAMES = "CSV, TSV, JSON, GeoJSON, TopoJSON, YAML and Parquet";
 
 export function isDataFile(path: string): boolean {
 	return formatOf(path) !== undefined && !SETTINGS.test(path);
 }
 
-export function isParquet(path: string): boolean {
-	return /\.parquet$/iu.test(path);
-}
-
 /** For addresses with no file extension, such as an API or an export link. */
-export function guessFormat(contentType: string, text: string): DataFormat {
+export function guessFormat(contentType: string, text: string): TextFormat {
 	if (/\bjson\b/iu.test(contentType) || /^\s*[[{]/u.test(text)) {
 		return "json";
 	}

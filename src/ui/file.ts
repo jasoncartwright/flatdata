@@ -2,7 +2,7 @@
 import { openData } from "../data/client.ts";
 import type { DataClient } from "../data/client.ts";
 import type { ComparisonSummary } from "../data/compare.ts";
-import { FORMAT_NAMES, formatOf, isParquet } from "../data/format.ts";
+import { FORMAT_NAMES, formatOf } from "../data/format.ts";
 import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
 import { lineHash, parseLine, PREVIOUS, viewAddress } from "../view.ts";
@@ -11,7 +11,7 @@ import { getToken } from "../sources/tokens.ts";
 import { accessButton } from "./access.ts";
 import { topBar } from "./bar.ts";
 import { changesStrip } from "./changes.ts";
-import { formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
+import { formatCount, formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
 import { showEmbed } from "./embed-dialog.ts";
 import { createHistory } from "./history.ts";
 import { createLoading } from "./loading.ts";
@@ -21,6 +21,23 @@ import { closePanel } from "./panel.ts";
 import { createTable } from "./table.ts";
 import type { TableHandle } from "./table.ts";
 import { versionListsOf } from "./version-lists.ts";
+
+/** Says so when the table isn't all of the file. */
+function partStrips({ rowCount, totalRows, leftOut = [] }: TabInfo): Array<HTMLElement> {
+	const texts = [
+		...(totalRows === undefined
+			? []
+			: [
+					`This file is too big to load in full, so these are the first ${formatNumber(rowCount)} of its ${formatCount(totalRows, "row")}. Searches, filters, maps and downloads only cover those.`,
+				]),
+		...(leftOut.length === 0
+			? []
+			: [
+					`Not shown, as ${leftOut.length === 1 ? "it holds" : "they hold"} pictures or other binary data: ${leftOut.join(", ")}`,
+				]),
+	];
+	return texts.map((text) => h("p", { class: "strip" }, text));
+}
 
 /** Which version this is, and where Flat's Action fetched it from. */
 function versionStrip({ date, message, sizeChange, source }: Version): HTMLElement {
@@ -81,11 +98,6 @@ export function renderFile(
 		closePanel();
 	};
 
-	if (isParquet(path)) {
-		const text = `Flat Data can't open Parquet files yet. It opens ${FORMAT_NAMES}.`;
-		content.append(messagePanel({ title: "Parquet file", text }, visit));
-		return { element, close };
-	}
 	if (!format && listFiles) {
 		const text = `Flat Data opens ${FORMAT_NAMES} files. Choose another file above.`;
 		content.append(messagePanel({ title: "Not a data file", text }, visit));
@@ -160,7 +172,8 @@ export function renderFile(
 			send: (request) => {
 				client?.send(request);
 			},
-			showHistory: history?.showRow,
+			// Following a row needs all of the file.
+			showHistory: info.totalRows === undefined ? history?.showRow : undefined,
 			showEmbed: () => {
 				showEmbed({
 					address,
@@ -174,7 +187,13 @@ export function renderFile(
 			onChange: saveView,
 		});
 		table = next;
-		content.replaceChildren(...(tabs.length > 1 ? [tabBar] : []), about, changes, next.element);
+		content.replaceChildren(
+			...(tabs.length > 1 ? [tabBar] : []),
+			about,
+			...partStrips(info),
+			changes,
+			next.element,
+		);
 	};
 
 	const showTab = (index: number): void => {
