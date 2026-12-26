@@ -17,6 +17,8 @@ On GitHub and GitLab you can also:
 - browse a person's or organisation's repositories, such as `flatdata.app/github.com/givefood`
 - pick any branch, tag, file or earlier version
 - compare two versions, and step through the rows that were added, removed or changed
+- see what each version changed in the list of versions
+- follow one row, or one value in it, back through earlier versions
 - open private repositories with an access token
 
 ## How it works
@@ -56,6 +58,16 @@ the address of each page it serves, as it does for any site.
 Rows are matched by the column, or pair of columns, that is different in every row and still matches
 the most rows between the two versions. When there isn't one, whole rows are compared, so an edited
 row shows as one removed and one added. Anyone can choose a different column on the page.
+
+### Following a row
+
+A row is followed by the same column, or pair of columns, that tells rows apart when comparing. Files
+can have thousands of versions, so the page checks them at wider and wider gaps, then narrows down
+where each change happened. A change that was undone between two checks is missed. It stops after 60
+versions or 5 changes until someone asks for more, and skips versions that can't be read.
+
+What each version changed is worked out as the list is scrolled. Files over 2 MB wait to be asked,
+because every version has to be downloaded.
 
 ### The code
 

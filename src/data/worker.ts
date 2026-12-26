@@ -4,28 +4,18 @@
  */
 import { countShown, drawChart, summarise } from "./charts.ts";
 import type { Chart } from "./charts.ts";
-import { arrange, countDistinct, describeColumns } from "./columns.ts";
+import { arrange, countDistinct, describeColumns, textOf } from "./columns.ts";
 import type { Column } from "./columns.ts";
-import { compareTables } from "./compare.ts";
+import { compareTables, ownKey } from "./compare.ts";
 import type { RowChange } from "./compare.ts";
 import { exportRows } from "./export.ts";
-import { guessFormat } from "./format.ts";
 import type { DataFormat } from "./format.ts";
-import type {
-	Arrangement,
-	FileRequest,
-	LoadErrorCode,
-	Reply,
-	Request,
-	TabInfo,
-} from "./protocol.ts";
-import { readTables } from "./tables.ts";
+import type { Arrangement, FileRequest, Reply, Request, TabInfo } from "./protocol.ts";
+import type { RowKey } from "./history.ts";
+import { LoadError, readFile } from "./read.ts";
 import type { Cell, Table } from "./tables.ts";
 
-const MAX_BYTES = 100 * 1024 * 1024;
 const MAX_CELL = 300;
-const WEB_PAGE = /^\s*<(?:!doctype html|html)\b/iu;
-const LFS_POINTER = "version https://git-lfs.github.com/spec/";
 
 interface Sheet {
 	table: Table;
@@ -34,6 +24,8 @@ interface Sheet {
 	changes?: Array<RowChange | undefined>;
 	charts: Map<number, Chart | undefined>;
 	counts: Map<number, number>;
+	/** The columns that tell rows apart, or none. Worked out when first needed. */
+	key?: Array<string>;
 }
 
 const sheets: Array<Sheet> = [];
@@ -42,123 +34,8 @@ let earlier: { url: string; tables: Array<Table> } | undefined;
 let fileFormat: DataFormat | undefined;
 let shown: { version: number; sheet: Sheet; order: Array<number> } | undefined;
 
-class LoadError extends Error {
-	readonly code: LoadErrorCode;
-
-	constructor(code: LoadErrorCode, detail = "") {
-		super(detail);
-		this.name = "LoadError";
-		this.code = code;
-	}
-}
-
 function send(reply: Reply): void {
 	self.postMessage(reply);
-}
-
-interface Download {
-	bytes: number;
-	text: string;
-	contentType: string;
-}
-
-function codeFor(status: number): LoadErrorCode {
-	if (status === 401) {
-		return "bad_token";
-	}
-	return status === 404 ? "not_found" : "refused";
-}
-
-/** Tries each place in turn, moving on only when the file isn't there. */
-async function request(files: Array<FileRequest>): Promise<Response> {
-	let code: LoadErrorCode = "not_found";
-	for (const { url, headers } of files) {
-		let response: Response;
-		try {
-			response = await fetch(url, {
-				headers,
-				credentials: "omit",
-				referrerPolicy: "no-referrer",
-			});
-		} catch {
-			// Browsers don't say whether the site was down or doesn't let other sites read it.
-			throw new LoadError("blocked");
-		}
-		if (response.ok) {
-			return response;
-		}
-		code = codeFor(response.status);
-		if (code !== "not_found") {
-			break;
-		}
-	}
-	throw new LoadError(code);
-}
-
-async function download(
-	files: Array<FileRequest>,
-	onProgress?: (bytes: number) => void,
-): Promise<Download> {
-	const response = await request(files);
-	if (!response.body) {
-		throw new LoadError("refused");
-	}
-
-	const chunks: Array<Uint8Array<ArrayBuffer>> = [];
-	const reader = response.body.getReader();
-	let bytes = 0;
-	for (;;) {
-		// Each chunk has to arrive before the next can be asked for.
-		const { done, value } = await reader.read();
-		if (done) {
-			break;
-		}
-		bytes += value.byteLength;
-		if (bytes > MAX_BYTES) {
-			await reader.cancel();
-			throw new LoadError("too_large");
-		}
-		chunks.push(value);
-		onProgress?.(bytes);
-	}
-
-	const buffer = await new Blob(chunks).arrayBuffer();
-	return {
-		bytes,
-		text: decodeText(buffer),
-		contentType: response.headers.get("content-type") ?? "",
-	};
-}
-
-function decodeText(buffer: ArrayBuffer): string {
-	const [first, second] = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
-	if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff)) {
-		return new TextDecoder(first === 0xff ? "utf-16le" : "utf-16be").decode(buffer);
-	}
-	try {
-		return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-	} catch {
-		// Older spreadsheet exports are usually Windows-1252.
-		return new TextDecoder("windows-1252").decode(buffer);
-	}
-}
-
-async function read(
-	files: Array<FileRequest>,
-	onProgress?: (bytes: number) => void,
-): Promise<{ bytes: number; tables: Array<Table> }> {
-	const { bytes, text, contentType } = await download(files, onProgress);
-	if (text.startsWith(LFS_POINTER)) {
-		throw new LoadError("stored_elsewhere");
-	}
-	if (WEB_PAGE.test(text)) {
-		throw new LoadError("web_page");
-	}
-	try {
-		return { bytes, tables: readTables(text, fileFormat ?? guessFormat(contentType, text)) };
-	} catch (error) {
-		throw new LoadError("unreadable", error instanceof Error ? error.message : "");
-	}
 }
 
 function toSheet(table: Table, changes?: Sheet["changes"]): Sheet {
@@ -170,7 +47,7 @@ function describeSheet({ table, columns }: Sheet): TabInfo {
 }
 
 async function load(files: Array<FileRequest>): Promise<void> {
-	const { bytes, tables } = await read(files, (soFar) => {
+	const { bytes, tables } = await readFile(files, fileFormat, (soFar) => {
 		send({ type: "progress", bytes: soFar });
 	});
 	sheets.push(...tables.map((table) => toSheet(table)));
@@ -194,7 +71,7 @@ function widen({ table, columns, changes }: Sheet): void {
 async function compare({ files, tab, matchBy }: Extract<Request, { type: "compare" }>) {
 	const url = files[0]?.url ?? "";
 	if (earlier?.url !== url) {
-		const { tables } = await read(files);
+		const { tables } = await readFile(files, fileFormat);
 		earlier = { url, tables };
 	}
 	const after = sheets[tab]?.table;
@@ -205,6 +82,9 @@ async function compare({ files, tab, matchBy }: Extract<Request, { type: "compar
 	}
 	const { table, changes, ...comparison } = compareTables(before, after, matchBy);
 	const sheet = toSheet(table, changes);
+	if (comparison.matchedBy.length > 0) {
+		sheet.key = ownKey(table, comparison.matchedBy) ?? [];
+	}
 	widen(sheet);
 	compared = { tab, sheet };
 	send({ type: "compared", tab, info: describeSheet(sheet), comparison });
@@ -264,6 +144,14 @@ function chartFor(sheet: Sheet, index: number): Chart | undefined {
 	return sheet.charts.get(index);
 }
 
+function keyFor(sheet: Sheet, row: Array<Cell>): RowKey | undefined {
+	const { table } = sheet;
+	sheet.key ??= ownKey(table) ?? [];
+	return sheet.key.length === 0
+		? undefined
+		: sheet.key.map((name) => [name, textOf(row[table.columns.indexOf(name)])]);
+}
+
 function countFor({ table, counts }: Sheet, index: number): number {
 	const count = counts.get(index) ?? countDistinct(table, index);
 	counts.set(index, count);
@@ -291,7 +179,9 @@ function answer(
 	} else if (request.type === "row") {
 		const { index } = request;
 		const position = order[index] ?? -1;
-		send({ type: "row", version, index, row: rowAt(position), change: changes?.[position] });
+		const row = rowAt(position);
+		const change = changes?.[position];
+		send({ type: "row", version, index, row, change, key: keyFor(sheet, row) });
 	} else if (request.type === "step") {
 		const index = findChange(sheet, order, request.from, request.step);
 		const change = changes?.[order[index ?? -1] ?? -1];

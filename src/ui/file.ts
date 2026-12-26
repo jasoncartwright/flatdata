@@ -11,6 +11,7 @@ import { accessButton } from "./access.ts";
 import { SHORT_ID, topBar } from "./bar.ts";
 import { changesStrip } from "./changes.ts";
 import { formatBytes, formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
+import { createHistory } from "./history.ts";
 import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 import { closePanel } from "./panel.ts";
@@ -41,7 +42,7 @@ export function renderFile(
 	start: View,
 	navigation: Navigation,
 ): Screen {
-	const { site, address, access, listFiles, findVersion } = place;
+	const { site, address, access, listFiles, listVersions, findVersion } = place;
 	let view = start;
 	let table: TableHandle | undefined;
 	let client: DataClient | undefined;
@@ -49,11 +50,24 @@ export function renderFile(
 	let current = 0;
 	let isOpen = true;
 	let refreshChanges: (() => void) | undefined;
+	let size: number | undefined;
+	const format = formatOf(path);
+	const history =
+		format &&
+		listVersions &&
+		createHistory({
+			place,
+			listVersions,
+			format,
+			getView: () => view,
+			getTab: () => tabs[current]?.name,
+			getSize: () => size,
+		});
 	const content = h("main", { class: "content is-table" });
 	const element = h(
 		"div",
 		{ class: "page" },
-		topBar(place, () => view, navigation.go),
+		topBar(place, () => view, navigation.go, history?.notes),
 		content,
 	);
 	const visit = h("a", { class: "button", href: place.webUrl(view.version) }, `View on ${site}`);
@@ -61,10 +75,10 @@ export function renderFile(
 		isOpen = false;
 		table?.close();
 		client?.close();
+		history?.close();
 		closePanel();
 	};
 
-	const format = formatOf(path);
 	if (!format && listFiles) {
 		const text = `Flat Data opens ${FORMAT_NAMES} files. Choose another file above.`;
 		content.append(messagePanel({ title: "Not a data file", text }, visit));
@@ -126,6 +140,7 @@ export function renderFile(
 			send: (request) => {
 				client?.send(request);
 			},
+			showHistory: history?.showRow,
 			onChange: saveView,
 		});
 		table = next;
@@ -204,7 +219,7 @@ export function renderFile(
 		if (reply.type === "progress") {
 			loading.textContent = `Loading… ${formatBytes(reply.bytes)}`;
 		} else if (reply.type === "loaded") {
-			({ tabs } = reply);
+			({ tabs, bytes: size } = reply);
 			const named = tabs.findIndex(({ name }) => name !== undefined && name === view.tab);
 			showTab(Math.max(0, named));
 		} else if (reply.type === "failed") {

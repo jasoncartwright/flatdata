@@ -1,11 +1,14 @@
 /** A button that opens a searchable list, used for choosing a file or a version. */
 import { h } from "./dom.ts";
 import { listMessage } from "./messages.ts";
+import { PREVIOUS } from "../view.ts";
 
 export interface Option {
 	id: string;
 	label: string;
 	detail: string;
+	/** The version before this one, so that what changed can be described. */
+	previous?: string;
 }
 
 export interface Page {
@@ -14,6 +17,14 @@ export interface Page {
 	more?: () => Promise<Page>;
 	/** Shown under the list, such as a warning that it is incomplete. */
 	note?: string;
+}
+
+/** Says what each version changed, once it is in sight. */
+export interface Notes {
+	describe: (id: string, previous: string) => Promise<string>;
+	/** Whether to go ahead without being asked. */
+	isAutomatic: () => boolean;
+	askLabel: () => string;
 }
 
 export interface PickerSettings {
@@ -25,11 +36,14 @@ export interface PickerSettings {
 	currentId: string | undefined;
 	searchLabel: string;
 	moreLabel?: string;
+	notes?: Notes;
 	load: () => Promise<Page>;
 	choose: (id: string) => void;
 }
 
 const MAX_SHOWN = 1000;
+const NOTES_AT_ONCE = 3;
+const MAX_FAILURES = 3;
 let pickerCount = 0;
 
 export function createPicker(settings: PickerSettings): HTMLElement {
@@ -65,7 +79,9 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 		settings.moreLabel ?? "Load more",
 	);
 	moreButton.hidden = true;
-	const panel = h("div", { class: "picker-panel" }, input, list, status, moreButton);
+	const askButton = h("button", { type: "button", class: "button" });
+	askButton.hidden = true;
+	const panel = h("div", { class: "picker-panel" }, input, list, status, askButton, moreButton);
 	panel.hidden = true;
 	const root = h("div", { class: "picker" }, button, panel);
 
@@ -75,6 +91,66 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 	let note = "";
 	let next: Page["more"] = settings.load;
 	let isLoading = false;
+
+	const { notes } = settings;
+	const noteTexts = new Map<string, string>();
+	const inSight = new Set<Element>();
+	let isAsked = false;
+	let notesRunning = 0;
+	let failures = 0;
+	const setNote = (id: string, text: string): void => {
+		noteTexts.set(id, text);
+		const item = list.children[shown.findIndex((option) => option.id === id)];
+		item?.querySelector(".option-note")?.replaceChildren(text);
+	};
+	/** Fills in the notes on screen, a few at a time. */
+	const fillNotes = (): void => {
+		if (!notes || panel.hidden || !(isAsked || notes.isAutomatic())) {
+			return;
+		}
+		for (const [index, { id, previous }] of shown.entries()) {
+			const item = list.children[index];
+			if (notesRunning >= NOTES_AT_ONCE || failures >= MAX_FAILURES) {
+				return;
+			}
+			if (previous !== undefined && item && inSight.has(item) && !noteTexts.has(id)) {
+				notesRunning += 1;
+				setNote(id, "…");
+				notes
+					.describe(id, previous)
+					.then(
+						(text) => {
+							failures = 0;
+							setNote(id, text);
+						},
+						() => {
+							failures += 1;
+							setNote(id, "Couldn't check what changed");
+						},
+					)
+					.finally(() => {
+						notesRunning -= 1;
+						fillNotes();
+					});
+			}
+		}
+	};
+	const watcher = new IntersectionObserver((entries) => {
+		for (const { target, isIntersecting } of entries) {
+			if (isIntersecting) {
+				inSight.add(target);
+			} else {
+				inSight.delete(target);
+			}
+		}
+		fillNotes();
+	});
+	askButton.addEventListener("click", () => {
+		isAsked = true;
+		askButton.hidden = true;
+		fillNotes();
+		input.focus();
+	});
 
 	const setActive = (index: number): void => {
 		active = Math.max(0, Math.min(index, shown.length - 1));
@@ -108,9 +184,21 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 					},
 					h("span", { class: "option-label" }, option.label),
 					h("span", { class: "option-detail" }, option.detail),
+					...(notes && option.id !== "" && option.id !== PREVIOUS
+						? [h("span", { class: "option-note" }, noteTexts.get(option.id) ?? "")]
+						: []),
 				),
 			),
 		);
+		watcher.disconnect();
+		inSight.clear();
+		if (notes) {
+			for (const item of list.children) {
+				watcher.observe(item);
+			}
+			askButton.hidden = isAsked || notes.isAutomatic() || shown.length === 0;
+			askButton.textContent = notes.askLabel();
+		}
 		moreButton.hidden = next === undefined || isLoading;
 		if (isLoading) {
 			status.textContent = "Loading…";
@@ -131,9 +219,19 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 		let failure: string | undefined;
 		try {
 			const page = await next();
+			// The last one so far can only be described now that the one before it is known.
+			const [first] = page.options;
+			const last = options.at(-1);
+			if (last && last.previous === undefined) {
+				last.previous = first?.id;
+			}
 			options = [...options, ...page.options];
 			note = page.note ?? "";
 			next = page.more;
+			const oldest = options.at(-1);
+			if (oldest && !next) {
+				noteTexts.set(oldest.id, "First version");
+			}
 		} catch (error) {
 			const { title, text } = listMessage(error, settings.site);
 			failure = `${title}. ${text}`;

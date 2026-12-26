@@ -5,6 +5,7 @@ import type { Column } from "./columns.ts";
 import type { ChangeKind, ComparisonSummary, RowChange } from "./compare.ts";
 import type { ExportFormat } from "./export.ts";
 import type { DataFormat } from "./format.ts";
+import type { RowKey } from "./history.ts";
 import type { Cell } from "./tables.ts";
 
 export interface TabInfo {
@@ -66,7 +67,15 @@ export type Reply =
 			rows: Array<Array<Cell>>;
 			changes?: Array<RowChange | undefined>;
 	  }
-	| { type: "row"; version: number; index: number; row: Array<Cell>; change?: RowChange }
+	/** The key is absent when nothing tells the rows apart. */
+	| {
+			type: "row";
+			version: number;
+			index: number;
+			row: Array<Cell>;
+			change?: RowChange;
+			key?: RowKey;
+	  }
 	/** With the columns that changed, when only some did. */
 	| { type: "step"; version: number; index?: number; columns: Array<number> }
 	/** Columns with too many values to draw come with a full count of them. */

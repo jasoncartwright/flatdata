@@ -1,5 +1,5 @@
 /** Finds what changed between two versions of a table. */
-import { isEmpty } from "./columns.ts";
+import { isEmpty, textOf } from "./columns.ts";
 import type { Cell, Table } from "./tables.ts";
 
 export type ChangeKind = "added" | "removed" | "changed";
@@ -39,10 +39,6 @@ const ID_NAME = /^(?:id|key|uuid|guid|slug|code)$|(?:^|[^a-z])(?:id|key|uuid|cod
 const MIN_MATCHED = 0.5;
 const MAX_PAIRED = 8;
 const SEPARATOR = "\u0000";
-
-function textOf(cell: Cell | undefined): string {
-	return isEmpty(cell) ? "" : String(cell);
-}
 
 function keyOf(row: Array<Cell>, positions: Array<number>): string {
 	return positions.length === 1
@@ -117,6 +113,20 @@ function findKey(before: Rows, after: Rows, shared: Array<Shared>): Array<Shared
 	const first = shared.slice(0, MAX_PAIRED);
 	const pairs = first.flatMap((one, index) => first.slice(index + 1).map((two) => [one, two]));
 	return chooseBest(before, after, pairs);
+}
+
+/** Names the columns that tell a table's rows apart, trying the ones suggested first. */
+export function ownKey(
+	{ columns, rows }: Table,
+	suggested: Array<string> = [],
+): Array<string> | undefined {
+	const positions = suggested.map((name) => columns.indexOf(name));
+	if (positions.length > 0 && !positions.includes(-1) && uniqueKeys(rows, positions)) {
+		return suggested;
+	}
+	const shared = columns.map((name, index) => ({ name, before: index, after: index }));
+	const key = findKey(rows, rows, shared);
+	return key.length === 0 ? undefined : key.map(({ name }) => name);
 }
 
 /** Rows that share a key are told apart by their order. */

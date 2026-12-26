@@ -22,6 +22,11 @@ export function closePanel(): void {
 	dialog?.close();
 }
 
+/** Whether something is in the panel, and the panel is open. */
+export function isShowing(element: Element): boolean {
+	return dialog?.open === true && dialog.contains(element);
+}
+
 export function showPanel(
 	title: string,
 	actions: Array<HTMLButtonElement>,

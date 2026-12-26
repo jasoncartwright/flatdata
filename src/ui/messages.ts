@@ -56,7 +56,7 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		},
 		refused: {
 			title: `${site} refused the request`,
-			text: "The file may need you to sign in, or the site may be having problems.",
+			text: "The file may need you to sign in, or the site may be limiting how often you can ask.",
 		},
 		bad_token: badToken(site),
 		too_large: { title: "File too large", text: "Flat Data opens files up to 100 MB." },

@@ -103,6 +103,11 @@ function hasNextPage(response: Response): boolean {
 	return response.headers.get("link")?.includes('rel="next"') ?? false;
 }
 
+function lastPageIn(response: Response): number | undefined {
+	const last = /[?&]page=(?<page>\d+)[^>]*>; rel="last"/u.exec(response.headers.get("link") ?? "");
+	return last?.groups?.page === undefined ? undefined : Number(last.groups.page);
+}
+
 async function readCommits(
 	{ owner, repo, path = "" }: Location,
 	query: Record<string, string>,
@@ -117,15 +122,19 @@ async function readCommits(
 			...readFlatCommit(commit.message, path),
 		})),
 		hasMore: hasNextPage(response),
+		lastPage: lastPageIn(response),
 	}));
 }
 
-async function listVersions(location: Location, page: number): Promise<VersionPage> {
-	const { ref } = location;
+async function listVersions(
+	location: Location,
+	page: number,
+	from = location.ref,
+): Promise<VersionPage> {
 	return await readCommits(location, {
 		per_page: String(PER_PAGE),
 		page: String(page),
-		...(ref === undefined ? null : { sha: ref }),
+		...(from === undefined ? null : { sha: from }),
 	});
 }
 
@@ -218,7 +227,9 @@ function toPlace(location: Location): Place {
 		},
 		listFiles: async () => await listFiles(location),
 		listVersions:
-			path === undefined ? undefined : async (page) => await listVersions(location, page),
+			path === undefined
+				? undefined
+				: async (page, from) => await listVersions(location, page, from),
 		findVersion:
 			path === undefined ? undefined : async (version) => await findVersion(location, version),
 		listRefs: async (page) => await listRefs(location, page),

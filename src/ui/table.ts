@@ -12,6 +12,7 @@ import type { View } from "../view.ts";
 import { fillChart, fillNote, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
 import { createFilter, describeFilter } from "./filters.ts";
+import type { RowHistoryRequest } from "./history.ts";
 import { menuButton } from "./menu.ts";
 import { showRow } from "./row-details.ts";
 
@@ -37,6 +38,8 @@ interface TableSettings {
 	/** What to call a downloaded file, without its extension. */
 	fileName: string;
 	send: (request: Request) => void;
+	/** Absent when the file has no earlier versions to look through. */
+	showHistory?: (request: RowHistoryRequest) => void;
 	/** Called when sorting, filtering or pinning changes, so the address can be updated. */
 	onChange: (view: View) => void;
 }
@@ -106,6 +109,7 @@ export function createTable({
 	comparison,
 	fileName,
 	send,
+	showHistory,
 	onChange,
 }: TableSettings): TableHandle {
 	const { columns, rowCount } = info;
@@ -515,8 +519,10 @@ export function createTable({
 		scroller.setAttribute("aria-rowcount", String(count + 1));
 	};
 
-	const openRow = (index: number): void => {
+	let clickedColumn: number | undefined;
+	const openRow = (index: number, column?: number): void => {
 		activeRow = index;
+		clickedColumn = column;
 		for (const [position, row] of drawnRows) {
 			row.classList.toggle("is-active", position === index);
 		}
@@ -575,7 +581,9 @@ export function createTable({
 		const row = target?.closest<HTMLElement>(".row");
 		const isSelecting = getSelection()?.isCollapsed === false;
 		if (row && !target?.closest("a") && !isSelecting) {
-			openRow(Number(row.dataset.index));
+			const cell = target?.closest(".cell");
+			const position = Number(cell?.getAttribute("aria-colindex") ?? 1);
+			openRow(Number(row.dataset.index), position > 1 ? position - 2 : undefined);
 		}
 	});
 	clearButton.addEventListener("click", () => {
@@ -655,9 +663,12 @@ export function createTable({
 					change: reply.change,
 					index: reply.index,
 					count,
+					column: clickedColumn,
+					key: reply.key,
+					showHistory,
 					go: (index) => {
 						moveTo(index);
-						openRow(index);
+						openRow(index, clickedColumn);
 					},
 				});
 			}

@@ -31,6 +31,8 @@ export interface Version extends FlatDetails {
 export interface VersionPage {
 	versions: Array<Version>;
 	hasMore: boolean;
+	/** The number of the last page, when the site says. */
+	lastPage?: number;
 }
 
 export interface Neighbours {
@@ -81,7 +83,8 @@ export interface Place {
 	/** The page to visit for this place on its own site. */
 	webUrl: (version?: string) => string;
 	listFiles?: () => Promise<FileList>;
-	listVersions?: (page: number) => Promise<VersionPage>;
+	/** Newest first, starting from the given version, or from the latest. */
+	listVersions?: (page: number, from?: string) => Promise<VersionPage>;
 	/** Finds one version of the file and the one before it. */
 	findVersion?: (version?: string) => Promise<Neighbours>;
 	listRefs?: (page: number) => Promise<RefPage>;

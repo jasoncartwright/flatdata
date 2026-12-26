@@ -2,8 +2,10 @@
 import { isEmpty } from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
 import type { RowChange } from "../data/compare.ts";
+import type { RowKey } from "../data/history.ts";
 import type { Cell } from "../data/tables.ts";
 import { formatNumber, h, linked } from "./dom.ts";
+import type { RowHistoryRequest } from "./history.ts";
 import { showPanel } from "./panel.ts";
 
 const NAME = /^(?:full[ _-]?)?(?:name|title|label)$/iu;
@@ -16,6 +18,11 @@ interface RowDetails {
 	index: number;
 	count: number;
 	go: (index: number) => void;
+	/** The column that was clicked. */
+	column?: number;
+	key?: RowKey;
+	/** Absent when the file has no earlier versions to look through. */
+	showHistory?: (request: RowHistoryRequest) => void;
 }
 
 function valueOf(cell: Cell | undefined): Node {
@@ -30,7 +37,8 @@ function titleOf(columns: Array<Column>, row: Array<Cell>): string | undefined {
 	return title === "" || title.length > MAX_TITLE ? undefined : title;
 }
 
-export function showRow({ columns, row, change, index, count, go }: RowDetails): void {
+export function showRow(details: RowDetails): void {
+	const { columns, row, change, index, count, go, key, showHistory } = details;
 	const step = (label: string, to: number): HTMLButtonElement => {
 		const button = h("button", { type: "button", class: "button" }, label);
 		button.disabled = to < 0 || to >= count;
@@ -43,19 +51,54 @@ export function showRow({ columns, row, change, index, count, go }: RowDetails):
 	const suffix = kind === undefined ? "" : `, ${kind}`;
 	const title = titleOf(columns, row);
 	const position = `Row ${formatNumber(index + 1)}`;
+	const back = (): void => {
+		go(index);
+	};
+	const historyButton = (className: string, column?: string): Array<HTMLButtonElement> => {
+		if (!showHistory || !key) {
+			return [];
+		}
+		const button = h("button", { type: "button", class: className });
+		if (column === undefined) {
+			button.textContent = "Row history";
+		} else {
+			button.title = "See how this value changed";
+			button.setAttribute("aria-label", `History of ${column}`);
+		}
+		button.addEventListener("click", () => {
+			showHistory({ title: title ?? position, key, column, back });
+		});
+		return [button];
+	};
+	const canFollow = !showHistory || key !== undefined;
+	const about = title === undefined ? "" : `${position} of ${formatNumber(count)}${suffix}`;
 	showPanel(
 		title ?? position + suffix,
 		[step("Previous", index - 1), step("Next", index + 1)],
-		...(title === undefined
+		...(about === "" && historyButton("").length === 0
 			? []
-			: [h("p", { class: "position" }, `${position} of ${formatNumber(count)}${suffix}`)]),
+			: [h("p", { class: "position" }, h("span", {}, about), ...historyButton("link-button"))]),
+		...(canFollow
+			? []
+			: [
+					h(
+						"p",
+						{ class: "position" },
+						"No column tells this file's rows apart, so their history can't be followed.",
+					),
+				]),
 		h(
 			"dl",
 			{},
 			...columns.flatMap(({ name }, position) => {
 				const isChanged = before?.has(position) ?? false;
 				return [
-					h("dt", {}, name),
+					h(
+						"dt",
+						{ class: position === details.column && "is-clicked" },
+						name,
+						...historyButton("history-button", name),
+					),
 					h("dd", isChanged ? { class: "is-changed" } : {}, valueOf(row[position])),
 					...(isChanged
 						? [h("dd", { class: "was" }, "Was ", h("del", {}, valueOf(before?.get(position))))]
@@ -64,4 +107,5 @@ export function showRow({ columns, row, change, index, count, go }: RowDetails):
 			}),
 		),
 	);
+	document.querySelector(".details .is-clicked")?.scrollIntoView({ block: "center" });
 }

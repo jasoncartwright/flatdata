@@ -6,7 +6,7 @@ import { getToken } from "../sources/tokens.ts";
 import { showAccess } from "./access.ts";
 import { formatBytes, formatDate, formatSizeChange, h } from "./dom.ts";
 import { createPicker } from "./picker.ts";
-import type { Page } from "./picker.ts";
+import type { Notes, Page } from "./picker.ts";
 
 export const SHORT_ID = 7;
 export const PARTIAL_LIST =
@@ -89,6 +89,7 @@ function versionPicker(
 	getView: () => View,
 	go: (to: string) => void,
 	isComparing: boolean,
+	notes?: Notes,
 ): Array<HTMLElement> {
 	const { site, address, listVersions } = place;
 	if (!listVersions) {
@@ -106,8 +107,9 @@ function versionPicker(
 		return {
 			options: [
 				...(page === 1 ? first : []),
-				...versions.map(({ id, date, message, sizeChange }) => ({
+				...versions.map(({ id, date, message, sizeChange }, index) => ({
 					id,
+					previous: versions[index + 1]?.id,
 					label: formatDate(date),
 					detail:
 						sizeChange === undefined ? message : `${formatSizeChange(sizeChange)}, ${message}`,
@@ -116,7 +118,7 @@ function versionPicker(
 			more: hasMore ? async () => await load(page + 1) : undefined,
 		};
 	};
-	const shared = { site, moreLabel: "Load older versions", load: async () => await load(1) };
+	const shared = { site, notes, moreLabel: "Load older versions", load: async () => await load(1) };
 	if (isComparing) {
 		const others: Record<string, string> = { "": "Nothing", [PREVIOUS]: "Previous version" };
 		return [
@@ -161,6 +163,7 @@ export function topBar(
 	place?: Place,
 	getView?: () => View,
 	go?: (to: string) => void,
+	notes?: Notes,
 ): HTMLElement {
 	const brand = h("a", { class: "brand", href: "/" }, "Flat Data");
 	if (!place) {
@@ -181,8 +184,8 @@ export function topBar(
 		h("a", { class: "repo", href: place.homeAddress }, place.title),
 		...(go && getView ? refPicker(place, getView, go) : []),
 		...(go && place.path !== undefined ? filePicker(place, go) : []),
-		...(go && getView ? versionPicker(place, getView, go, false) : []),
-		...(go && getView ? versionPicker(place, getView, go, true) : []),
+		...(go && getView ? versionPicker(place, getView, go, false, notes) : []),
+		...(go && getView ? versionPicker(place, getView, go, true, notes) : []),
 		...(access && getToken(access.host) !== undefined ? [accessButton] : []),
 		h("a", { class: "source", href: place.webUrl(version) }, `View on ${place.site}`),
 	);

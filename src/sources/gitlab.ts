@@ -231,7 +231,7 @@ function toPlace(location: Location): Place {
 		listVersions:
 			path === undefined
 				? undefined
-				: async (page) => await readCommits(location, ref, PER_PAGE, page),
+				: async (page, from) => await readCommits(location, from ?? ref, PER_PAGE, page),
 		findVersion:
 			path === undefined ? undefined : async (version) => await findVersion(location, version),
 		listRefs: async (page) => await listRefs(location, page),

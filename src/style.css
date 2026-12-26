@@ -388,8 +388,9 @@ a.button:hover {
 
 .picker-panel li {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
-	gap: 16px;
+	gap: 0 16px;
 	padding: 6px 10px;
 	border-radius: 6px;
 	cursor: pointer;
@@ -406,6 +407,21 @@ a.button:hover {
 
 .option-label {
 	overflow-wrap: anywhere;
+}
+
+.option-label + .option-detail {
+	flex: 0 1 auto;
+}
+
+/* Holds its line while it loads, so that the list stays still. */
+.option-note {
+	overflow: hidden;
+	flex: 0 0 100%;
+	min-height: 1.5em;
+	color: var(--quiet);
+	font-size: 14px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .option-detail {
@@ -1066,6 +1082,66 @@ input[type="checkbox"] {
 
 .details .was {
 	color: var(--quiet);
+}
+
+.details .position .link-button {
+	float: right;
+}
+
+.details dt.is-clicked,
+.details dt.is-clicked + dd {
+	margin-inline: -10px;
+	padding-inline: 10px;
+	background: var(--hover);
+}
+
+.history-button {
+	width: 24px;
+	height: 20px;
+	margin-left: 4px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: var(--quiet);
+	vertical-align: middle;
+}
+
+.history-button::before {
+	content: "";
+	display: block;
+	width: 14px;
+	height: 14px;
+	margin: auto;
+	background: currentcolor;
+	mask: url("/clock.svg");
+}
+
+.history-button:hover {
+	background: var(--hover);
+	color: var(--accent);
+}
+
+.timeline {
+	padding: 4px 20px 0;
+	list-style: none;
+}
+
+.timeline > li {
+	padding: 14px 0;
+	border-bottom: 1px solid var(--line);
+}
+
+.timeline > li > a {
+	font-weight: 600;
+}
+
+.timeline dl {
+	padding: 4px 0 0;
+}
+
+.timeline dt {
+	margin-top: 6px;
 }
 
 .details h3 {

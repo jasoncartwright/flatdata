@@ -44,6 +44,10 @@ export function isEmpty(cell: Cell | undefined): cell is null | undefined | "" {
 	return cell === null || cell === undefined || cell === "";
 }
 
+export function textOf(cell: Cell | undefined): string {
+	return isEmpty(cell) ? "" : String(cell);
+}
+
 function toNumber(cell: Cell): number {
 	if (typeof cell === "number") {
 		return cell;
