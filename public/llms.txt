@@ -45,6 +45,10 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 - `stickyColumnName`: the column that stays in view when scrolling sideways. It is the first column unless this is set. Leave the value empty for none.
 - `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object.
 
+### Pointing to a row
+
+End the address with `#L` and a row number to scroll to that row and highlight it, such as `#L19` for row 19. It goes after any parameters. Rows are numbered from 1 in the order shown, after searching, filtering and sorting, and the heading row isn't counted. Example: `https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19`
+
 ### Versions and changes (GitHub and GitLab only)
 
 - `sha`: the full ID of the commit to show the file from. Without it, the latest version is shown.

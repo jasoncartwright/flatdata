@@ -33,6 +33,8 @@ interface TableSettings {
 	tab: number;
 	info: TabInfo;
 	view: View;
+	/** The row the address points to, counting from 1. */
+	line?: number;
 	/** Set when the rows are a comparison of two versions. */
 	comparison?: ComparisonSummary;
 	/** What to call a downloaded file, without its extension. */
@@ -41,7 +43,7 @@ interface TableSettings {
 	/** Absent when the file has no earlier versions to look through. */
 	showHistory?: (request: RowHistoryRequest) => void;
 	/** Called when sorting, filtering or pinning changes, so the address can be updated. */
-	onChange: (view: View) => void;
+	onChange: (view: View, line?: number) => void;
 }
 
 export interface TableHandle {
@@ -49,6 +51,7 @@ export interface TableHandle {
 	receive: (reply: Reply) => void;
 	/** Shows only rows that changed in one way, or every row. */
 	setOnly: (only?: ChangeKind) => void;
+	goToLine: (line?: number) => void;
 	/** Moves to the next or previous changed row. */
 	step: (step: 1 | -1) => void;
 	close: () => void;
@@ -106,6 +109,7 @@ export function createTable({
 	tab,
 	info,
 	view,
+	line,
 	comparison,
 	fileName,
 	send,
@@ -119,13 +123,16 @@ export function createTable({
 	let count = 0;
 	let isReady = false;
 	let activeRow = -1;
+	/** Rows are numbered in the order shown, so sorting or filtering forgets this. */
+	let linkedLine = line;
 	const { added = 0, removed = 0, changed = 0 } = comparison?.counts ?? {};
 	/** A comparison opens at its first change, which may be a long way down. */
-	let isFindingChange = added + removed + changed > 0;
+	let isFindingChange = line === undefined && added + removed + changed > 0;
 	let blocks = new Map<number, Block>();
 	const requested = new Set<number>();
 
 	const summary = h("p", { class: "summary", role: "status" });
+	const lineNotice = h("p", { class: "line-notice", role: "status" });
 	const search = createSearch(view.search ?? "", (words) => {
 		change({ ...current, search: words === "" ? undefined : words });
 	});
@@ -159,7 +166,7 @@ export function createTable({
 	const element = h(
 		"div",
 		{ class: comparison ? "table is-compared" : "table" },
-		h("div", { class: "strip" }, search, summary, filterChips, clearButton, download),
+		h("div", { class: "strip" }, search, summary, lineNotice, filterChips, clearButton, download),
 		scroller,
 		empty,
 	);
@@ -226,9 +233,10 @@ export function createTable({
 			layOutColumns();
 			schedule();
 		} else {
+			linkedLine = undefined;
 			arrange();
 		}
-		onChange(current);
+		onChange(current, linkedLine);
 	};
 
 	const setFilter = (name: string, value: string): void => {
@@ -386,7 +394,11 @@ export function createTable({
 				...(change
 					? [h("span", { class: "mark", title: change.kind }, MARKS[change.kind]), " "]
 					: []),
-				String(index + 1),
+				h(
+					"a",
+					{ href: `#L${String(index + 1)}`, title: `Link to row ${String(index + 1)}` },
+					String(index + 1),
+				),
 			),
 			...(pinned === -1 ? [] : [makeCell(pinned, true)]),
 			spacer,
@@ -398,6 +410,7 @@ export function createTable({
 			row.classList.add(`is-${change.kind}`);
 		}
 		row.classList.toggle("is-active", index === activeRow);
+		row.classList.toggle("is-linked", index + 1 === linkedLine);
 		row.classList.toggle("is-odd", index % 2 === 1);
 		return row;
 	};
@@ -536,14 +549,22 @@ export function createTable({
 		send({ type: "row", version, index });
 	};
 
+	const centreRow = (index: number): void => {
+		const { height, scale } = viewport();
+		scroller.scrollTop = (index * ROW_HEIGHT - (height - ROW_HEIGHT) / 2) / scale;
+	};
 	const scrollToRow = (index: number, isCentred: boolean): void => {
 		const { height, scale } = viewport();
 		const top = scroller.scrollTop * scale;
 		const start = index * ROW_HEIGHT;
 		const isAbove = start < top;
-		if (isAbove || start + ROW_HEIGHT > top + height) {
-			const edge = isAbove ? start : start + ROW_HEIGHT - height;
-			scroller.scrollTop = (isCentred ? start - (height - ROW_HEIGHT) / 2 : edge) / scale;
+		if (!isAbove && start + ROW_HEIGHT <= top + height) {
+			return;
+		}
+		if (isCentred) {
+			centreRow(index);
+		} else {
+			scroller.scrollTop = (isAbove ? start : start + ROW_HEIGHT - height) / scale;
 		}
 	};
 
@@ -569,6 +590,36 @@ export function createTable({
 		clearRows();
 		draw();
 		scroller.setAttribute("aria-activedescendant", `row-${String(activeRow)}`);
+	};
+
+	/** Goes to the row the address points to, or says why it can't. */
+	const showLine = (isArriving: boolean): void => {
+		const isMissing = linkedLine !== undefined && linkedLine > count;
+		// A comparison on its way can add rows.
+		const isSettled = comparison !== undefined || current.compare === undefined;
+		const isPartial =
+			Object.keys(current.filters).length > 0 ||
+			current.search !== undefined ||
+			current.only !== undefined;
+		const where = isPartial ? "among the rows that match" : "in this file";
+		lineNotice.textContent =
+			isMissing && isSettled ? `There's no row ${formatNumber(linkedLine ?? 0)} ${where}.` : "";
+		if (linkedLine !== undefined && !isMissing) {
+			activeRow = linkedLine - 1;
+			// The page has to be its full height before it can be scrolled.
+			draw();
+			if (isArriving) {
+				centreRow(activeRow);
+			} else {
+				scrollToRow(activeRow, true);
+			}
+			scroller.setAttribute("aria-activedescendant", `row-${String(activeRow)}`);
+			schedule();
+		}
+		for (const [index, row] of drawnRows) {
+			row.classList.toggle("is-active", index === activeRow);
+			row.classList.toggle("is-linked", index + 1 === linkedLine);
+		}
 	};
 
 	scroller.addEventListener("scroll", schedule, { passive: true });
@@ -619,6 +670,7 @@ export function createTable({
 				charted.clear();
 				clearRows();
 				describe();
+				showLine(true);
 				schedule();
 				if (isFindingChange) {
 					isFindingChange = false;
@@ -683,6 +735,12 @@ export function createTable({
 		},
 		setOnly: (only) => {
 			change({ ...current, only });
+		},
+		goToLine: (next) => {
+			linkedLine = next;
+			if (isReady) {
+				showLine(false);
+			}
 		},
 		step: (step) => {
 			send({ type: "step", version, from: activeRow, step });

@@ -5,7 +5,7 @@ import type { ComparisonSummary } from "../data/compare.ts";
 import { FORMAT_NAMES, formatOf } from "../data/format.ts";
 import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
-import { PREVIOUS, viewAddress } from "../view.ts";
+import { lineHash, parseLine, PREVIOUS, viewAddress } from "../view.ts";
 import type { View } from "../view.ts";
 import { accessButton } from "./access.ts";
 import { topBar } from "./bar.ts";
@@ -90,9 +90,9 @@ export function renderFile(
 	const about = h("div", {});
 	const changes = h("div", {});
 
-	const saveView = (next: View): void => {
+	const saveView = (next: View, line?: number): void => {
 		view = next;
-		navigation.replace(viewAddress(address, view));
+		navigation.replace(viewAddress(address, view) + lineHash(line));
 		refreshChanges?.();
 	};
 
@@ -134,6 +134,7 @@ export function renderFile(
 			tab: current,
 			info,
 			view,
+			line: parseLine(location.hash),
 			comparison,
 			fileName: fileNameOf(path),
 			send: (request) => {
@@ -290,5 +291,8 @@ export function renderFile(
 	};
 	void load();
 
-	return { element, close };
+	const goToLine = (line?: number): void => {
+		table?.goToLine(line);
+	};
+	return { element, goToLine, close };
 }

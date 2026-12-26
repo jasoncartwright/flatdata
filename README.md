@@ -61,6 +61,9 @@ sites have a `q` of their own, so an address that doesn't end in a data file's n
 
 ### Links
 
+Add `#L19` to go to row 19. Rows are numbered in the order shown, so sorting or filtering takes it off
+the address.
+
 [`public/llms.txt`](public/llms.txt) describes every address and parameter, for AI assistants and anyone else
 writing links. A test checks it against the code.
 

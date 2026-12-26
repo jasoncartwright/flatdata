@@ -8,12 +8,14 @@ import { renderHome } from "./ui/home.ts";
 import { renderOwner } from "./ui/owner.ts";
 import { messagePanel } from "./ui/messages.ts";
 import type { Navigation, Screen } from "./ui/navigation.ts";
-import { parseView } from "./view.ts";
+import { parseLine, parseView } from "./view.ts";
 import "./style.css";
 
 const HOME_TITLE = "Flat Data: see any data file as a table";
 
 let screen: Screen | undefined;
+/** The address of the page being shown, without the row it points to. */
+let shown = "";
 
 const navigation: Navigation = {
 	go: (address) => {
@@ -24,6 +26,7 @@ const navigation: Navigation = {
 	replace: (address) => {
 		const before = findPlace(location.pathname, location.search);
 		history.replaceState(null, "", address);
+		shown = location.pathname + location.search;
 		const after = findPlace(location.pathname, location.search);
 		const isSame =
 			typeof before === "object" && typeof after === "object" && before.address === after.address;
@@ -70,6 +73,7 @@ function render(): { title: string; screen: Screen } {
 }
 
 function show(): void {
+	shown = location.pathname + location.search;
 	countView(location.pathname);
 	screen?.close();
 	const next = render();
@@ -83,11 +87,22 @@ document.addEventListener("click", (event) => {
 	const isPlainClick =
 		event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 	if (link && isPlainClick && link.origin === location.origin && link.target === "") {
+		const address = link.pathname + link.search;
+		if (link.hash !== "" && address === location.pathname + location.search) {
+			// The browser changes the address, and the page then goes to the row.
+			return;
+		}
 		event.preventDefault();
-		navigation.go(link.pathname + link.search);
+		navigation.go(address + link.hash);
 		scrollTo(0, 0);
 	}
 });
-addEventListener("popstate", show);
+addEventListener("popstate", () => {
+	if (location.pathname + location.search === shown) {
+		screen?.goToLine?.(parseLine(location.hash));
+	} else {
+		show();
+	}
+});
 countVisits();
 show();

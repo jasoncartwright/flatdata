@@ -7,5 +7,7 @@ export interface Navigation {
 
 export interface Screen {
 	element: HTMLElement;
+	/** Goes to a row, counting from 1. Called when only the end of the address changes. */
+	goToLine?: (line?: number) => void;
 	close: () => void;
 }

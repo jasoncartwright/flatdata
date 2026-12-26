@@ -146,6 +146,16 @@ export function viewQuery(view: View): string {
 	return query === "" ? "" : `?${query}`;
 }
 
+/** Reads which row an address points to: 19 for #L19. */
+export function parseLine(hash: string): number | undefined {
+	const line = Number(/^#L(?<line>\d{1,9})$/iu.exec(hash)?.groups?.line);
+	return line > 0 ? line : undefined;
+}
+
+export function lineHash(line?: number): string {
+	return line === undefined ? "" : `#L${String(line)}`;
+}
+
 /** The address of a file as it is being looked at. */
 export function viewAddress(address: string, view: View): string {
 	const marker = view.search && !isPageSearch(address) ? OWN_QUERY : "";
