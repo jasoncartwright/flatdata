@@ -109,10 +109,12 @@ npm test
 
 `npm run deploy` builds the site and puts it on Cloudflare. Sign in first with `npx cf auth login`.
 
-Pushes to `main` deploy by themselves once the repository has an
-[Actions secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
-called `CLOUDFLARE_API_TOKEN`. The token needs to edit Workers Scripts on one account and Workers
-Routes on the flatdata.app zone.
+Pushes to `main` deploy by themselves. Cloudflare is connected to the repository and runs
+[a build](https://developers.cloudflare.com/workers/ci-cd/builds/) with these commands, so a failed
+check or test stops the deploy:
+
+- Build: `npm run check && npm test && npm run build`
+- Deploy: `npx cf deploy --prebuilt`
 
 ## Licence
 
