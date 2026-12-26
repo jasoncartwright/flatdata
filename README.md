@@ -92,6 +92,19 @@ asked for, but never the rows. Up to 200,000 rows are drawn.
 Add `#L19` to go to row 19. Rows are numbered in the order shown, so sorting or filtering takes it off
 the address.
 
+### Badge
+
+[![Open in Flat Data](https://flatdata.app/badge.svg)](https://flatdata.app/github.com/givefood/data/foodbanks.csv)
+
+`public/badge.svg` is for people to put in their own READMEs. Its words are drawn as shapes, so it looks
+the same whatever fonts someone has. `src/badge.ts` writes the Markdown and HTML for it:
+
+```md
+[![Open in Flat Data](https://flatdata.app/badge.svg)](https://flatdata.app/github.com/givefood/data/foodbanks.csv)
+```
+
+### Docs
+
 [flatdata.app/docs](https://flatdata.app/docs) explains the sources, features and parameters to people. Its
 pages are plain HTML in `docs.html` and `docs`, and `docs/layout.ts` adds the lists of pages and headings
 when the site is built. A test checks its parameters and links.
