@@ -193,6 +193,9 @@ a.button:hover {
 }
 
 .home footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 24px;
 	padding: 0 max(20px, calc((100vw - 920px) / 2)) 48px;
 }
 

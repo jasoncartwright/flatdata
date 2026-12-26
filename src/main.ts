@@ -102,8 +102,8 @@ document.addEventListener("click", (event) => {
 			// The browser changes the address, and the page then goes to the row.
 			return;
 		}
-		if (link.pathname === "/" && !home) {
-			// The home page is a separate page, so the browser loads it.
+		if ((link.pathname === "/" && !home) || link.pathname === "/docs") {
+			// These are separate pages, so the browser loads them.
 			return;
 		}
 		event.preventDefault();

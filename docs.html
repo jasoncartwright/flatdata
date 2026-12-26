@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Docs - Flat Data</title>
+		<meta
+			name="description"
+			content="Where Flat Data can open files from, what you can do with them, and every option you can put in a link."
+		/>
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/docs" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<header class="bar">
+			<a class="brand" href="/">Flat Data</a>
+			<a class="repo" href="/docs" aria-current="page">Docs</a>
+			<a class="source" href="https://github.com/jasoncartwright/flatdata">GitHub</a>
+		</header>
+		<div class="docs">
+			<main>
+				<h1>Docs</h1>
+				<p>
+					Flat Data shows a data file on the web as a table. You can search it, sort it, filter it
+					and send someone a link to exactly what you see. On sites such as GitHub, GitLab and
+					Hugging Face, you can also go back to earlier versions and see what changed.
+				</p>
+
+				<h2 id="open">Open a file</h2>
+				<p>
+					Paste the file's address into the box on the <a href="/">home page</a>, or put
+					<code>flatdata.app/</code> in front of the address yourself:
+				</p>
+				<pre><a href="/ourworldindata.org/grapher/life-expectancy.csv">flatdata.app/ourworldindata.org/grapher/life-expectancy.csv</a></pre>
+				<p>You can leave out the <code>https://</code>. Files are always loaded over https.</p>
+
+				<h3 id="formats">File types</h3>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Type</th>
+							<th scope="col">How it's shown</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">CSV and TSV</th>
+							<td>
+								The first row gives the column names. Commas, semicolons, tabs and vertical bars are
+								all recognised as separators.
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">JSON and YAML</th>
+							<td>
+								A list becomes a table with a row for each item. Nested values get columns with dots
+								in their names, such as <code>address.town</code>. A file with several lists has
+								<a href="#tabs">a tab for each one</a>.
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">GeoJSON</th>
+							<td>A row for each feature, with its properties as columns. There's no map.</td>
+						</tr>
+						<tr>
+							<th scope="row">TopoJSON</th>
+							<td>A tab for each layer, and a row for each shape. There's no map.</td>
+						</tr>
+					</tbody>
+				</table>
+				<p>
+					An address with no file extension, such as an API or an export link, works too. Flat Data
+					looks at what comes back to work out its type. Excel and Parquet files can't be opened.
+				</p>
+
+				<h3 id="limits">Limits</h3>
+				<ul>
+					<li>Files can be up to 100 MB.</li>
+					<li>
+						The file's site has to let other websites read it. Many open data sites do, but some
+						don't, and Flat Data has no way round that.
+					</li>
+				</ul>
+
+				<h2 id="sources">Sources</h2>
+				<p>
+					Flat Data opens files from any site that allows it. It can do more with the sites it knows
+					about:
+				</p>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Source</th>
+							<th scope="col">Browse files</th>
+							<th scope="col">Versions and changes</th>
+							<th scope="col">Private files</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row"><a href="#any-website">Any website</a></th>
+							<td>No</td>
+							<td>No</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#github">GitHub</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>With a token</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#gists">GitHub Gist</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#gitlab">GitLab</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>With a token</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#codeberg">Codeberg, Forgejo and Gitea</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#bitbucket">Bitbucket</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#hugging-face">Hugging Face datasets</a></th>
+							<td>Yes</td>
+							<td>Yes</td>
+							<td>No</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="#google-sheets">Google Sheets</a></th>
+							<td>Its tabs</td>
+							<td>No</td>
+							<td>No</td>
+						</tr>
+					</tbody>
+				</table>
+
+				<h3 id="any-website">Any website</h3>
+				<p>Use the address of the file itself, not of a page that links to it.</p>
+				<pre><a href="/www.gov.uk/bank-holidays.json">flatdata.app/www.gov.uk/bank-holidays.json</a></pre>
+
+				<h3 id="github">GitHub</h3>
+				<p>Paste any of these addresses from GitHub:</p>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">To open</th>
+							<th scope="col">After flatdata.app/</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">A file</th>
+							<td>
+								<a href="/github.com/givefood/data/foodbanks.csv"
+									><code>github.com/givefood/data/foodbanks.csv</code></a
+								>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">A file on a branch, tag or commit</th>
+							<td>
+								<a href="/github.com/givefood/data/blob/main/foodbanks.csv"
+									><code>github.com/givefood/data/blob/main/foodbanks.csv</code></a
+								>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">A list of the data files in a repository</th>
+							<td>
+								<a href="/github.com/givefood/data"><code>github.com/givefood/data</code></a>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">A list of someone's public repositories</th>
+							<td>
+								<a href="/github.com/givefood"><code>github.com/givefood</code></a>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+				<p>
+					Addresses that start with <code>raw.githubusercontent.com</code> work as well. A
+					repository with only one data file opens straight at that file. If a branch has a slash in
+					its name, choose it from the version menu, or write the slash as <code>%252F</code>.
+				</p>
+				<p>
+					GitHub lets each visitor load 60 lists an hour. Lists of files, versions and branches all
+					count, but opening a file by its address doesn't. If you run out, wait or
+					<a href="#private">use an access token</a>, which raises the limit to 5,000.
+				</p>
+
+				<h3 id="gists">GitHub Gist</h3>
+				<p>
+					Paste the address of a gist to choose from its data files, or add a file's name to open
+					that one:
+				</p>
+				<pre><code>flatdata.app/gist.github.com/<var>user</var>/<var>gist ID</var>/data.csv</code></pre>
+				<p>
+					<code>gist.github.com/<var>user</var></code> lists someone's public gists that have data
+					files. Versions are of the whole gist, so some may not change the file you're looking at.
+					Gists share GitHub's limit of 60 lists an hour.
+				</p>
+				<h3 id="gitlab">GitLab</h3>
+				<p>Files, projects, people and groups open in the same way as on GitHub:</p>
+				<pre><a href="/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv">flatdata.app/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv</a></pre>
+				<p>
+					Other GitLab servers work too, as long as the address has <code>/-/</code> in it. Copy it
+					from the file's own page on that server.
+				</p>
+
+				<h3 id="codeberg">Codeberg, Forgejo and Gitea</h3>
+				<p>
+					Files, repositories, people and organisations on codeberg.org and gitea.com open in the
+					same way as on GitHub:
+				</p>
+				<pre><a href="/codeberg.org/Codeberg-Infrastructure/opendata/src/branch/main/data/user-storage-growth.csv">flatdata.app/codeberg.org/Codeberg-Infrastructure/opendata/src/branch/main/data/user-storage-growth.csv</a></pre>
+				<p>
+					Other Forgejo and Gitea servers work too, as long as the address has
+					<code>/src/branch/</code>, <code>/src/tag/</code> or <code>/src/commit/</code> in it.
+				</p>
+
+				<h3 id="bitbucket">Bitbucket</h3>
+				<p>Files, repositories and workspaces open by their address on bitbucket.org:</p>
+				<pre><code>flatdata.app/bitbucket.org/<var>workspace</var>/<var>repository</var>/src/main/data.csv</code></pre>
+				<p>
+					Bitbucket lets each visitor make 60 requests an hour, and opening a file counts as one. To
+					save them, what each version changed is only worked out when you ask.
+				</p>
+
+				<h3 id="hugging-face">Hugging Face datasets</h3>
+				<p>
+					Open a file, or leave out everything after the dataset's name to choose from its files:
+				</p>
+				<pre><a href="/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv">flatdata.app/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv</a></pre>
+				<p>
+					Many datasets are stored as Parquet, which Flat Data can't open yet. Models and Spaces
+					aren't supported.
+				</p>
+
+				<h3 id="google-sheets">Google Sheets</h3>
+				<p>Paste the address of a sheet from your browser:</p>
+				<pre><a href="/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0">flatdata.app/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0</a></pre>
+				<p>
+					The sheet has to be shared with anyone who has the link. In Google Sheets, choose
+					<strong>Share</strong>, then change <strong>General access</strong> to
+					<strong>Anyone with the link</strong>.
+				</p>
+				<p>
+					Each tab opens as its own table. The <code>gid</code> in the address says which one, and
+					you get the first tab without it. Google doesn't give out earlier versions.
+				</p>
+
+				<h3 id="private">Private repositories</h3>
+				<p>
+					To open private files on GitHub or GitLab, you need an access token from that site. The
+					other sources only open public files. Open the file's address, choose
+					<strong>Use an access token</strong> and follow the link to create one that can only read.
+				</p>
+				<p>
+					The token stays in your browser until you close the tab, or for longer if you ask. It's
+					only sent to the site it's for. To remove it, choose <strong>Token in use</strong> at the
+					top of the page.
+				</p>
+
+				<h2 id="table">Use the table</h2>
+				<p>
+					The address of the page changes as you search, filter, sort and pin, so you can copy it at
+					any time to share what you see.
+				</p>
+
+				<h3 id="search">Search</h3>
+				<p>
+					The search box finds rows that have all of your words, in any column. Put a phrase in
+					quotes to keep its words together. Capitals don't matter.
+				</p>
+
+				<h3 id="filter">Filter a column</h3>
+				<p>Each column has a filter under its name. What it looks like depends on the column:</p>
+				<ul>
+					<li><strong>Text:</strong> type something the value contains.</li>
+					<li>
+						<strong>Numbers and dates:</strong> type the lowest and highest you want, or just one of
+						them. A date can be a year, a month or a day, such as 2024, 2024-06 or 2024-06-30.
+					</li>
+					<li>
+						<strong>12 or fewer different values:</strong> tick the ones you want from a list.
+					</li>
+				</ul>
+
+				<h3 id="sort">Sort</h3>
+				<p>
+					Click a column's name to sort by it, again to reverse the order, and once more to stop.
+					Empty values always go last.
+				</p>
+
+				<h3 id="pin">Pin a column</h3>
+				<p>
+					The first column stays in view when you scroll sideways. To keep a different one there,
+					use the pin button beside its name.
+				</p>
+
+				<h3 id="summary">Charts and column summaries</h3>
+				<p>
+					The small chart under a column's name shows how its values are spread. Click a bar to see
+					only those rows, and again to go back.
+				</p>
+				<p>
+					The chart button beside the name opens a summary: how many rows are empty, how many
+					different values there are and which are the most common. For numbers it also has the
+					lowest, highest, median and mean.
+				</p>
+
+				<h3 id="row">See a whole row</h3>
+				<p>
+					Click a row to see everything in it. You can also use the up and down arrow keys to move
+					through the table, and Enter to open a row.
+				</p>
+				<p>To link to a row, click its number and copy the address.</p>
+
+				<h3 id="tabs">Files with several lists</h3>
+				<p>
+					Some JSON and YAML files hold more than one list. Each gets a tab above the table, such as
+					the <a href="/www.gov.uk/bank-holidays.json?tab=scotland.events">bank holidays</a> for
+					each part of the UK.
+				</p>
+
+				<h3 id="download">Download</h3>
+				<p>
+					<strong>Download</strong> saves the rows you've searched and filtered, in the order shown,
+					as CSV or JSON. If you're comparing versions, a Change column says what happened to each
+					row.
+				</p>
+
+				<h2 id="versions">Versions and changes</h2>
+				<p>
+					These work for every source that has <a href="#sources">versions</a>, which is all of them
+					except Google Sheets and other websites.
+				</p>
+
+				<h3 id="earlier">Earlier versions</h3>
+				<p>
+					The version menu at the top lists every time the file was changed, with how many rows were
+					added, removed or changed. For files over 2 MB, you're asked before those counts are
+					worked out, because each version has to be downloaded. You can switch to another branch or
+					tag in the same menu, except on gists, which have none.
+				</p>
+
+				<h3 id="compare">Compare two versions</h3>
+				<p>
+					Choose <strong>Compare</strong> to see what changed since the previous version, a week, a
+					month or a year ago, or any other version. New rows are green, removed ones red and
+					changed cells blue, with the old value crossed out.
+					<a href="/github.com/givefood/data/foodbanks.csv?compare=previous"
+						>See the last update to a list of food banks</a
+					>.
+				</p>
+				<p>
+					Flat Data looks for a column that tells the rows apart, such as an ID. If it picks the
+					wrong one, choose another under <strong>Rows matched by</strong>. If there isn't one,
+					whole rows are compared, so an edited row shows as one removed and one added.
+				</p>
+
+				<h3 id="history">Follow a row through time</h3>
+				<p>
+					Click a row, then choose <strong>Row history</strong> to see when it was added and each
+					change since. The clock beside a value shows the history of that value alone.
+				</p>
+				<p>
+					Files with a lot of versions aren't checked one by one, so a change that was quickly
+					reversed might not show.
+				</p>
+
+				<h2 id="links">Write a link yourself</h2>
+				<p>
+					Everything about the view is in the page's address. The easiest way to get a link is to
+					set up the table and copy it, but you can write one too. This opens food banks in Wales,
+					sorted by name:
+				</p>
+				<pre><a href="/github.com/givefood/data/foodbanks.csv?sort=name,asc&amp;filters=country%3D%253DWales">flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc&amp;filters=country%3D%253DWales</a></pre>
+
+				<h3 id="parameters">Querystring parameters</h3>
+				<p>
+					All of these are optional, and you can use them together. Column names have to match the
+					file exactly, including capitals.
+				</p>
+				<table class="parameters">
+					<thead>
+						<tr>
+							<th scope="col">Parameter</th>
+							<th scope="col">What it does</th>
+							<th scope="col">Example</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row"><code>q</code></th>
+							<td>Shows rows that have every word, in any column.</td>
+							<td><code>q=baptist%20london</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>filters</code></th>
+							<td>Filters by column. See <a href="#write-filters">how to write filters</a>.</td>
+							<td><code>filters=address%3Dlondon</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>sort</code></th>
+							<td>Sorts by a column, <code>asc</code> or <code>desc</code>.</td>
+							<td><code>sort=name,desc</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>stickyColumnName</code></th>
+							<td>
+								Pins a column. The first one is pinned if you leave this out, and none if you leave
+								it empty.
+							</td>
+							<td><code>stickyColumnName=postcode</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>tab</code></th>
+							<td>Opens one of the lists in a JSON or YAML file, by the name on its tab.</td>
+							<td><code>tab=scotland.events</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>sha</code></th>
+							<td>
+								Shows the file as it was at a commit, by its full ID. This and the three below need
+								a source that has <a href="#versions">versions</a>.
+							</td>
+							<td>
+								<code>sha=<var>commit ID</var></code>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><code>compare</code></th>
+							<td>Shows what changed since the previous version, or since a commit.</td>
+							<td><code>compare=previous</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>changes</code></th>
+							<td>
+								With <code>compare</code>, shows only rows that were <code>added</code>,
+								<code>removed</code> or <code>changed</code>.
+							</td>
+							<td><code>changes=added</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>matchBy</code></th>
+							<td>
+								With <code>compare</code>, the column that tells rows apart. Leave it empty to
+								compare whole rows.
+							</td>
+							<td><code>matchBy=slug</code></td>
+						</tr>
+						<tr>
+							<th scope="row"><code>filename</code></th>
+							<td>
+								The file to open in a GitHub repository. It's only there for
+								<a href="#flatgithub">old flatgithub.com links</a>.
+							</td>
+							<td><code>filename=foodbanks.csv</code></td>
+						</tr>
+					</tbody>
+				</table>
+
+				<h3 id="write-filters">Writing filters</h3>
+				<p>
+					A filter is a column name, <code>=</code> and what to look for. Join several with
+					<code>&amp;</code>. The whole thing then has to be percent-encoded, so
+					<code>=</code> becomes <code>%3D</code> and <code>&amp;</code> becomes <code>%26</code>.
+				</p>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">To find</th>
+							<th scope="col">Write</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Addresses that contain "london"</th>
+							<td><code>filters=address%3Dlondon</code></td>
+						</tr>
+						<tr>
+							<th scope="row">Years from 1990 to 2000</th>
+							<td><code>filters=Year%3D1990,2000</code></td>
+						</tr>
+						<tr>
+							<th scope="row">Years from 1990 onwards</th>
+							<td><code>filters=Year%3D1990,</code></td>
+						</tr>
+						<tr>
+							<th scope="row">Exactly "Wales"</th>
+							<td><code>filters=country%3D%253DWales</code></td>
+						</tr>
+						<tr>
+							<th scope="row">Exactly "Wales" or "Scotland"</th>
+							<td><code>filters=country%3D%253DWales%0AScotland</code></td>
+						</tr>
+						<tr>
+							<th scope="row">Two columns at once</th>
+							<td><code>filters=address%3Dlondon%26name%3Dbaptist</code></td>
+						</tr>
+					</tbody>
+				</table>
+				<p>
+					An exact value starts with an <code>=</code> of its own, which is encoded twice, as
+					<code>%253D</code>. Exact values have to match capitals, and <code>%0A</code> goes between
+					them.
+				</p>
+
+				<h3 id="row-links">Links to a row</h3>
+				<p>
+					Add <code>#L</code> and a row number to the end of the address. This goes to row 19 and
+					highlights it:
+				</p>
+				<pre><a href="/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19">flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19</a></pre>
+				<p>
+					Rows are numbered in the order shown, so the same number can be a different row once the
+					file is updated.
+				</p>
+
+				<h3 id="own-query">Files with a querystring of their own</h3>
+				<p>
+					Leave the file's own querystring where it is, and add Flat Data's parameters after it:
+				</p>
+				<pre><code>flatdata.app/example.com/export?format=csv&amp;id=3&amp;sort=name,asc</code></pre>
+				<p>
+					If the file's site uses a parameter with the same name as one of Flat Data's, encode the
+					file's querystring, starting with its question mark:
+				</p>
+				<pre><code>flatdata.app/example.com/export%3Fsort%3Dprice?sort=name,asc</code></pre>
+				<p>
+					<code>q</code> goes to the file's own site unless the address ends in a data file's
+					extension, such as <code>.csv</code>, or the file's querystring is encoded like this.
+				</p>
+
+				<h3 id="flatgithub">Old flatgithub.com links</h3>
+				<p>
+					Flat Data replaces flatgithub.com. Change <code>flatgithub.com</code> to
+					<code>flatdata.app</code> in an old link and it works here:
+				</p>
+				<pre><a href="/givefood/data?filename=foodbanks.csv">flatdata.app/givefood/data?filename=foodbanks.csv</a></pre>
+
+				<h2 id="problems">If a file won't open</h2>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Message</th>
+							<th scope="col">What to do</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Couldn't read the file</th>
+							<td>
+								The site didn't answer, or it doesn't let other websites read its files. Look for a
+								copy somewhere else, such as GitHub. For a Google Sheet, check
+								<a href="#google-sheets">how it's shared</a>.
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">That's a web page</th>
+							<td>Look for a download or export link on the page, and use its address.</td>
+						</tr>
+						<tr>
+							<th scope="row">Repository, dataset, gist or sheet not found</th>
+							<td>
+								Check the spelling. If it's private on GitHub or GitLab,
+								<a href="#private">use an access token</a>.
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">Limit reached</th>
+							<td>
+								You've loaded as much as the site allows for now, so try again later. On GitHub and
+								GitLab, links straight to a file still work, and
+								<a href="#private">an access token</a> raises the limit.
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">File is in Git LFS</th>
+							<td>
+								The repository only holds a pointer to this file, and Flat Data can't follow those
+								yet.
+							</td>
+						</tr>
+					</tbody>
+				</table>
+
+				<h2 id="privacy">Privacy</h2>
+				<p>
+					Files go straight from their own site to your browser. They don't pass through Flat Data,
+					and nothing you open is stored on a server. Cloudflare serves the site, so it sees the
+					address of each page you visit. Visits are counted with fivebar, which doesn't use
+					cookies. That's switched off while an access token is saved.
+				</p>
+			</main>
+			<nav aria-labelledby="contents">
+				<p id="contents">On this page</p>
+				<ul>
+					<li>
+						<a href="#open">Open a file</a>
+						<ul>
+							<li><a href="#formats">File types</a></li>
+							<li><a href="#limits">Limits</a></li>
+						</ul>
+					</li>
+					<li>
+						<a href="#sources">Sources</a>
+						<ul>
+							<li><a href="#any-website">Any website</a></li>
+							<li><a href="#github">GitHub</a></li>
+							<li><a href="#gists">GitHub Gist</a></li>
+							<li><a href="#gitlab">GitLab</a></li>
+							<li><a href="#codeberg">Codeberg, Forgejo and Gitea</a></li>
+							<li><a href="#bitbucket">Bitbucket</a></li>
+							<li><a href="#hugging-face">Hugging Face datasets</a></li>
+							<li><a href="#google-sheets">Google Sheets</a></li>
+							<li><a href="#private">Private repositories</a></li>
+						</ul>
+					</li>
+					<li>
+						<a href="#table">Use the table</a>
+						<ul>
+							<li><a href="#search">Search</a></li>
+							<li><a href="#filter">Filter a column</a></li>
+							<li><a href="#sort">Sort</a></li>
+							<li><a href="#pin">Pin a column</a></li>
+							<li><a href="#summary">Charts and column summaries</a></li>
+							<li><a href="#row">See a whole row</a></li>
+							<li><a href="#tabs">Files with several lists</a></li>
+							<li><a href="#download">Download</a></li>
+						</ul>
+					</li>
+					<li>
+						<a href="#versions">Versions and changes</a>
+						<ul>
+							<li><a href="#earlier">Earlier versions</a></li>
+							<li><a href="#compare">Compare two versions</a></li>
+							<li><a href="#history">Follow a row through time</a></li>
+						</ul>
+					</li>
+					<li>
+						<a href="#links">Write a link yourself</a>
+						<ul>
+							<li><a href="#parameters">Querystring parameters</a></li>
+							<li><a href="#write-filters">Writing filters</a></li>
+							<li><a href="#row-links">Links to a row</a></li>
+							<li><a href="#own-query">Files with a querystring of their own</a></li>
+							<li><a href="#flatgithub">Old flatgithub.com links</a></li>
+						</ul>
+					</li>
+					<li><a href="#problems">If a file won't open</a></li>
+					<li><a href="#privacy">Privacy</a></li>
+				</ul>
+			</nav>
+		</div>
+		<script type="module" src="/src/docs.ts"></script>
+	</body>
+</html>
