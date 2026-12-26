@@ -127,6 +127,7 @@ export function showEmbed(settings: EmbedSettings): void {
 
 	function refresh(): void {
 		sizes.hidden = kind === "badge";
+		preview.classList.toggle("is-badge", kind === "badge");
 		if (kind === "badge") {
 			const target = viewAddress(address, view);
 			previewed = "";

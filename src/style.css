@@ -1712,9 +1712,11 @@ input[type="checkbox"] {
 
 /* The window that gives the code for one */
 
+/* One size whatever is chosen, so that nothing jumps about. */
 .embed-dialog {
 	width: min(1080px, calc(100vw - 24px));
-	max-height: calc(100dvh - 24px);
+	height: min(560px, calc(100dvh - 24px));
+	max-height: none;
 	padding: 0;
 	border: 0;
 	border-radius: 12px;
@@ -1724,7 +1726,7 @@ input[type="checkbox"] {
 
 .embed-dialog[open] {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 380px;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr) 380px;
 }
 
 .embed-dialog::backdrop {
@@ -1732,8 +1734,9 @@ input[type="checkbox"] {
 }
 
 .embed-look {
+	display: flex;
+	flex-direction: column;
 	overflow: auto;
-	max-height: calc(100dvh - 24px);
 	padding: 20px;
 	background: var(--panel);
 }
@@ -1741,6 +1744,13 @@ input[type="checkbox"] {
 .embed-look > p {
 	margin-bottom: 10px;
 	color: var(--quiet);
+}
+
+.embed-preview.is-badge {
+	display: grid;
+	flex: 1;
+	place-items: center;
+	min-height: 80px;
 }
 
 .embed-preview iframe {
@@ -1751,7 +1761,6 @@ input[type="checkbox"] {
 
 .embed-form {
 	overflow: auto;
-	max-height: calc(100dvh - 24px);
 	padding: 20px;
 	border-left: 1px solid var(--line);
 	font-size: 14px;
@@ -2211,6 +2220,7 @@ input[type="checkbox"] {
 
 	/* The preview goes under the code. */
 	.embed-dialog[open] {
+		height: calc(100dvh - 24px);
 		display: flex;
 		flex-direction: column;
 		overflow: auto;
@@ -2220,7 +2230,10 @@ input[type="checkbox"] {
 	.embed-form {
 		flex: none;
 		overflow: visible;
-		max-height: none;
+	}
+
+	.embed-look {
+		flex-grow: 1;
 	}
 
 	.embed-form {
