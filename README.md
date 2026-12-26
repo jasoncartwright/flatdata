@@ -59,6 +59,11 @@ the address of each page it serves, as it does for any site.
 sites have a `q` of their own, so an address that doesn't end in a data file's name keeps it: in
 `flatdata.app/example.com/search?q=bread` it goes to example.com.
 
+### Links
+
+[`public/llms.txt`](public/llms.txt) describes every address and parameter, for AI assistants and anyone else
+writing links. A test checks it against the code.
+
 ### Comparing versions
 
 Rows are matched by the column, or pair of columns, that is different in every row and still matches

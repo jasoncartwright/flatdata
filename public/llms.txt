@@ -1,0 +1,66 @@
+# Flat Data
+
+> Flat Data (https://flatdata.app) shows a data file on the web as a table that people can search, sort, filter, share and compare with earlier versions. Put flatdata.app/ in front of the file's address to make a link. Everything about the view is in the link, so you can write one that opens exactly the rows someone needs.
+
+Flat Data runs entirely in the visitor's browser. It has no API, and fetching a flatdata.app address without running JavaScript returns an empty page. To read the data yourself, fetch the original file from its own site. To show the data to a person, give them a flatdata.app link.
+
+## Loading a file
+
+Put `https://flatdata.app/` in front of the file's address. The `https://` of the file's own address is optional, and files are always loaded over https.
+
+- Any site: `https://flatdata.app/example.com/data.csv`
+- GitHub, latest version on the default branch: `https://flatdata.app/github.com/givefood/data/foodbanks.csv`
+- GitHub, on a named branch, tag or commit: `https://flatdata.app/github.com/givefood/data/blob/main/foodbanks.csv`
+- GitLab: `https://flatdata.app/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv`
+
+These open a list to choose from:
+
+- The data files in a repository: `https://flatdata.app/github.com/givefood/data`
+- The repositories of a person or organisation on GitHub: `https://flatdata.app/github.com/givefood`
+
+What can be opened:
+
+- Formats: CSV, TSV, JSON, GeoJSON, TopoJSON and YAML. An address without a file extension, such as an API, works too: the format is worked out from the response.
+- Size: up to 100 MB.
+- Access: the file's site has to let other sites read it, with an `Access-Control-Allow-Origin` header. GitHub, GitLab and many open data sites do. There is no proxy for those that don't.
+- Nested JSON objects become columns with dots in their names, such as `address.town`.
+
+If the file's own address has a query string, leave it in place and add Flat Data's parameters after it: `https://flatdata.app/example.com/export?format=csv&id=3&sort=name,asc`. If one of the file's own parameters has the same name as one of Flat Data's, percent-encode the file's own query string, starting with its question mark: `https://flatdata.app/example.com/export%3Fsort%3Dprice?sort=name,asc`.
+
+## URL parameters
+
+All of them are optional and can be combined. Percent-encode their values. Column names have to match the file exactly, including capitals. A column that isn't in the file is ignored.
+
+### Choosing rows
+
+- `q`: shows rows that contain every word, in any column. Capitals don't matter. Put a phrase in double quotes. Example: `?q=%22baptist%20church%22%20london`. If the address doesn't end in a data file's extension, `q` is passed to the file's own site instead.
+- `filters`: shows rows that match a filter on each named column. Write it as `column=filter`, join several with `&`, then percent-encode the whole value, so `=` becomes `%3D` and `&` becomes `%26`. If a column name or filter itself contains `%`, `&` or `=`, percent-encode those characters first. The filter can be:
+  - Text columns: some text the value contains. Capitals don't matter. Example: `?filters=address%3Dlondon`
+  - Number and date columns: the lowest and highest values wanted, separated by a comma. Either can be left out. `10,20` is from 10 to 20, `10,` is 10 or more, and `,20` is 20 or less. Dates can be a year, a month or a day, such as `2024,2025-06`, and the end date is included in full. Example: `?filters=Year%3D1990,2000`
+  - Any column: `=` and then an exact value, with capitals. For a choice of values, put each on a new line (`%0A`). The `=` that starts the filter has to be encoded twice, as `%253D`. Example, for Wales or Scotland: `?filters=country%3D%253DWales%0AScotland`
+
+### Arranging the table
+
+- `sort`: a column name, a comma, then `asc` or `desc`. Empty values always go last. Example: `?sort=name,desc`
+- `stickyColumnName`: the column that stays in view when scrolling sideways. It is the first column unless this is set. Leave the value empty for none.
+- `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object.
+
+### Versions and changes (GitHub and GitLab only)
+
+- `sha`: the full ID of the commit to show the file from. Without it, the latest version is shown.
+- `compare`: shows what changed since another version, marking the rows that were added, removed or changed. Use `previous` for the version before the one being shown, or a full commit ID. Example: `?compare=previous`
+- `changes`: with `compare`, shows only the rows that were `added`, `removed` or `changed`.
+- `matchBy`: with `compare`, the column that says which row is which in both versions, such as an ID. It is chosen automatically unless this is set. Leave the value empty to compare whole rows.
+
+### Old flatgithub.com links
+
+Flat Data replaces flatgithub.com, so its links work here once the domain is changed. An address that starts with an owner and repository, with no site name, is taken to be on GitHub.
+
+- `filename`: the path of the file in the repository. Example: `https://flatdata.app/givefood/data?filename=foodbanks.csv`. For new links, put the path in the address instead.
+
+## Examples
+
+- [Food banks in Wales, by name](https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc&filters=country%3D%253DWales)
+- [Food banks added, removed or changed in the last update](https://flatdata.app/github.com/givefood/data/foodbanks.csv?compare=previous)
+- [Retracted scientific papers that mention vaccines](https://flatdata.app/gitlab.com/crossref/retraction-watch-data/retraction_watch.csv?q=Vaccines)
+- [Life expectancy since 2000, longest first](https://flatdata.app/ourworldindata.org/grapher/life-expectancy.csv?filters=Year%3D2000,&sort=Life%20expectancy,desc)
