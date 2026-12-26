@@ -78,6 +78,17 @@ Flat Data replaces flatgithub.com, so its links work here once the domain is cha
 
 - `filename`: the path of the file in the repository. Example: `https://flatdata.app/givefood/data?filename=foodbanks.csv`. For new links, put the path in the address instead.
 
+## Embeds
+
+To show a table or map inside a page on another site, put `/embed` before the file's address and use it in an iframe:
+
+`<iframe src="https://flatdata.app/embed/github.com/givefood/data/foodbanks.csv?q=cornwall&amp;columns=name,phone" title="foodbanks.csv" width="100%" height="420" loading="lazy" style="border:0"></iframe>`
+
+Only addresses that start with `/embed/` can be framed. The file has to be public. All the parameters above work except `compare`, `changes` and `matchBy`, and embeds have two more:
+
+- `columns`: the names of the columns to show, separated by commas. Write a comma inside a name as `%252C`. Without it, every column is shown. Searches still look in every column.
+- `show`: `map` shows a map without its table. To show both, use `?map=` on its own.
+
 ## Badge
 
 To put an "Open in Flat Data" badge in a README, link the image `https://flatdata.app/badge.svg` to the file's address here. In Markdown:

@@ -47,6 +47,8 @@ type PlacesReply = Extract<Reply, { type: "places" }>;
 
 interface MapSettings {
 	columns: Array<Column>;
+	/** Set in someone else's page, where scrolling past the map shouldn't zoom it. */
+	isEmbedded: boolean;
 	/** Called with the columns to use instead. */
 	choose: (setting: string) => void;
 	/** Called when a row is clicked on the map. */
@@ -271,7 +273,7 @@ function columnsButton(
 	});
 }
 
-export function createMap({ columns, choose, pick, open }: MapSettings): MapPane {
+export function createMap({ columns, isEmbedded, choose, pick, open }: MapSettings): MapPane {
 	let map: MapView | undefined;
 	let popup: Popup | undefined;
 	let library: MapLibrary | undefined;
@@ -288,6 +290,7 @@ export function createMap({ columns, choose, pick, open }: MapSettings): MapPane
 	const container = h("div", { class: "map-canvas" });
 	const notice = h("p", { class: "map-notice", role: "status" }, "Loading the map…");
 	const button = columnsButton(columns, () => latest?.columns, choose);
+	button.hidden = isEmbedded;
 	const missing = h("span", { role: "status" });
 	const info = h("div", { class: "map-info" }, button, missing);
 	info.hidden = true;
@@ -364,6 +367,7 @@ export function createMap({ columns, choose, pick, open }: MapSettings): MapPane
 				style: STYLE,
 				...(bounds ? { bounds, fitBoundsOptions: FIT } : null),
 				attributionControl: { compact: container.clientWidth < 500 },
+				cooperativeGestures: isEmbedded,
 				dragRotate: false,
 				pitchWithRotate: false,
 				touchPitch: false,

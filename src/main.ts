@@ -1,7 +1,10 @@
+import { parseEmbed } from "./embed.ts";
 import { findPlace } from "./sources/index.ts";
 import { moveTab } from "./sources/sheets.ts";
+import { ignoreTokens } from "./sources/tokens.ts";
 import { plainBar } from "./ui/bar.ts";
 import { h } from "./ui/dom.ts";
+import { renderEmbed } from "./ui/embed.ts";
 import { renderFile } from "./ui/file.ts";
 import { renderFiles } from "./ui/files.ts";
 import { countVisits, countView } from "./analytics.ts";
@@ -92,34 +95,45 @@ function show(): void {
 	}
 }
 
-document.addEventListener("click", (event) => {
-	const link = event.target instanceof Element ? event.target.closest("a") : null;
-	const isPlainClick =
-		event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-	if (link && isPlainClick && link.origin === location.origin && link.target === "") {
-		const address = link.pathname + link.search;
-		if (link.hash !== "" && address === location.pathname + location.search) {
-			// The browser changes the address, and the page then goes to the row.
-			return;
+function startSite(): void {
+	document.addEventListener("click", (event) => {
+		const link = event.target instanceof Element ? event.target.closest("a") : null;
+		const isPlainClick =
+			event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+		if (link && isPlainClick && link.origin === location.origin && link.target === "") {
+			const address = link.pathname + link.search;
+			if (link.hash !== "" && address === location.pathname + location.search) {
+				// The browser changes the address, and the page then goes to the row.
+				return;
+			}
+			if ((link.pathname === "/" && !home) || link.pathname === "/docs") {
+				// These are separate pages, so the browser loads them.
+				return;
+			}
+			event.preventDefault();
+			navigation.go(address + link.hash);
+			scrollTo(0, 0);
 		}
-		if ((link.pathname === "/" && !home) || link.pathname === "/docs") {
-			// These are separate pages, so the browser loads them.
-			return;
+	});
+	addEventListener("popstate", () => {
+		if (location.pathname + location.search === shown) {
+			screen?.goToLine?.(parseLine(location.hash));
+		} else {
+			show();
 		}
-		event.preventDefault();
-		navigation.go(address + link.hash);
-		scrollTo(0, 0);
+	});
+	if (home) {
+		startHome(home, navigation.go);
 	}
-});
-addEventListener("popstate", () => {
-	if (location.pathname + location.search === shown) {
-		screen?.goToLine?.(parseLine(location.hash));
-	} else {
-		show();
-	}
-});
-if (home) {
-	startHome(home, navigation.go);
+	countVisits();
+	show();
 }
-countVisits();
-show();
+
+const embed = parseEmbed(location.pathname, location.search);
+if (embed) {
+	ignoreTokens();
+	document.documentElement.classList.add("is-embed");
+	app?.replaceChildren(renderEmbed(embed));
+} else {
+	startSite();
+}

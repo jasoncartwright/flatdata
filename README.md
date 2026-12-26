@@ -107,6 +107,15 @@ file have all of it downloaded, up to 100 MB.
 Add `#L19` to go to row 19. Rows are numbered in the order shown, so sorting or filtering takes it off
 the address.
 
+### Embeds
+
+`/embed/` in front of an address gives a plainer page, for an iframe on another site. The Embed link
+above a table writes the HTML (see `src/embed.ts`). In `public/_headers`, only these addresses may be
+framed, so nobody can put the rest of the site inside their own page. Embeds ignore access tokens and
+don't load fivebar.
+
+`columns` and `show` only mean something here. In any other address they go to the file's own site.
+
 ### Badge
 
 [![Open in Flat Data](https://flatdata.app/badge.svg)](https://flatdata.app/github.com/givefood/data/foodbanks.csv)
