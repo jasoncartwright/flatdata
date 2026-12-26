@@ -33,12 +33,12 @@ const MAX_FACT_LENGTH = 140;
 const USEFUL = /address|street|postcode|zip|town|city|place|description/iu;
 const LINK = /^(?:https?:\/\/|[^\s@]+@[^\s@]+$)/iu;
 
-/** The map keeps its light colours in dark mode, so these don't change either. */
-/** Rows aren't blue, as a blue dot on a map usually means "you are here". */
-const PURPLE = "#7a2f9e";
-/** Only for rows that changed, to match the counts above the table. */
+/**
+ * The map keeps its light colours in dark mode, so these don't change either. Only rows that changed
+ * are blue, to match the count above the table, as a blue dot usually means "you are here".
+ */
 const BLUE = "#1f56c9";
-const RED = "#c22f1f";
+const RED = "#c8321f";
 const GREEN = "#0b8a50";
 const GREY = "#7a828f";
 const INK = "#16181d";
@@ -140,7 +140,7 @@ function addLayers(map: MapView): void {
 		BLUE,
 		"same",
 		GREY,
-		PURPLE,
+		RED,
 	];
 	for (const source of [ROWS, MARKED]) {
 		const isMarked = source === MARKED;
@@ -148,7 +148,7 @@ function addLayers(map: MapView): void {
 		const isPick = ["==", ["get", "mark"], "selected"];
 		const isPlainPick = ["all", isPick, ["==", change, ""]];
 		const isComparedPick = ["all", isPick, ["!=", change, ""]];
-		const paint = isMarked ? ["case", isPlainPick, RED, colour] : colour;
+		const paint = isMarked ? ["case", isPlainPick, INK, colour] : colour;
 		map.addSource(source, { type: "geojson", data: collect([]) });
 		map.addLayer({
 			id: `${source}-area`,
