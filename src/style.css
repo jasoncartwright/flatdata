@@ -1,17 +1,23 @@
 :root {
 	color-scheme: light dark;
-	--brand: #ffc931;
-	--brand-ink: #1d1a10;
-	--page: light-dark(#fff, #17160f);
-	--panel: light-dark(#faf8f1, #201e16);
-	--stripe: light-dark(#fcfbf7, #1b1a13);
-	--hover: light-dark(#fff4d1, #332c14);
-	--ink: light-dark(#1d1a10, #f3efe0);
-	--quiet: light-dark(#665f4c, #b0a88f);
-	--line: light-dark(#e6e1d2, #38342a);
-	--field: light-dark(#fff, #17160f);
-	--field-line: light-dark(#948c76, #7d7663);
-	--accent: light-dark(#1b4fd1, #8fb0ff);
+	--brand: #0f5a3c;
+	--brand-deep: #0a3f2a;
+	--on-brand: #fff;
+	/* The white controls that sit on the brand colour, in light and dark. */
+	--control-ink: #16181d;
+	--control-quiet: #566259;
+	--control-hover: #dff0e6;
+	--page: light-dark(#fff, #111613);
+	--panel: light-dark(#f4f8f5, #18201b);
+	--stripe: light-dark(#f9fbf9, #151b17);
+	--hover: light-dark(#dff0e6, #1d3a2b);
+	--ink: light-dark(#16181d, #e9f0eb);
+	--quiet: light-dark(#566259, #9fb0a5);
+	--line: light-dark(#dbe5de, #2b362f);
+	--field: light-dark(#fff, #111613);
+	--field-line: light-dark(#83918a, #6d7d73);
+	--link: light-dark(#0c6b45, #6fd3a0);
+	--accent: var(--link);
 	--gutter: 64px;
 	--mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 	font:
@@ -87,9 +93,9 @@ a.button:hover {
 }
 
 .button.is-primary {
-	border-color: var(--brand-ink);
-	background: var(--brand-ink);
-	color: #fff;
+	border-color: var(--brand);
+	background: var(--brand);
+	color: var(--on-brand);
 }
 
 .link-button {
@@ -105,8 +111,8 @@ a.button:hover {
 .hero {
 	padding: clamp(32px, 9vh, 96px) max(20px, calc((100vw - 920px) / 2)) 48px;
 	background: var(--brand);
-	color: var(--brand-ink);
-	--accent: #1a1a1a;
+	color: var(--on-brand);
+	--accent: var(--on-brand);
 }
 
 .hero .brand {
@@ -133,19 +139,20 @@ a.button:hover {
 	align-items: center;
 	margin-top: 28px;
 	padding: 6px 6px 6px 16px;
-	border: 2px solid var(--brand-ink);
+	border: 2px solid var(--brand-deep);
 	border-radius: 10px;
 	background: #fff;
 	font: 16px/1.4 var(--mono);
+	--accent: var(--brand);
 }
 
 .address-form:focus-within {
-	outline: 3px solid var(--brand-ink);
+	outline: 3px solid var(--on-brand);
 	outline-offset: 2px;
 }
 
 .address-form label {
-	color: #665f4c;
+	color: var(--control-quiet);
 }
 
 .address-form input {
@@ -155,11 +162,11 @@ a.button:hover {
 	border: 0;
 	outline: 0;
 	background: none;
-	color: #1d1a10;
+	color: var(--control-ink);
 }
 
 .address-form input::placeholder {
-	color: #7a735f;
+	color: var(--control-quiet);
 }
 
 .address-form .button {
@@ -170,7 +177,7 @@ a.button:hover {
 }
 
 .address-form .button:hover {
-	background: #3b3522;
+	background: var(--brand-deep);
 }
 
 .address-error {
@@ -229,8 +236,8 @@ a.button:hover {
 	gap: 8px 18px;
 	padding: 8px 16px;
 	background: var(--brand);
-	color: var(--brand-ink);
-	--accent: #1a1a1a;
+	color: var(--on-brand);
+	--accent: var(--on-brand);
 }
 
 .bar a {
@@ -318,18 +325,18 @@ a.button:hover {
 	gap: 8px;
 	max-width: 100%;
 	padding: 5px 12px;
-	border: 1px solid var(--brand-ink);
+	border: 1px solid var(--brand-deep);
 	border-radius: 6px;
 	background: #fff;
-	color: var(--brand-ink);
+	color: var(--control-ink);
 }
 
 .picker-button:hover {
-	background: #fff4d1;
+	background: var(--control-hover);
 }
 
 .picker-name {
-	color: #665f4c;
+	color: var(--control-quiet);
 }
 
 .picker-current {
@@ -355,7 +362,7 @@ a.button:hover {
 	background: var(--page);
 	box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
 	color: var(--ink);
-	--accent: light-dark(#1b4fd1, #8fb0ff);
+	--accent: var(--link);
 }
 
 .picker-panel input {
