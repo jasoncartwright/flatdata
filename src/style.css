@@ -1,22 +1,17 @@
 :root {
 	color-scheme: light dark;
-	--brand: #0f5a3c;
-	--brand-deep: #0a3f2a;
-	--on-brand: #fff;
-	/* The white controls that sit on the brand colour, in light and dark. */
-	--control-ink: #16181d;
-	--control-quiet: #566259;
-	--control-hover: #dff0e6;
-	--page: light-dark(#fff, #111613);
-	--panel: light-dark(#f4f8f5, #18201b);
-	--stripe: light-dark(#f9fbf9, #151b17);
-	--hover: light-dark(#dff0e6, #1d3a2b);
-	--ink: light-dark(#16181d, #e9f0eb);
-	--quiet: light-dark(#566259, #9fb0a5);
-	--line: light-dark(#dbe5de, #2b362f);
-	--field: light-dark(#fff, #111613);
-	--field-line: light-dark(#83918a, #6d7d73);
-	--link: light-dark(#0c6b45, #6fd3a0);
+	--button: light-dark(#1f56c9, #3467d6);
+	--button-hover: light-dark(#17439e, #4577e2);
+	--page: light-dark(#fff, #131519);
+	--panel: light-dark(#f7f8fa, #1b1e24);
+	--stripe: light-dark(#fafbfc, #171a1f);
+	--hover: light-dark(#eceff4, #2a2f38);
+	--ink: light-dark(#16181d, #e8ebf0);
+	--quiet: light-dark(#5a616e, #a0a8b5);
+	--line: light-dark(#e1e4ea, #2d323b);
+	--field: light-dark(#fff, #131519);
+	--field-line: light-dark(#89909c, #6f7785);
+	--link: light-dark(#1f56c9, #8cb2ff);
 	/* What changed between two versions. */
 	--added: light-dark(#d3f2df, #12402a);
 	--added-ink: light-dark(#0a5c36, #86e0b1);
@@ -24,8 +19,8 @@
 	--removed-ink: light-dark(#a3271b, #ffaba1);
 	--changed: light-dark(#dce9fb, #1c3558);
 	--changed-ink: light-dark(#1f4f96, #a5c8ff);
-	--bar: light-dark(#cfe0d6, #2f4438);
-	--bar-shown: light-dark(#2f8a60, #57b98a);
+	--bar: light-dark(#d3dae6, #333b4a);
+	--bar-shown: light-dark(#4a7bdc, #6b98ee);
 	--accent: var(--link);
 	--gutter: 64px;
 	--mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -102,9 +97,9 @@ a.button:hover {
 }
 
 .button.is-primary {
-	border-color: var(--brand);
-	background: var(--brand);
-	color: var(--on-brand);
+	border-color: var(--button);
+	background: var(--button);
+	color: #fff;
 }
 
 .link-button {
@@ -119,9 +114,7 @@ a.button:hover {
 
 .hero {
 	padding: clamp(32px, 9vh, 96px) max(20px, calc((100vw - 920px) / 2)) 48px;
-	background: var(--brand);
-	color: var(--on-brand);
-	--accent: var(--on-brand);
+	border-bottom: 1px solid var(--line);
 }
 
 .hero .brand {
@@ -148,20 +141,19 @@ a.button:hover {
 	align-items: center;
 	margin-top: 28px;
 	padding: 6px 6px 6px 16px;
-	border: 2px solid var(--brand-deep);
+	border: 2px solid var(--field-line);
 	border-radius: 10px;
-	background: #fff;
+	background: var(--field);
 	font: 16px/1.4 var(--mono);
-	--accent: var(--brand);
 }
 
 .address-form:focus-within {
-	outline: 3px solid var(--on-brand);
+	outline: 3px solid var(--accent);
 	outline-offset: 2px;
 }
 
 .address-form label {
-	color: var(--control-quiet);
+	color: var(--quiet);
 }
 
 .address-form input {
@@ -171,11 +163,11 @@ a.button:hover {
 	border: 0;
 	outline: 0;
 	background: none;
-	color: var(--control-ink);
+	color: var(--ink);
 }
 
 .address-form input::placeholder {
-	color: var(--control-quiet);
+	color: var(--quiet);
 }
 
 .address-form .button {
@@ -186,7 +178,7 @@ a.button:hover {
 }
 
 .address-form .button:hover {
-	background: var(--brand-deep);
+	background: var(--button-hover);
 }
 
 .address-error,
@@ -245,9 +237,7 @@ a.button:hover {
 	align-items: center;
 	gap: 8px 18px;
 	padding: 8px 16px;
-	background: var(--brand);
-	color: var(--on-brand);
-	--accent: var(--on-brand);
+	border-bottom: 1px solid var(--line);
 }
 
 .bar a {
@@ -349,19 +339,19 @@ a.button:hover {
 	gap: 8px;
 	max-width: 100%;
 	padding: 5px 12px;
-	border: 1px solid var(--brand-deep);
+	border: 1px solid var(--field-line);
 	border-radius: 6px;
-	background: #fff;
-	color: var(--control-ink);
+	background: var(--field);
+	color: var(--ink);
 }
 
 .picker-button:hover {
-	background: var(--control-hover);
+	background: var(--hover);
 }
 
 .picker-name {
 	white-space: nowrap;
-	color: var(--control-quiet);
+	color: var(--quiet);
 }
 
 .picker-current {
