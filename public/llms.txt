@@ -76,6 +76,12 @@ Flat Data replaces flatgithub.com, so its links work here once the domain is cha
 
 - `filename`: the path of the file in the repository. Example: `https://flatdata.app/givefood/data?filename=foodbanks.csv`. For new links, put the path in the address instead.
 
+## Badge
+
+To put an "Open in Flat Data" badge in a README, link the image `https://flatdata.app/badge.svg` to the file's address here. In Markdown:
+
+`[![Open in Flat Data](https://flatdata.app/badge.svg)](https://flatdata.app/github.com/givefood/data/foodbanks.csv)`
+
 ## Examples
 
 - [Food banks in Wales, by name](https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc&filters=country%3D%253DWales)
