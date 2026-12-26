@@ -4,7 +4,7 @@
  */
 import { countShown, drawChart, summarise } from "./charts.ts";
 import type { Chart } from "./charts.ts";
-import { arrange, describeColumns } from "./columns.ts";
+import { arrange, countDistinct, describeColumns } from "./columns.ts";
 import type { Column } from "./columns.ts";
 import { compareTables } from "./compare.ts";
 import type { RowChange } from "./compare.ts";
@@ -33,6 +33,7 @@ interface Sheet {
 	/** Set on a comparison, one for each row. */
 	changes?: Array<RowChange | undefined>;
 	charts: Map<number, Chart | undefined>;
+	counts: Map<number, number>;
 }
 
 const sheets: Array<Sheet> = [];
@@ -161,7 +162,7 @@ async function read(
 }
 
 function toSheet(table: Table, changes?: Sheet["changes"]): Sheet {
-	return { table, columns: describeColumns(table), changes, charts: new Map() };
+	return { table, columns: describeColumns(table), changes, charts: new Map(), counts: new Map() };
 }
 
 function describeSheet({ table, columns }: Sheet): TabInfo {
@@ -263,6 +264,12 @@ function chartFor(sheet: Sheet, index: number): Chart | undefined {
 	return sheet.charts.get(index);
 }
 
+function countFor({ table, counts }: Sheet, index: number): number {
+	const count = counts.get(index) ?? countDistinct(table, index);
+	counts.set(index, count);
+	return count;
+}
+
 function answer(
 	request: Extract<Request, { version: number }>,
 	sheet: Sheet,
@@ -290,9 +297,13 @@ function answer(
 		const change = changes?.[order[index ?? -1] ?? -1];
 		send({ type: "step", version, index, columns: [...(change?.before?.keys() ?? [])] });
 	} else if (request.type === "chart") {
-		const chart = chartFor(sheet, request.column);
-		const bars = chart && countShown(chart, order);
-		send({ type: "chart", version, column: request.column, bars });
+		const { column } = request;
+		const chart = chartFor(sheet, column);
+		if (chart) {
+			send({ type: "chart", version, column, bars: countShown(chart, order) });
+		} else {
+			send({ type: "chart", version, column, distinct: countFor(sheet, column) });
+		}
 	} else if (request.type === "summary") {
 		const column = columns[request.column];
 		if (column) {

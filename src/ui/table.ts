@@ -2,16 +2,16 @@
  * The table. Only the rows and columns on screen exist in the page, and rows are fetched from
  * the background thread in blocks as they come into view.
  */
-import { isEmpty } from "../data/columns.ts";
+import { isEmpty, MAX_DISTINCT } from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
 import type { ChangeKind, ComparisonSummary, RowChange } from "../data/compare.ts";
 import type { ExportFormat } from "../data/export.ts";
 import type { Arrangement, Reply, Request, TabInfo } from "../data/protocol.ts";
 import type { Cell } from "../data/tables.ts";
 import type { View } from "../view.ts";
-import { fillChart, showSummary } from "./column-summary.ts";
+import { fillChart, fillNote, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
-import { createFilter } from "./filters.ts";
+import { createFilter, describeFilter } from "./filters.ts";
 import { menuButton } from "./menu.ts";
 import { showRow } from "./row-details.ts";
 
@@ -26,7 +26,7 @@ const MIN_WIDTH = 140;
 const MAX_WIDTH = 380;
 const CHARACTER_WIDTH = 7.7;
 const CELL_PADDING = 26;
-const HEADER_EXTRAS = 64;
+const HEADER_EXTRAS = 90;
 
 interface TableSettings {
 	tab: number;
@@ -115,11 +115,15 @@ export function createTable({
 	let count = 0;
 	let isReady = false;
 	let activeRow = -1;
+	const { added = 0, removed = 0, changed = 0 } = comparison?.counts ?? {};
+	/** A comparison opens at its first change, which may be a long way down. */
+	let isFindingChange = added + removed + changed > 0;
 	let blocks = new Map<number, Block>();
 	const requested = new Set<number>();
 
 	const summary = h("p", { class: "summary", role: "status" });
 	const clearButton = h("button", { type: "button", class: "link-button" }, "Clear filters");
+	const filterChips = h("span", { class: "chips" });
 	const newColumns = new Set(comparison?.addedColumns);
 	const charted = new Set<number>();
 	const download = downloadButton((format) => {
@@ -147,14 +151,21 @@ export function createTable({
 	);
 	const element = h(
 		"div",
-		{ class: "table" },
-		h("div", { class: "strip" }, summary, clearButton, download),
+		{ class: comparison ? "table is-compared" : "table" },
+		h("div", { class: "strip" }, summary, filterChips, clearButton, download),
 		scroller,
 		empty,
 	);
 
 	// Columns are drawn as: row number, pinned column, a gap for those scrolled past, the rest.
-	const pinnedIndex = (): number => columns.findIndex(({ name }) => name === current.pinned);
+	const pinnedIndex = (): number => {
+		if (current.pinned === "") {
+			return -1;
+		}
+		return current.pinned === undefined
+			? Math.min(0, columns.length - 1)
+			: columns.findIndex(({ name }) => name === current.pinned);
+	};
 	const headerCells = new Map<number, HeaderCell>();
 	const drawnRows = new Map<number, HTMLElement>();
 	let drawnColumns = "";
@@ -180,9 +191,6 @@ export function createTable({
 		drawnRows.clear();
 		body.replaceChildren();
 	};
-
-	const activeFilters = (): number =>
-		columns.filter(({ name }) => Object.hasOwn(current.filters, name)).length;
 
 	const arrange = (): void => {
 		version += 1;
@@ -217,18 +225,25 @@ export function createTable({
 		change({ ...current, filters: value === "" ? others : { ...others, [name]: value } });
 	};
 
+	/** Filters by a bar in a chart, or stops if that is the filter already. */
+	const chooseBar = (name: string, value: string): void => {
+		setFilter(name, current.filters[name] === value ? "" : value);
+	};
+
 	const createHeaderCell = (index: number): HeaderCell => {
 		const column = columns[index] ?? { name: "", type: "text", length: 0, distinct: 0 };
 		const { name, type } = column;
 		const sortButton = h("button", { type: "button", class: "sort", title: name }, name);
 		const pinButton = h("button", { type: "button", class: "pin" });
-		const chart = h("button", {
+		const summaryButton = h("button", {
 			type: "button",
-			class: "chart",
+			class: "about",
+			title: "Column summary",
 			"aria-label": `Summary of ${name}`,
 		});
-		fillChart(chart, column);
-		chart.addEventListener("click", () => {
+		const chart = h("div", { class: "chart" });
+		fillNote(chart, column, rowCount);
+		summaryButton.addEventListener("click", () => {
 			send({ type: "summary", version, column: index });
 		});
 		const filter = createFilter(column, (value) => {
@@ -241,7 +256,7 @@ export function createTable({
 				role: "columnheader",
 				"aria-colindex": index + 2,
 			},
-			h("div", { class: "heading" }, sortButton, pinButton),
+			h("div", { class: "heading" }, sortButton, summaryButton, pinButton),
 			chart,
 			filter.element,
 		);
@@ -251,7 +266,7 @@ export function createTable({
 			const sort = current.sort?.column === name ? current.sort : undefined;
 			const direction = sort?.descending ? "descending" : "ascending";
 			cell.setAttribute("aria-sort", sort ? direction : "none");
-			const isPinned = current.pinned === name;
+			const isPinned = pinnedIndex() === index;
 			cell.classList.toggle("is-pinned", isPinned);
 			pinButton.setAttribute("aria-pressed", String(isPinned));
 			pinButton.title = isPinned ? "Unpin column" : "Pin column";
@@ -271,7 +286,11 @@ export function createTable({
 			scroller.scrollTop = 0;
 		});
 		pinButton.addEventListener("click", () => {
-			change({ ...current, pinned: current.pinned === name ? undefined : name });
+			if (pinnedIndex() === index) {
+				change({ ...current, pinned: "" });
+			} else {
+				change({ ...current, pinned: index === 0 ? undefined : name });
+			}
 			pinButton.focus();
 		});
 		refresh();
@@ -424,8 +443,8 @@ export function createTable({
 		const last = Math.min(count, Math.ceil((top + height) / ROW_HEIGHT) + EXTRA_ROWS);
 		requestBlocks(first, last);
 		for (const column of pinned === -1 ? visible : [pinned, ...visible]) {
-			const { type, values } = columns[column] ?? {};
-			if (!charted.has(column) && (values || type !== "text")) {
+			const { type, values, distinct = 0 } = columns[column] ?? {};
+			if (!charted.has(column) && (values || type !== "text" || distinct > MAX_DISTINCT)) {
 				charted.add(column);
 				send({ type: "chart", version, column });
 			}
@@ -451,14 +470,45 @@ export function createTable({
 		frame ||= requestAnimationFrame(draw);
 	}
 
+	const drawFilterChips = (): number => {
+		const chips = columns.flatMap((column) => {
+			const { name } = column;
+			const value = Object.hasOwn(current.filters, name) ? current.filters[name] : undefined;
+			if (!value) {
+				return [];
+			}
+			const text = describeFilter(column, value);
+			const chip = h(
+				"button",
+				{
+					type: "button",
+					class: "chip is-filter",
+					title: text,
+					"aria-label": `Remove filter: ${text}`,
+				},
+				h("span", {}, text),
+				" ✕",
+			);
+			chip.addEventListener("click", () => {
+				setFilter(name, "");
+				scroller.focus();
+			});
+			return [chip];
+		});
+		filterChips.replaceChildren(...chips);
+		filterChips.hidden = chips.length === 0;
+		return chips.length;
+	};
+
 	const describe = (): void => {
-		const filters = activeFilters();
+		const filters = drawFilterChips();
 		const isPartial = filters > 0 || current.only !== undefined;
 		const total = formatCount(rowCount, "row");
 		summary.textContent = isPartial
 			? `${formatNumber(count)} of ${total}`
 			: `${total}, ${formatCount(columns.length, "column")}`;
-		clearButton.hidden = filters === 0;
+		// One filter can be removed where it is named.
+		clearButton.hidden = filters < 2;
 		download.hidden = count === 0;
 		empty.textContent = rowCount === 0 ? "This file has no rows." : "No rows match these filters.";
 		empty.hidden = count > 0;
@@ -555,6 +605,10 @@ export function createTable({
 				clearRows();
 				describe();
 				schedule();
+				if (isFindingChange) {
+					isFindingChange = false;
+					send({ type: "step", version, from: -1, step: 1 });
+				}
 			} else if (reply.type === "rows") {
 				requested.delete(reply.block);
 				if (blocks.size >= MAX_BLOCKS) {
@@ -572,7 +626,11 @@ export function createTable({
 				const column = columns[reply.column];
 				const chart = headerCells.get(reply.column)?.element.querySelector<HTMLElement>(".chart");
 				if (column && chart && reply.bars) {
-					fillChart(chart, column, reply.bars);
+					fillChart(chart, column, reply.bars, (value) => {
+						chooseBar(column.name, value);
+					});
+				} else if (column && chart) {
+					fillNote(chart, column, rowCount, reply.distinct);
 				}
 			} else if (reply.type === "summary") {
 				const column = columns[reply.column];
@@ -583,6 +641,8 @@ export function createTable({
 				}
 			} else if (reply.type === "step") {
 				if (reply.index !== undefined) {
+					// The page has to be its full height before it can be scrolled.
+					draw();
 					scrollToColumn(reply.columns);
 					moveTo(reply.index, true);
 				}

@@ -69,6 +69,7 @@ export type Reply =
 	| { type: "row"; version: number; index: number; row: Array<Cell>; change?: RowChange }
 	/** With the columns that changed, when only some did. */
 	| { type: "step"; version: number; index?: number; columns: Array<number> }
-	| { type: "chart"; version: number; column: number; bars?: Array<Bar> }
+	/** Columns with too many values to draw come with a full count of them. */
+	| { type: "chart"; version: number; column: number; bars?: Array<Bar>; distinct?: number }
 	| { type: "summary"; version: number; column: number; summary: Summary }
 	| { type: "exported"; version: number; format: ExportFormat; blob: Blob };

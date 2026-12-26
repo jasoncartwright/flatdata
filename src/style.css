@@ -542,6 +542,25 @@ a.button:hover {
 	font-weight: 600;
 }
 
+.chip.is-filter {
+	display: flex;
+	gap: 6px;
+	max-width: 40ch;
+	border-color: var(--field-line);
+	background: none;
+	color: var(--ink);
+}
+
+.chip.is-filter:hover {
+	background: var(--hover);
+}
+
+.chip.is-filter span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .chip.is-added:enabled,
 .is-added .mark {
 	background: var(--added);
@@ -639,6 +658,13 @@ a.button:hover {
 .body .row.is-changed.is-active {
 	outline: 2px solid var(--accent);
 	outline-offset: -2px;
+}
+
+/* These sit on top of the row, so they carry its outline across. */
+.body .row:is(.is-added, .is-removed, .is-changed).is-active :is(.gutter, .is-pinned) {
+	box-shadow:
+		inset 0 2px var(--accent),
+		inset 0 -2px var(--accent);
 }
 
 .body .row.is-added.is-active {
@@ -745,6 +771,7 @@ del {
 }
 
 .sort,
+.about,
 .pin {
 	border: 0;
 	border-radius: 4px;
@@ -762,6 +789,7 @@ del {
 }
 
 .sort:hover,
+.about:hover,
 .pin:hover {
 	background: var(--hover);
 }
@@ -776,6 +804,7 @@ del {
 	color: var(--accent);
 }
 
+.about,
 .pin {
 	flex: none;
 	width: 24px;
@@ -795,6 +824,21 @@ del {
 	opacity: 0.55;
 }
 
+/* A chart with three bars. */
+.about::before {
+	content: "";
+	display: block;
+	width: 14px;
+	height: 14px;
+	background:
+		linear-gradient(var(--quiet) 0 0) 0 100% / 3px 7px no-repeat,
+		linear-gradient(var(--quiet) 0 0) 50% 100% / 3px 13px no-repeat,
+		linear-gradient(var(--quiet) 0 0) 100% 100% / 3px 10px no-repeat;
+	opacity: 0.55;
+}
+
+.about:hover::before,
+.about:focus-visible::before,
 .pin:hover::before,
 .pin:focus-visible::before {
 	opacity: 1;
@@ -810,13 +854,9 @@ del {
 	width: 100%;
 	height: 26px;
 	padding: 0 4px;
-	border: 0;
-	border-radius: 4px;
-	background: none;
 	color: var(--quiet);
 	font-size: 13px;
 	line-height: 26px;
-	text-align: left;
 }
 
 .chart span {
@@ -826,9 +866,12 @@ del {
 	white-space: nowrap;
 }
 
-.chart:hover {
-	background: var(--hover);
-	color: var(--ink);
+.chart .is-choice {
+	cursor: pointer;
+}
+
+.chart .is-choice:hover .slot {
+	fill: var(--hover);
 }
 
 .chart svg {
@@ -996,8 +1039,21 @@ input[type="checkbox"] {
 	background: var(--panel);
 }
 
+.details .position {
+	padding: 12px 20px 0;
+	color: var(--quiet);
+	font-size: 14px;
+}
+
+.details header .button {
+	flex: none;
+	align-self: start;
+}
+
 .details h2 {
+	min-width: 0;
 	margin-right: auto;
+	overflow-wrap: anywhere;
 	font-size: 19px;
 }
 
@@ -1146,6 +1202,11 @@ input[type="checkbox"] {
 @media (width < 760px) {
 	:root {
 		--gutter: 48px;
+	}
+
+	/* Room for the mark beside the row number. */
+	.table.is-compared {
+		--gutter: 64px;
 	}
 
 	.bar {

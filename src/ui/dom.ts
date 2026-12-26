@@ -1,9 +1,13 @@
 type Attributes = Record<string, string | number | boolean | undefined>;
 
 const LINK = /^https?:\/\/\S+$/iu;
+const EMAIL = /^[\w.+-]+@[a-z\d-]+(?:\.[a-z\d-]+)+$/iu;
 
-/** Turns a value from a file into text, or a link when it is a web address. */
+/** Turns a value from a file into text, or a link when it is a web or email address. */
 export function linked(text: string): Node {
+	if (EMAIL.test(text)) {
+		return h("a", { href: `mailto:${text}` }, text);
+	}
 	return LINK.test(text)
 		? h("a", { href: text, target: "_blank", rel: "noopener noreferrer nofollow" }, text)
 		: document.createTextNode(text);

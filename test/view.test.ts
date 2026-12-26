@@ -31,6 +31,11 @@ describe("view", () => {
 		expect(parseView("?compare=nope")).toEqual({ filters: {} });
 	});
 
+	it("tells no pinned column from the usual one", () => {
+		expect(parseView(viewQuery({ filters: {}, pinned: "" }))).toEqual({ filters: {}, pinned: "" });
+		expect(parseView("")).toEqual({ filters: {} });
+	});
+
 	it("ignores nonsense", () => {
 		expect(parseView("?sha=../x&sort=name&filters=%25&tab=")).toEqual({ filters: {} });
 	});

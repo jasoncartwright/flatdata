@@ -12,6 +12,7 @@ export interface View {
 	/** Which list to show, for JSON files that hold several. */
 	tab?: string;
 	sort?: Sort;
+	/** The column kept in sight. Absent means the first, and empty means none. */
 	pinned?: string;
 	filters: Record<string, string>;
 	/** The version to show changes since: PREVIOUS, or the ID of any other. */
@@ -68,7 +69,7 @@ export function parseView(search: string): View {
 		view.tab = tab;
 	}
 	const pinned = params.get("stickyColumnName");
-	if (pinned) {
+	if (pinned !== null) {
 		view.pinned = pinned;
 	}
 	const sort = /^(?<column>.+),(?<direction>asc|desc)$/su.exec(params.get("sort") ?? "")?.groups;

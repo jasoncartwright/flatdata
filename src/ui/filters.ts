@@ -73,6 +73,22 @@ function nameOf(value: string): string {
 	return value === "" ? "(empty)" : value;
 }
 
+/** Puts a column's filter into words, such as "country: Wales". */
+export function describeFilter({ name, type }: Column, filter: string): string {
+	const exact = exactValues(filter);
+	if (exact) {
+		return `${name}: ${exact.map(nameOf).join(", ")}`;
+	}
+	if (type === "text") {
+		return `${name} contains “${filter}”`;
+	}
+	const [low, high] = splitRange(filter);
+	if (low !== "" && high !== "") {
+		return `${name}: ${low === high ? low : `${low} to ${high}`}`;
+	}
+	return low === "" ? `${name}: up to ${high}` : `${name}: from ${low}`;
+}
+
 /** A list to tick, for columns that hold only a few different values. */
 function choiceFilter(
 	{ name }: Column,

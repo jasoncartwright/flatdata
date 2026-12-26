@@ -4,9 +4,9 @@ import type { Column, ValueCount } from "./columns.ts";
 import type { Cell, Table } from "./tables.ts";
 
 export interface Bar {
-	/** The value, or the start of the range, that this bar counts. */
+	/** The value this bar counts, or the lowest of them. */
 	from: string | number;
-	/** The end of the range. Absent when the bar counts a single value. */
+	/** The highest. Absent when the bar counts a single value. */
 	to?: number;
 	/** Rows in the whole file, and in what is shown now. */
 	all: number;
@@ -91,9 +91,21 @@ export function drawChart(table: Table, column: Column, index: number): Chart | 
 	const barOf = Uint8Array.from(numbers, (value) =>
 		Number.isNaN(value) ? NO_BAR : Math.min(count - 1, Math.floor((value - min) / width)),
 	);
-	const labels = Array.from({ length: count }, (_, bar) =>
-		isStepped ? { from: min + bar } : { from: min + bar * width, to: min + (bar + 1) * width },
-	);
+	// Bars are named after the values in them, so that filtering by one finds exactly its rows.
+	const lowest = Array.from({ length: count }, (_, bar) => min + (bar + 1) * width);
+	const highest = Array.from({ length: count }, (_, bar) => min + bar * width);
+	for (const [position, bar] of barOf.entries()) {
+		if (bar !== NO_BAR) {
+			const value = numbers[position] ?? 0;
+			lowest[bar] = Math.min(lowest[bar] ?? value, value);
+			highest[bar] = Math.max(highest[bar] ?? value, value);
+		}
+	}
+	const labels = Array.from({ length: count }, (_, bar) => {
+		const from = lowest[bar] ?? min;
+		const to = highest[bar] ?? max;
+		return isStepped || from === to ? { from: isStepped ? min + bar : from } : { from, to };
+	});
 	return { labels, barOf, all: countBars(barOf, count) };
 }
 

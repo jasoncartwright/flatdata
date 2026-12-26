@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { countShown, drawChart, summarise } from "../src/data/charts.ts";
-import { arrange, describeColumns, exactFilter, MAX_CHOICES } from "../src/data/columns.ts";
+import {
+	arrange,
+	countDistinct,
+	describeColumns,
+	exactFilter,
+	MAX_CHOICES,
+} from "../src/data/columns.ts";
 import { exportRows } from "../src/data/export.ts";
 import { readTables } from "../src/data/tables.ts";
 import type { Table } from "../src/data/tables.ts";
+import { barFilter } from "../src/ui/column-summary.ts";
+import { describeFilter } from "../src/ui/filters.ts";
 
 function table(csv: string): Table {
 	const [first = { columns: [], rows: [] }] = readTables(csv, "csv");
@@ -52,6 +60,32 @@ describe("choices", () => {
 	});
 });
 
+describe("column notes", () => {
+	it("knows when every row holds the same value", () => {
+		const [same, gaps] = describeColumns(table("a,b\nx,y\nx,\nx,y"));
+		expect(same?.constant).toBe("x");
+		expect(gaps?.constant).toBeUndefined();
+	});
+
+	it("counts past the first look", () => {
+		expect(countDistinct(table(rows(2500)), 0)).toBe(2500);
+	});
+
+	it("puts filters into words", () => {
+		const [nation, people] = describeColumns(PLACES);
+		const say = (filter: string, column = people): string | undefined =>
+			column && describeFilter(column, filter);
+		expect(say("=Wales\n", nation)).toBe("nation: Wales, (empty)");
+		expect(say("wal", nation)).toBe("nation contains “wal”");
+		expect([say("5,"), say(",5"), say("5,5"), say("5,9")]).toEqual([
+			"people: from 5",
+			"people: up to 5",
+			"people: 5",
+			"people: 5 to 9",
+		]);
+	});
+});
+
 describe("charts", () => {
 	it("draws a bar for each value, and counts the rows shown", () => {
 		const [nation] = describeColumns(PLACES);
@@ -70,6 +104,27 @@ describe("charts", () => {
 		expect(chart?.all).toHaveLength(24);
 		expect(chart?.all.reduce((sum, count) => sum + count, 0)).toBe(1001);
 		expect(chart?.labels.at(-1)?.to).toBeCloseTo(1000);
+	});
+
+	it("finds exactly the rows a bar counts when filtering by it", () => {
+		const decimals = Array.from({ length: 500 }, (_, index) => ((index * 37) % 101) / 10);
+		const days = Array.from({ length: 90 }, (_, index) =>
+			new Date(Date.UTC(2024, 0, 1 + index * 3)).toISOString().slice(0, 10),
+		);
+		const times = days.map((day, index) => `${day}T${String(index % 24).padStart(2, "0")}:30:00Z`);
+		const years = Array.from({ length: 60 }, (_, index) => 2000 + (index % 20));
+		for (const values of [decimals, days, times, years, ["b", "a", "b", ""]]) {
+			const data = table(`n,m\n${values.map((value) => `${String(value)},1`).join("\n")}`);
+			const columns = describeColumns(data);
+			const [column] = columns;
+			const chart = column && drawChart(data, column, 0);
+			const bars = chart ? countShown(chart, []) : [];
+			expect(bars.length).toBeGreaterThan(2);
+			for (const bar of bars.filter(({ all }) => all > 0)) {
+				const filters = { n: barFilter(bar, column?.type ?? "text") };
+				expect(arrange(data, columns, { filters })).toHaveLength(bar.all);
+			}
+		}
 	});
 
 	it("draws nothing for text with many values", () => {

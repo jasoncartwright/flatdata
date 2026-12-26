@@ -13,6 +13,8 @@ export interface Column {
 	distinct: number;
 	/** Every value it holds, when there are few enough to choose from. */
 	values?: Array<ValueCount>;
+	/** The value that every row holds, when they all hold the same one. */
+	constant?: string;
 }
 
 export interface ValueCount {
@@ -24,6 +26,8 @@ export interface ValueCount {
 /** Columns with this many different values or fewer offer them as a list to filter by. */
 export const MAX_CHOICES = 12;
 export const MAX_DISTINCT = 1000;
+/** As far as a column with more than that is counted, once it comes into view. */
+export const MAX_COUNTED = 100_000;
 const MAX_CHOICE_LENGTH = 100;
 
 const NUMBER =
@@ -76,7 +80,7 @@ function compareCounts(a: ValueCount, b: ValueCount): number {
 function countValues(
 	rows: Array<Array<Cell>>,
 	index: number,
-): { distinct: number; values?: Array<ValueCount> } {
+): Pick<Column, "distinct" | "values" | "constant"> {
 	const counts = new Map<string, number>();
 	let empty = 0;
 	for (const row of rows) {
@@ -96,12 +100,31 @@ function countValues(
 	const isShort = values.every(
 		({ value }) => value.length <= MAX_CHOICE_LENGTH && !value.includes("\n"),
 	);
+	const [only] = values;
+	if (only && distinct === 1 && empty === 0 && isShort) {
+		return { distinct, constant: only.value };
+	}
 	if (empty > 0) {
 		values.push({ value: "", count: empty });
 	}
 	return distinct <= MAX_CHOICES && values.length > 1 && isShort
 		? { distinct, values: values.toSorted(compareCounts) }
 		: { distinct };
+}
+
+/** Counts the different values in a column, stopping just past MAX_COUNTED. */
+export function countDistinct({ rows }: Table, index: number): number {
+	const seen = new Set<string>();
+	for (const row of rows) {
+		const cell = row[index];
+		if (!isEmpty(cell)) {
+			seen.add(String(cell));
+			if (seen.size > MAX_COUNTED) {
+				break;
+			}
+		}
+	}
+	return seen.size;
 }
 
 function typeOf(rows: Array<Array<Cell>>, index: number): ColumnType {

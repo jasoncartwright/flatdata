@@ -1,6 +1,6 @@
 /** The small chart in a column's heading, and the panel of figures behind it. */
 import type { Bar, Summary } from "../data/charts.ts";
-import { exactFilter, MAX_DISTINCT } from "../data/columns.ts";
+import { exactFilter, MAX_COUNTED, MAX_DISTINCT } from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
 import { formatCount, formatNumber, h } from "./dom.ts";
 import { closePanel, showPanel } from "./panel.ts";
@@ -39,8 +39,30 @@ function barLabel({ from, to, all, shown }: Bar, type: Column["type"]): string {
 	return `${range}: ${shown === all ? rows : `${formatNumber(shown)} of ${rows}`}`;
 }
 
-/** Pale bars are the whole file and strong ones the rows being shown. */
-function drawBars(bars: Array<Bar>, type: Column["type"]): SVGElement {
+function writeBound(value: number, type: Column["type"]): string {
+	if (type !== "date") {
+		return String(value);
+	}
+	const text = new Date(value).toISOString();
+	return value % DAY_MS === 0 ? text.slice(0, 10) : text.replace(/\.000Z$/u, "");
+}
+
+/** The filter that finds the rows a bar counts. */
+export function barFilter({ from, to }: Bar, type: Column["type"]): string {
+	return typeof from === "string"
+		? exactFilter([from])
+		: `${writeBound(from, type)},${writeBound(to ?? from, type)}`;
+}
+
+/**
+ * Pale bars are the whole file and strong ones the rows being shown. Clicking one filters by it.
+ * The filter under the chart does the same from the keyboard.
+ */
+function drawBars(
+	bars: Array<Bar>,
+	type: Column["type"],
+	choose: (filter: string) => void,
+): SVGElement {
 	const svg = document.createElementNS(SVG, "svg");
 	svg.setAttribute("viewBox", `0 0 ${String(bars.length * SLOT)} ${String(HEIGHT)}`);
 	svg.setAttribute("preserveAspectRatio", "none");
@@ -66,22 +88,46 @@ function drawBars(bars: Array<Bar>, type: Column["type"]): SVGElement {
 		add("slot", HEIGHT);
 		add("bar-all", heightOf(bar.all));
 		add("bar-shown", heightOf(bar.shown));
+		if (bar.all > 0) {
+			group.setAttribute("class", "is-choice");
+			group.addEventListener("click", () => {
+				choose(barFilter(bar, type));
+			});
+		}
 		svg.append(group);
 	}
 	return svg;
 }
 
-export function fillChart(button: HTMLElement, column: Column, bars?: Array<Bar>): void {
-	if (bars) {
-		button.replaceChildren(drawBars(bars, column.type));
-		return;
+export function fillChart(
+	chart: HTMLElement,
+	{ type }: Column,
+	bars: Array<Bar>,
+	choose: (filter: string) => void,
+): void {
+	chart.replaceChildren(drawBars(bars, type, choose));
+}
+
+/** Says how varied a column is, where there is no chart to show it. */
+export function fillNote(
+	chart: HTMLElement,
+	{ distinct, constant }: Column,
+	rowCount: number,
+	counted?: number,
+): void {
+	const count = counted ?? distinct;
+	const limit = counted === undefined ? MAX_DISTINCT : MAX_COUNTED;
+	let text = `${formatNumber(count)} different`;
+	if (constant !== undefined) {
+		text = rowCount === 1 ? "" : `Always ${constant}`;
+	} else if (count === 0) {
+		text = "Empty";
+	} else if (count > limit) {
+		text = `${formatNumber(limit)}+ different`;
+	} else if (count === rowCount) {
+		text = `All ${text}`;
 	}
-	const { distinct } = column;
-	const text =
-		distinct > MAX_DISTINCT
-			? `${formatNumber(MAX_DISTINCT)}+ different`
-			: `${formatNumber(distinct)} different`;
-	button.replaceChildren(h("span", {}, distinct === 0 ? "Empty" : text));
+	chart.replaceChildren(h("span", { title: text }, text));
 }
 
 export function showSummary(
