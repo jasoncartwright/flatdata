@@ -1,0 +1,94 @@
+/**
+ * A source knows how to read data from one kind of site. Any site can hand over a file. Some can
+ * also list their data files or a file's earlier versions, and the page offers whatever is there.
+ *
+ * To support another platform, write a function that returns a Place and add it to index.ts.
+ */
+
+export interface DataFile {
+	path: string;
+	/** In bytes, when the site says. */
+	size?: number;
+	/** The file's address on this site. */
+	address: string;
+}
+
+export interface FileList {
+	files: Array<DataFile>;
+	/** True when the site holds more files than it would list. */
+	isPartial: boolean;
+}
+
+export interface Version {
+	id: string;
+	date: string;
+	message: string;
+}
+
+export interface VersionPage {
+	versions: Array<Version>;
+	hasMore: boolean;
+}
+
+export interface Place {
+	/** The site's name, such as GitHub or example.com. */
+	site: string;
+	/** The repository, project or site the file belongs to. */
+	title: string;
+	/** Address on this site of the whole repository, or of this file where there isn't one. */
+	homeAddress: string;
+	/** Address on this site of exactly this place. */
+	address: string;
+	/** The data file. Absent when the address names a whole repository or a folder. */
+	path?: string;
+	folder?: string;
+	/** Where the file's contents are downloaded from. */
+	fileUrl: (version?: string) => string;
+	/** The page to visit for this place on its own site. */
+	webUrl: (version?: string) => string;
+	listFiles?: () => Promise<FileList>;
+	listVersions?: (page: number) => Promise<VersionPage>;
+}
+
+/** An address someone asked for, after the flatdata.app/ part. */
+export interface Target {
+	/** Lower case, with any port. */
+	host: string;
+	/** The parts of the path, still percent-encoded. */
+	segments: Array<string>;
+	/** Whether the path ends in a slash. Some sites need it. */
+	endsInSlash: boolean;
+	/** The target's own query string, without the question mark. */
+	query: string;
+}
+
+/** Returns nothing when the address isn't for this source. */
+export type Source = (target: Target) => Place | "incomplete" | undefined;
+
+export function decodeSegment(segment: string): string {
+	try {
+		return decodeURIComponent(segment);
+	} catch {
+		return segment;
+	}
+}
+
+const HARMLESS = /%(?:2B|2C|3A|3D|40|24|26|3B)/gu;
+
+/** Leaves characters that are fine in a path as they are, so addresses stay readable. */
+export function encodeSegment(segment: string): string {
+	return encodeURIComponent(segment).replaceAll(HARMLESS, decodeURIComponent);
+}
+
+export function encodePath(path: string): string {
+	return path.split("/").map(encodeSegment).join("/");
+}
+
+/** Repository addresses name a file or a folder in the same way, so go by the last part. */
+export function splitTarget(segments: Array<string>): { path?: string; folder?: string } {
+	if (segments.length === 0) {
+		return {};
+	}
+	const target = segments.join("/");
+	return segments.at(-1)?.includes(".") ? { path: target } : { folder: target };
+}

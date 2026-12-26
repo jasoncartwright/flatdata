@@ -1,0 +1,77 @@
+/** What to tell people when something can't be shown. */
+import type { LoadErrorCode } from "../data/protocol.ts";
+import { ListError } from "../sources/api.ts";
+import { formatTime, h } from "./dom.ts";
+
+export interface Message {
+	title: string;
+	text: string;
+}
+
+export function listMessage(error: unknown, site: string): Message {
+	const code = error instanceof ListError ? error.code : "unavailable";
+	if (code === "not_found") {
+		return {
+			title: "Repository not found",
+			text: "Check the spelling. If it's private, Flat Data can't open it: only public repositories work.",
+		};
+	}
+	if (code === "rate_limited") {
+		const retryAt = error instanceof ListError ? error.retryAt : undefined;
+		const when = retryAt ? `after ${formatTime(retryAt)}` : "later";
+		return {
+			title: `${site} limit reached`,
+			text: `${site} limits how many lists of files and versions you can load in an hour. Try again ${when}. Links straight to a file still work.`,
+		};
+	}
+	return {
+		title: `${site} didn't answer`,
+		text: `Check your connection and try again. ${site} may also be having problems.`,
+	};
+}
+
+export function loadMessage(code: LoadErrorCode, site: string): Message {
+	const messages: Record<LoadErrorCode, Message> = {
+		not_found: {
+			title: "File not found",
+			text: "It may have been moved, renamed or deleted, or it isn't in this version.",
+		},
+		blocked: {
+			title: `Couldn't read the file from ${site}`,
+			text: `Either ${site} didn't answer, or it doesn't let other websites read its files. Flat Data runs in your browser, so it can only open files from sites that allow it.`,
+		},
+		refused: {
+			title: `${site} refused the request`,
+			text: "The file may need you to sign in, or the site may be having problems.",
+		},
+		too_large: { title: "File too large", text: "Flat Data opens files up to 100 MB." },
+		unreadable: { title: "File can't be read", text: "Its contents don't match its file type." },
+		web_page: {
+			title: "That's a web page",
+			text: "Flat Data needs the address of the data file itself. Look for a download or export link on the page.",
+		},
+		stored_elsewhere: {
+			title: "File is in Git LFS",
+			text: "The repository only holds a pointer to this file, and Flat Data can't follow those yet.",
+		},
+	};
+	return messages[code];
+}
+
+export function messagePanel({ title, text }: Message, ...actions: Array<Node>): HTMLElement {
+	return h(
+		"section",
+		{ class: "message", role: "status" },
+		h("h1", {}, title),
+		h("p", {}, text),
+		...(actions.length > 0 ? [h("div", { class: "actions" }, ...actions)] : []),
+	);
+}
+
+export function retryButton(): HTMLButtonElement {
+	const button = h("button", { type: "button", class: "button" }, "Try again");
+	button.addEventListener("click", () => {
+		location.reload();
+	});
+	return button;
+}

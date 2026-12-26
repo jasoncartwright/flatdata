@@ -1,0 +1,85 @@
+import { findPlace } from "./sources/index.ts";
+import { topBar } from "./ui/bar.ts";
+import { h } from "./ui/dom.ts";
+import { renderFile } from "./ui/file.ts";
+import { renderFiles } from "./ui/files.ts";
+import { renderHome } from "./ui/home.ts";
+import { messagePanel } from "./ui/messages.ts";
+import type { Navigation, Screen } from "./ui/navigation.ts";
+import { parseView } from "./view.ts";
+import "./style.css";
+
+const HOME_TITLE = "Flat Data: see any data file as a table";
+
+let screen: Screen | undefined;
+
+const navigation: Navigation = {
+	go: (address) => {
+		history.pushState(null, "", address);
+		show();
+	},
+	replace: (address) => {
+		const before = findPlace(location.pathname, location.search);
+		history.replaceState(null, "", address);
+		const after = findPlace(location.pathname, location.search);
+		const isSame =
+			typeof before === "object" && typeof after === "object" && before.address === after.address;
+		if (!isSame) {
+			show();
+		}
+	},
+};
+
+function wrongAddress(text: string): Screen {
+	const home = h("a", { class: "button", href: "/" }, "Open something else");
+	const message = messagePanel({ title: "Address not recognised", text }, home);
+	const element = h("div", { class: "page" }, topBar(), h("main", { class: "content" }, message));
+	return { element, close: () => undefined };
+}
+
+function render(): { title: string; screen: Screen } {
+	const place = findPlace(location.pathname, location.search);
+	if (place === "home") {
+		return {
+			title: HOME_TITLE,
+			screen: { element: renderHome(navigation.go), close: () => undefined },
+		};
+	}
+	if (typeof place === "string") {
+		const text =
+			place === "incomplete"
+				? "Add the repository's name after its owner, such as flatdata.app/github.com/owner/repository."
+				: "It should be the address of a data file, or of a GitHub or GitLab repository.";
+		return { title: "Flat Data", screen: wrongAddress(text) };
+	}
+	const view = parseView(location.search);
+	const { path, title } = place;
+	return {
+		title: `${path ?? title} - Flat Data`,
+		screen:
+			path === undefined
+				? renderFiles(place, view, navigation)
+				: renderFile(place, path, view, navigation),
+	};
+}
+
+function show(): void {
+	screen?.close();
+	const next = render();
+	({ screen } = next);
+	document.title = next.title;
+	document.querySelector("#app")?.replaceChildren(screen.element);
+}
+
+document.addEventListener("click", (event) => {
+	const link = event.target instanceof Element ? event.target.closest("a") : null;
+	const isPlainClick =
+		event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+	if (link && isPlainClick && link.origin === location.origin && link.target === "") {
+		event.preventDefault();
+		navigation.go(link.pathname + link.search);
+		scrollTo(0, 0);
+	}
+});
+addEventListener("popstate", show);
+show();
