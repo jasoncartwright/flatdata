@@ -34,10 +34,14 @@ const USEFUL = /address|street|postcode|zip|town|city|place|description/iu;
 const LINK = /^(?:https?:\/\/|[^\s@]+@[^\s@]+$)/iu;
 
 /** The map keeps its light colours in dark mode, so these don't change either. */
+/** Rows aren't blue, as a blue dot on a map usually means "you are here". */
+const PURPLE = "#7a2f9e";
+/** Only for rows that changed, to match the counts above the table. */
 const BLUE = "#1f56c9";
 const RED = "#c22f1f";
 const GREEN = "#0b8a50";
 const GREY = "#7a828f";
+const INK = "#16181d";
 
 type PlacesReply = Extract<Reply, { type: "places" }>;
 
@@ -136,12 +140,14 @@ function addLayers(map: MapView): void {
 		BLUE,
 		"same",
 		GREY,
-		BLUE,
+		PURPLE,
 	];
 	for (const source of [ROWS, MARKED]) {
 		const isMarked = source === MARKED;
 		// When versions are compared, the colour says what happened to the row, so it is kept.
-		const isPlainPick = ["all", ["==", ["get", "mark"], "selected"], ["==", change, ""]];
+		const isPick = ["==", ["get", "mark"], "selected"];
+		const isPlainPick = ["all", isPick, ["==", change, ""]];
+		const isComparedPick = ["all", isPick, ["!=", change, ""]];
 		const paint = isMarked ? ["case", isPlainPick, RED, colour] : colour;
 		map.addSource(source, { type: "geojson", data: collect([]) });
 		map.addLayer({
@@ -168,7 +174,7 @@ function addLayers(map: MapView): void {
 			paint: {
 				"circle-color": paint,
 				"circle-radius": isMarked ? radius(7, 10) : radius(3.5, 7),
-				"circle-stroke-color": "#fff",
+				"circle-stroke-color": ["case", isComparedPick, INK, "#fff"],
 				"circle-stroke-width": isMarked ? 2.5 : 1,
 			},
 		});
