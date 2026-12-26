@@ -26,7 +26,7 @@ export function listMessage(
 			: {
 					title: `${thing} not found`,
 					text: isPublicOnly
-						? "Check the spelling. Flat Data can only open public ones here."
+						? "Check the address, and that it's public. Private ones can't be opened from here."
 						: "Check the spelling. If it's private, you can open it with an access token.",
 				};
 	}
