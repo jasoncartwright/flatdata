@@ -45,6 +45,9 @@ export async function findNextChange(
 	return (await look(older)) === undefined ? { newer } : { newer, older };
 }
 
+/** Looks at every position in turn, for a short list. */
+export const checkEach: Prefer = (_wanted, newer) => newer + 1;
+
 /**
  * Versions are listed a page at a time, and sites limit how many pages can be loaded. This looks at
  * the edges of the pages already here before going to another one.

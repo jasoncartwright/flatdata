@@ -250,12 +250,64 @@ a.button:hover {
 }
 
 .bar .source {
-	order: 1;
-	margin-left: auto;
+	color: var(--link);
+}
+
+.bar > .repo,
+.bar > .crumbs {
+	margin-right: auto;
+}
+
+.crumbs {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.crumbs .repo {
+	flex-shrink: 0;
+}
+
+.slash {
+	color: var(--quiet);
+}
+
+.crumbs .picker-current,
+.file-name {
+	display: flex;
+	min-width: 0;
+}
+
+.crumbs strong,
+.path-folder {
+	overflow: hidden;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.crumbs strong {
+	flex-shrink: 0;
+	max-width: 100%;
+}
+
+.path-folder {
+	color: var(--quiet);
+	font-weight: 400;
+}
+
+.tools {
+	display: flex;
+	flex-shrink: 0;
+	gap: 8px;
+}
+
+.narrow {
+	display: none;
 }
 
 .bar .access {
-	order: 2;
 	padding: 0;
 	border: 0;
 	background: none;
@@ -392,6 +444,7 @@ a.button:hover {
 
 .picker-button {
 	display: flex;
+	align-items: center;
 	gap: 8px;
 	max-width: 100%;
 	padding: 5px 12px;
@@ -405,9 +458,91 @@ a.button:hover {
 	background: var(--hover);
 }
 
-.picker-name {
-	white-space: nowrap;
+.picker-button::after {
+	content: "";
+	flex: none;
+	width: 6px;
+	height: 6px;
+	margin-top: -4px;
+	border: solid var(--quiet);
+	border-width: 0 1.5px 1.5px 0;
+	transform: rotate(45deg);
+}
+
+/* The path reads as text until it is pointed at. */
+.crumbs .picker {
+	margin-left: -8px;
+}
+
+.crumbs .picker-button {
+	padding: 5px 8px;
+	border-color: transparent;
+	background: none;
+}
+
+.crumbs .picker-button:hover {
+	background: var(--hover);
+}
+
+/* Something other than the latest version, on its own. */
+.picker.is-set {
+	display: flex;
+	border-radius: 6px;
+	background: var(--changed);
+}
+
+.is-set .picker-button,
+.picker-clear {
+	border-color: transparent;
+	background: none;
+	color: var(--changed-ink);
+}
+
+.is-set .picker-button::after {
+	border-color: currentcolor;
+}
+
+.picker-clear {
+	padding: 5px 12px 5px 6px;
+	border: 0;
+	border-radius: 6px;
+}
+
+.picker-clear::before {
+	content: "✕" / "";
+}
+
+.is-set .picker-button:hover,
+.picker-clear:hover {
+	background: rgb(127 127 127 / 18%);
+}
+
+.tools .picker-panel {
+	right: 0;
+	left: auto;
+}
+
+.picker-tabs {
+	display: flex;
+	gap: 6px;
+}
+
+.picker-tabs button {
+	padding: 4px 12px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: none;
 	color: var(--quiet);
+}
+
+.picker-tabs button:hover {
+	background: var(--hover);
+}
+
+.picker-tabs button[aria-pressed="true"] {
+	background: var(--hover);
+	color: var(--ink);
+	font-weight: 650;
 }
 
 .picker-current {
@@ -417,14 +552,19 @@ a.button:hover {
 	white-space: nowrap;
 }
 
+.picker-panel,
+.picker-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-height: 0;
+}
+
 .picker-panel {
 	position: absolute;
 	z-index: 10;
 	top: calc(100% + 6px);
 	left: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
 	width: min(520px, calc(100vw - 32px));
 	max-height: min(480px, 70dvh);
 	padding: 10px;
@@ -1341,6 +1481,34 @@ input[type="checkbox"] {
 	font-style: italic;
 }
 
+@media (width < 1000px) {
+	.bar {
+		position: relative;
+		flex-wrap: wrap;
+	}
+
+	/* The buttons go on a line of their own, under the path. */
+	.bar > .crumbs {
+		flex: 1;
+	}
+
+	.bar .tools {
+		flex-wrap: wrap;
+		order: 1;
+		flex: 1 0 100%;
+	}
+
+	.bar .picker {
+		position: static;
+	}
+
+	.bar .picker-panel {
+		top: 100%;
+		right: auto;
+		left: 16px;
+	}
+}
+
 @media (width < 760px) {
 	:root {
 		--gutter: 48px;
@@ -1360,37 +1528,13 @@ input[type="checkbox"] {
 		order: -1;
 	}
 
-	.bar {
-		flex-wrap: wrap;
+	.wide,
+	.path-folder {
+		display: none;
 	}
 
-	.bar .repo {
-		overflow: hidden;
-		min-width: 0;
-		text-overflow: ellipsis;
-	}
-
-	.bar .picker {
-		order: 3;
-		position: static;
-		flex: 1 1 40%;
-	}
-
-	.bar {
-		position: relative;
-	}
-
-	.picker-button {
-		width: 100%;
-	}
-
-	.picker-panel {
-		top: 100%;
-		left: 16px;
-	}
-
-	.bar .picker {
-		order: 1;
+	.narrow {
+		display: inline;
 	}
 
 	.cell.is-pinned {

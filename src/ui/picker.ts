@@ -1,4 +1,4 @@
-/** A button that opens a searchable list, used for choosing a file or a version. */
+/** A button that opens searchable lists, used for choosing a file, a version or a branch. */
 import { h } from "./dom.ts";
 import { listMessage } from "./messages.ts";
 import { PREVIOUS } from "../view.ts";
@@ -27,12 +27,9 @@ export interface Notes {
 	askLabel: () => string;
 }
 
-export interface PickerSettings {
-	/** Named in messages when the list can't be loaded. */
-	site: string;
+export interface ListSettings {
+	/** Says what the list holds, on its tab when there is more than one. */
 	name: string;
-	/** What is chosen now, shown on the button. */
-	current: string;
 	currentId: string | undefined;
 	searchLabel: string;
 	moreLabel?: string;
@@ -41,25 +38,36 @@ export interface PickerSettings {
 	choose: (id: string) => void;
 }
 
+export interface PickerSettings {
+	/** Named in messages when a list can't be loaded. */
+	site: string;
+	/** Says what the button chooses, to people who can't see where it is. */
+	name: string;
+	/** What is chosen now, shown on the button. */
+	current: Array<Node | string>;
+	lists: Array<ListSettings>;
+}
+
+export interface Picker {
+	element: HTMLElement;
+	setCurrent: (...current: Array<Node | string>) => void;
+}
+
+interface List {
+	element: HTMLElement;
+	open: () => void;
+	close: () => void;
+}
+
 const MAX_SHOWN = 1000;
 const NOTES_AT_ONCE = 3;
 const MAX_FAILURES = 3;
-let pickerCount = 0;
+let listCount = 0;
 
-export function createPicker(settings: PickerSettings): HTMLElement {
-	pickerCount += 1;
-	const listId = `picker-${String(pickerCount)}`;
-	const button = h(
-		"button",
-		{
-			type: "button",
-			class: "picker-button",
-			"aria-haspopup": "listbox",
-			"aria-expanded": "false",
-		},
-		h("span", { class: "picker-name" }, settings.name),
-		h("span", { class: "picker-current" }, settings.current),
-	);
+/** A list with a box to search it. */
+function createList(settings: ListSettings, site: string, closePicker: () => void): List {
+	listCount += 1;
+	const listId = `picker-${String(listCount)}`;
 	const input = h("input", {
 		type: "text",
 		role: "combobox",
@@ -81,9 +89,8 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 	moreButton.hidden = true;
 	const askButton = h("button", { type: "button", class: "button" });
 	askButton.hidden = true;
-	const panel = h("div", { class: "picker-panel" }, input, list, status, askButton, moreButton);
-	panel.hidden = true;
-	const root = h("div", { class: "picker" }, button, panel);
+	const element = h("div", { class: "picker-list" }, input, list, status, askButton, moreButton);
+	element.hidden = true;
 
 	let options: Array<Option> = [];
 	let shown: Array<Option> = [];
@@ -91,6 +98,7 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 	let note = "";
 	let next: Page["more"] = settings.load;
 	let isLoading = false;
+	let isOpen = false;
 
 	const { notes } = settings;
 	const noteTexts = new Map<string, string>();
@@ -106,7 +114,7 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 	};
 	/** Fills in the notes on screen, a few at a time. */
 	const fillNotes = (): void => {
-		if (!notes || panel.hidden || !(isAsked || notes.isAutomatic())) {
+		if (!notes || !isOpen || !(isAsked || notes.isAutomatic())) {
 			return;
 		}
 		for (const [index, { id, previous }] of shown.entries()) {
@@ -235,7 +243,7 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 				noteTexts.set(oldest.id, "First version");
 			}
 		} catch (error) {
-			const { title, text } = listMessage(error, settings.site);
+			const { title, text } = listMessage(error, site);
 			failure = `${title}. ${text}`;
 		}
 		isLoading = false;
@@ -248,12 +256,12 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 	};
 
 	const close = (): void => {
-		panel.hidden = true;
-		button.setAttribute("aria-expanded", "false");
+		isOpen = false;
+		element.hidden = true;
 	};
 	const open = (): void => {
-		panel.hidden = false;
-		button.setAttribute("aria-expanded", "true");
+		isOpen = true;
+		element.hidden = false;
 		input.value = "";
 		// Sites that were busy may answer now.
 		for (const id of failed) {
@@ -270,19 +278,21 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 	const chooseAt = (index: number): void => {
 		const option = shown[index];
 		if (option) {
-			close();
+			closePicker();
 			settings.choose(option.id);
 		}
 	};
 
-	button.addEventListener("click", () => {
-		if (panel.hidden) {
-			open();
-		} else {
-			close();
+	input.addEventListener("input", draw);
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			event.preventDefault();
+			setActive(active + (event.key === "ArrowDown" ? 1 : -1));
+		} else if (event.key === "Enter") {
+			event.preventDefault();
+			chooseAt(active);
 		}
 	});
-	input.addEventListener("input", draw);
 	moreButton.addEventListener("click", () => {
 		void loadNext();
 		input.focus();
@@ -293,16 +303,68 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 			chooseAt([...list.children].indexOf(item));
 		}
 	});
+	return { element, open, close };
+}
+
+export function createPicker({ site, name, current, lists }: PickerSettings): Picker {
+	const text = h("span", { class: "picker-current" });
+	const button = h(
+		"button",
+		{ type: "button", class: "picker-button", "aria-haspopup": "true", "aria-expanded": "false" },
+		text,
+	);
+	const setCurrent = (...parts: Array<Node | string>): void => {
+		text.replaceChildren(...parts);
+		button.setAttribute("aria-label", `${name}: ${text.textContent}`);
+		button.title = text.textContent;
+	};
+	setCurrent(...current);
+
+	const panel = h("div", { class: "picker-panel" });
+	panel.hidden = true;
+	const root = h("div", { class: "picker" }, button, panel);
+	const close = (): void => {
+		panel.hidden = true;
+		button.setAttribute("aria-expanded", "false");
+		for (const list of made) {
+			list.close();
+		}
+	};
+	const made = lists.map((settings) => createList(settings, site, close));
+	const tabs = lists.map((settings, index) => {
+		const tab = h("button", { type: "button" }, settings.name);
+		tab.addEventListener("click", () => {
+			show(index);
+		});
+		return tab;
+	});
+	const show = (index: number): void => {
+		for (const [position, list] of made.entries()) {
+			tabs[position]?.setAttribute("aria-pressed", String(position === index));
+			if (position !== index) {
+				list.close();
+			}
+		}
+		made[index]?.open();
+	};
+	panel.append(
+		...(tabs.length > 1 ? [h("div", { class: "picker-tabs" }, ...tabs)] : []),
+		...made.map(({ element }) => element),
+	);
+
+	button.addEventListener("click", () => {
+		if (panel.hidden) {
+			panel.hidden = false;
+			button.setAttribute("aria-expanded", "true");
+			show(0);
+		} else {
+			close();
+		}
+	});
 	root.addEventListener("keydown", (event) => {
 		if (event.key === "Escape" && !panel.hidden) {
 			close();
 			button.focus();
-		} else if (event.target === input && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-			event.preventDefault();
-			setActive(active + (event.key === "ArrowDown" ? 1 : -1));
-		} else if (event.target === input && event.key === "Enter") {
-			event.preventDefault();
-			chooseAt(active);
 		}
 	});
 	root.addEventListener("focusout", (event) => {
@@ -320,5 +382,5 @@ export function createPicker(settings: PickerSettings): HTMLElement {
 		}
 	};
 	document.addEventListener("pointerdown", onPointer);
-	return root;
+	return { element: root, setCurrent };
 }

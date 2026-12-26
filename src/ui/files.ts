@@ -19,7 +19,7 @@ export function renderFiles(place: Place, view: View, { go, replace }: Navigatio
 	const element = h(
 		"div",
 		{ class: "page" },
-		topBar(place, () => view, go),
+		topBar(place, { getView: () => view, go }).element,
 		content,
 	);
 	const visit = h("a", { class: "button", href: place.webUrl() }, `View on ${site}`);

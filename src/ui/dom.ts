@@ -83,6 +83,21 @@ export function formatDate(iso: string): string {
 	return Number.isNaN(date.getTime()) ? "" : dateTime.format(date);
 }
 
+/** Leaves out the year when it is this one. */
+export function formatShortDate(iso: string): string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) {
+		return "";
+	}
+	return new Intl.DateTimeFormat(undefined, {
+		year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+		month: "short",
+		day: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+	}).format(date);
+}
+
 export function formatTime(date: Date): string {
 	return time.format(date);
 }

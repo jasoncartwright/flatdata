@@ -5,7 +5,7 @@ import { findRow, toDifference } from "../src/data/history.ts";
 import type { Difference } from "../src/data/history.ts";
 import { readTables } from "../src/data/tables.ts";
 import type { Table } from "../src/data/tables.ts";
-import { findNextChange, preferPages } from "../src/data/trace.ts";
+import { checkEach, findNextChange, preferPages } from "../src/data/trace.ts";
 import type { Look, Step } from "../src/data/trace.ts";
 import { describeDifference } from "../src/ui/history.ts";
 
@@ -54,6 +54,15 @@ describe("finding the next change", () => {
 	it("carries on from the last one", async () => {
 		const { look } = versions(["a", "b", "b", "b", "c"]);
 		expect(await findNextChange(look, 1)).toEqual({ newer: 3, older: 4 });
+	});
+
+	it("misses nothing in a short list, even a change that was soon undone", async () => {
+		const states = ["a", "a", "b", "a"];
+		expect(await findNextChange(versions(states).look, 0)).toEqual({ newer: 3 });
+		expect(await findNextChange(versions(states).look, 0, checkEach)).toEqual({
+			newer: 1,
+			older: 2,
+		});
 	});
 
 	it("looks at few of a long list", async () => {

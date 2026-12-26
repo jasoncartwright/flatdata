@@ -5,7 +5,7 @@ import type { HistoryClient } from "../data/history-client.ts";
 import type { Difference, RowKey, RowState } from "../data/history.ts";
 import type { DataFormat } from "../data/format.ts";
 import type { Cell } from "../data/tables.ts";
-import { findNextChange, preferPages } from "../data/trace.ts";
+import { checkEach, findNextChange, preferPages } from "../data/trace.ts";
 import type { Place, Version } from "../sources/source.ts";
 import { PREVIOUS, viewQuery } from "../view.ts";
 import type { View } from "../view.ts";
@@ -20,6 +20,8 @@ const MAX_AUTOMATIC = 2 * 1024 * 1024;
 const MAX_NAMED = 2;
 /** How much to look for at a time before waiting to be asked for more. */
 const CHANGES_AT_ONCE = 5;
+/** Few enough to check every one. */
+const FEW_VERSIONS = 12;
 const VERSIONS_AT_ONCE = 60;
 /** GitHub allows 60 lists an hour, for everything someone does on the page. */
 const LISTS_AT_ONCE = 3;
@@ -262,6 +264,13 @@ export function createHistory({
 		const actions = h("p", { class: "position" }, more);
 		actions.hidden = true;
 
+		const caveat = h(
+			"p",
+			{ class: "position" },
+			"This file has a lot of versions, so we don't check every one. A change that was quickly reversed might not show.",
+		);
+		caveat.hidden = true;
+
 		let isLooking = false;
 		let from = 0;
 		/** Says roughly when the next change was, if the search for it stopped part of the way. */
@@ -344,7 +353,10 @@ export function createHistory({
 		const addNext = async (): Promise<boolean> => {
 			// The first look says how long a page is.
 			await look(from);
-			const prefer = preferPages(pageSize, (page) => page > lastPage || lists.has(page, start));
+			const isShort = lastPage === 1 && pageSize <= FEW_VERSIONS;
+			const prefer = isShort
+				? checkEach
+				: preferPages(pageSize, (page) => page > lastPage || lists.has(page, start));
 			const { newer, older } = await findNextChange(look, from, prefer);
 			const after = await getSnapshot(newer);
 			const before = older === undefined ? undefined : await getSnapshot(older);
@@ -388,6 +400,7 @@ export function createHistory({
 				status.textContent = failure;
 			}
 			actions.hidden = !hasMore;
+			caveat.hidden = Math.max(-1, ...states.keys()) < states.size;
 		};
 		more.addEventListener("click", () => {
 			void lookBack();
@@ -402,11 +415,7 @@ export function createHistory({
 			list,
 			status,
 			actions,
-			h(
-				"p",
-				{ class: "position" },
-				"We don’t check every version, so a change that was quickly reversed might not show.",
-			),
+			caveat,
 		);
 		void lookBack();
 	};

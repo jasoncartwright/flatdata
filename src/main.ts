@@ -1,5 +1,5 @@
 import { findPlace } from "./sources/index.ts";
-import { topBar } from "./ui/bar.ts";
+import { plainBar } from "./ui/bar.ts";
 import { h } from "./ui/dom.ts";
 import { renderFile } from "./ui/file.ts";
 import { renderFiles } from "./ui/files.ts";
@@ -36,7 +36,7 @@ const navigation: Navigation = {
 function wrongAddress(text: string): Screen {
 	const home = h("a", { class: "button", href: "/" }, "Open something else");
 	const message = messagePanel({ title: "Address not recognised", text }, home);
-	const element = h("div", { class: "page" }, topBar(), h("main", { class: "content" }, message));
+	const element = h("div", { class: "page" }, plainBar(), h("main", { class: "content" }, message));
 	return { element, close: () => undefined };
 }
 

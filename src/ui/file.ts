@@ -8,7 +8,7 @@ import type { Neighbours, Place, Version } from "../sources/source.ts";
 import { PREVIOUS, viewAddress } from "../view.ts";
 import type { View } from "../view.ts";
 import { accessButton } from "./access.ts";
-import { SHORT_ID, topBar } from "./bar.ts";
+import { topBar } from "./bar.ts";
 import { changesStrip } from "./changes.ts";
 import { formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
 import { createHistory } from "./history.ts";
@@ -67,12 +67,8 @@ export function renderFile(
 			getSize: () => size,
 		});
 	const content = h("main", { class: "content is-table" });
-	const element = h(
-		"div",
-		{ class: "page" },
-		topBar(place, () => view, navigation.go, history?.notes),
-		content,
-	);
+	const bar = topBar(place, { getView: () => view, go: navigation.go, notes: history?.notes });
+	const element = h("div", { class: "page" }, bar.element, content);
 	const visit = h("a", { class: "button", href: place.webUrl(view.version) }, `View on ${site}`);
 	const close = (): void => {
 		isOpen = false;
@@ -250,17 +246,23 @@ export function renderFile(
 		const found = await find(version);
 		if (version !== undefined && found.current) {
 			about.replaceChildren(versionStrip(found.current));
+			bar.setVersionDate(found.current.date);
 		}
 		if (compare === PREVIOUS) {
 			const { previous } = found;
 			target = previous && { id: previous.id, since: formatDate(previous.date) };
-			if (!previous) {
+			if (previous) {
+				bar.setCompareDate(previous.date);
+			} else {
 				say("This is the file's first version, so there is nothing to compare it with.");
 			}
 		} else if (compare !== undefined) {
-			target = { id: compare, since: `version ${compare.slice(0, SHORT_ID)}` };
+			target = { id: compare, since: "that version" };
 			const { current: other } = await find(compare);
-			target.since = other ? formatDate(other.date) : target.since;
+			if (other) {
+				target.since = formatDate(other.date);
+				bar.setCompareDate(other.date);
+			}
 		}
 		return found;
 	};
