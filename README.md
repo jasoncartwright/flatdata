@@ -60,6 +60,7 @@ npm test
 
 `npm run deploy` builds the site and puts it on Cloudflare. Sign in first with `npx cf auth login`.
 
-Pushes to `main` deploy by themselves once the repository has two
-[Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets):
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+Pushes to `main` deploy by themselves once the repository has an
+[Actions secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+called `CLOUDFLARE_API_TOKEN`. The token needs to edit Workers Scripts on one account and Workers
+Routes on the flatdata.app zone.
