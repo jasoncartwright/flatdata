@@ -1,6 +1,7 @@
 import workersLint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
+import { addDocsLayout, DOCS_PAGES } from "./docs/layout.ts";
 
 export default defineConfig({
 	plugins: [
@@ -17,9 +18,25 @@ export default defineConfig({
 				});
 			},
 		},
+		{
+			name: "docs-layout",
+			transformIndexHtml: {
+				order: "pre",
+				handler: (html, { path }) => addDocsLayout(html, path),
+			},
+		},
 		cloudflare(),
 	],
-	build: { rolldownOptions: { input: ["index.html", "home.html", "docs.html"] } },
+	build: {
+		rolldownOptions: {
+			input: [
+				"index.html",
+				"home.html",
+				"docs.html",
+				...DOCS_PAGES.map(({ path }) => `${path.slice(1)}.html`),
+			],
+		},
+	},
 	fmt: { useTabs: true },
 	lint: {
 		extends: [workersLint],

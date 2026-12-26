@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Writing links - Docs - Flat Data</title>
+		<meta
+			name="description"
+			content="Every querystring parameter, how to write filters, and how to link to a row."
+		/>
+		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
+		<link rel="canonical" href="https://flatdata.app/docs/writing-links" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+	</head>
+	<body>
+		<!-- docs-pages -->
+		<main class="docs">
+			<h1>Writing links</h1>
+
+			<p>
+				Everything about the view is in the page's address. The easiest way to get a link is to set
+				up the table and copy it, but you can write one too. This opens food banks in Wales, sorted
+				by name:
+			</p>
+			<pre><a href="/github.com/givefood/data/foodbanks.csv?sort=name,asc&amp;filters=country%3D%253DWales">flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc&amp;filters=country%3D%253DWales</a></pre>
+
+			<h2 id="parameters">Querystring parameters</h2>
+			<p>
+				All of these are optional, and you can use them together. Column names have to match the
+				file exactly, including capitals.
+			</p>
+			<table class="parameters">
+				<thead>
+					<tr>
+						<th scope="col">Parameter</th>
+						<th scope="col">What it does</th>
+						<th scope="col">Example</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row"><code>q</code></th>
+						<td>Shows rows that have every word, in any column.</td>
+						<td><code>q=baptist%20london</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>filters</code></th>
+						<td>Filters by column. See <a href="#write-filters">how to write filters</a>.</td>
+						<td><code>filters=address%3Dlondon</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>sort</code></th>
+						<td>Sorts by a column, <code>asc</code> or <code>desc</code>.</td>
+						<td><code>sort=name,desc</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>stickyColumnName</code></th>
+						<td>
+							Pins a column. The first one is pinned if you leave this out, and none if you leave it
+							empty.
+						</td>
+						<td><code>stickyColumnName=postcode</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>tab</code></th>
+						<td>Opens one of the lists in a JSON or YAML file, by the name on its tab.</td>
+						<td><code>tab=scotland.events</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>sha</code></th>
+						<td>
+							Shows the file as it was at a commit, by its full ID. This and the three below need a
+							source that has <a href="/docs/tracking-changes">versions</a>.
+						</td>
+						<td>
+							<code>sha=<var>commit ID</var></code>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><code>compare</code></th>
+						<td>Shows what changed since the previous version, or since a commit.</td>
+						<td><code>compare=previous</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>changes</code></th>
+						<td>
+							With <code>compare</code>, shows only rows that were <code>added</code>,
+							<code>removed</code> or <code>changed</code>.
+						</td>
+						<td><code>changes=added</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>matchBy</code></th>
+						<td>
+							With <code>compare</code>, the column that tells rows apart. Leave it empty to compare
+							whole rows.
+						</td>
+						<td><code>matchBy=slug</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>filename</code></th>
+						<td>
+							The file to open in a GitHub repository. It's only there for
+							<a href="#flatgithub">old flatgithub.com links</a>.
+						</td>
+						<td><code>filename=foodbanks.csv</code></td>
+					</tr>
+				</tbody>
+			</table>
+
+			<h2 id="write-filters">Writing filters</h2>
+			<p>
+				A filter is a column name, <code>=</code> and what to look for. Join several with
+				<code>&amp;</code>. The whole thing then has to be percent-encoded, so
+				<code>=</code> becomes <code>%3D</code> and <code>&amp;</code> becomes <code>%26</code>.
+			</p>
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">To find</th>
+						<th scope="col">Write</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">Addresses that contain "london"</th>
+						<td><code>filters=address%3Dlondon</code></td>
+					</tr>
+					<tr>
+						<th scope="row">Years from 1990 to 2000</th>
+						<td><code>filters=Year%3D1990,2000</code></td>
+					</tr>
+					<tr>
+						<th scope="row">Years from 1990 onwards</th>
+						<td><code>filters=Year%3D1990,</code></td>
+					</tr>
+					<tr>
+						<th scope="row">Exactly "Wales"</th>
+						<td><code>filters=country%3D%253DWales</code></td>
+					</tr>
+					<tr>
+						<th scope="row">Exactly "Wales" or "Scotland"</th>
+						<td><code>filters=country%3D%253DWales%0AScotland</code></td>
+					</tr>
+					<tr>
+						<th scope="row">Two columns at once</th>
+						<td><code>filters=address%3Dlondon%26name%3Dbaptist</code></td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				An exact value starts with an <code>=</code> of its own, which is encoded twice, as
+				<code>%253D</code>. Exact values have to match capitals, and <code>%0A</code> goes between
+				them.
+			</p>
+
+			<h2 id="row-links">Links to a row</h2>
+			<p>
+				Add <code>#L</code> and a row number to the end of the address. This goes to row 19 and
+				highlights it:
+			</p>
+			<pre><a href="/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19">flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19</a></pre>
+			<p>
+				Rows are numbered in the order shown, so the same number can be a different row once the
+				file is updated.
+			</p>
+
+			<h2 id="own-query">Files with a querystring of their own</h2>
+			<p>Leave the file's own querystring where it is, and add Flat Data's parameters after it:</p>
+			<pre><code>flatdata.app/example.com/export?format=csv&amp;id=3&amp;sort=name,asc</code></pre>
+			<p>
+				If the file's site uses a parameter with the same name as one of Flat Data's, encode the
+				file's querystring, starting with its question mark:
+			</p>
+			<pre><code>flatdata.app/example.com/export%3Fsort%3Dprice?sort=name,asc</code></pre>
+			<p>
+				<code>q</code> goes to the file's own site unless the address ends in a data file's
+				extension, such as <code>.csv</code>, or the file's querystring is encoded like this.
+			</p>
+
+			<h2 id="flatgithub">Old flatgithub.com links</h2>
+			<p>
+				Flat Data replaces flatgithub.com. Change <code>flatgithub.com</code> to
+				<code>flatdata.app</code> in an old link and it works here:
+			</p>
+			<pre><a href="/givefood/data?filename=foodbanks.csv">flatdata.app/givefood/data?filename=foodbanks.csv</a></pre>
+		</main>
+		<!-- docs-contents -->
+		<script type="module" src="/src/docs.ts"></script>
+	</body>
+</html>

@@ -1,13 +1,14 @@
-/** Marks the section being read in the contents list on the docs page. The page is in docs.html. */
+/** Marks the section being read in the list of headings on a docs page. The pages are in docs. */
 import { countVisits } from "./analytics.ts";
+import { movedTo } from "./docs-moved.ts";
 import "./style.css";
 import "./docs.css";
 
 /** How far down the window a heading counts as reached, in pixels. */
 const READING_LINE = 96;
 
-const nav = document.querySelector<HTMLElement>(".docs nav");
-const sections = [...document.querySelectorAll<HTMLAnchorElement>(".docs nav a")].flatMap(
+const nav = document.querySelector<HTMLElement>(".docs-contents");
+const sections = [...document.querySelectorAll<HTMLAnchorElement>(".docs-contents a")].flatMap(
 	(link) => {
 		const heading = document.querySelector<HTMLElement>(link.hash);
 		return heading ? [{ link, heading }] : [];
@@ -25,8 +26,9 @@ let frame = 0;
  */
 function readingLine(): number {
 	const { scrollHeight, clientHeight } = document.documentElement;
-	const left = Math.max(0, scrollHeight - clientHeight - scrollY);
-	const progress = Math.max(0, 1 - left / clientHeight);
+	const furthest = scrollHeight - clientHeight;
+	const last = Math.min(furthest, clientHeight);
+	const progress = last > 0 ? Math.max(0, 1 - (furthest - scrollY) / last) : 0;
 	return READING_LINE + progress * (clientHeight - READING_LINE);
 }
 
@@ -73,5 +75,10 @@ nav?.addEventListener("click", () => {
 addEventListener("hashchange", choose);
 addEventListener("scroll", schedule, { passive: true });
 addEventListener("resize", schedule);
-countVisits();
-choose();
+const moved = movedTo(location.pathname, location.hash);
+if (moved === undefined) {
+	countVisits();
+	choose();
+} else {
+	location.replace(moved);
+}

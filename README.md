@@ -59,7 +59,7 @@ Some have limits of their own:
   plain web page, as there is no list of them to ask for.
 
 To add one, write a function that returns a `Place` (see `src/sources/source.ts`) and add it to the
-list in `src/sources/index.ts`, and describe it in `docs.html`. The pages show whatever the source offers.
+list in `src/sources/index.ts`, and describe it in `docs/opening-files.html`. The pages show whatever the source offers.
 
 GitHub answers 60 list requests an hour for each visitor, and gists share that limit. Lists are only loaded when someone opens
 one, and opening a file by its address doesn't use any. A token raises the limit to 5,000.
@@ -82,8 +82,9 @@ sites have a `q` of their own, so an address that doesn't end in a data file's n
 Add `#L19` to go to row 19. Rows are numbered in the order shown, so sorting or filtering takes it off
 the address.
 
-[flatdata.app/docs](https://flatdata.app/docs) explains the sources, features and parameters to people. It
-is plain HTML in `docs.html`, and a test checks its parameters, example links and contents list.
+[flatdata.app/docs](https://flatdata.app/docs) explains the sources, features and parameters to people. Its
+pages are plain HTML in `docs.html` and `docs`, and `docs/layout.ts` adds the lists of pages and headings
+when the site is built. A test checks its parameters and links.
 [`public/llms.txt`](public/llms.txt) describes every address and parameter, for AI assistants and anyone else
 writing links. A test checks it against the code.
 
@@ -107,7 +108,7 @@ because every version has to be downloaded.
 ### The code
 
 - `home.html`: the home page, as plain HTML. Every other address gets `index.html` (see `public/_redirects`)
-- `docs.html`: the docs page, served at `/docs`, with `src/docs.ts` marking the section being read
+- `docs.html` and `docs`: the docs pages. `src/docs.ts` marks the section being read
 - `src/sources`: turns addresses into places to read from
 - `src/data`: downloads, parses, compares, sorts and filters in a background thread
 - `src/ui`: the pages, the table and the pickers
