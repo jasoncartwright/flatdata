@@ -24,6 +24,8 @@ export interface Bar {
 	/** Shows a version by its date, once that is known, in place of its ID. */
 	setVersionDate: (date: string) => void;
 	setCompareDate: (date: string) => void;
+	/** Shows better names than the address gave. */
+	setNames: (title: string, path: string) => void;
 }
 
 const SHORT_ID = 7;
@@ -54,14 +56,23 @@ function pathParts(path: string): Array<HTMLElement> {
 	];
 }
 
-function filePart({ site, path, address, listFiles }: Place, go: BarSettings["go"]): HTMLElement {
+function filePart(
+	{ site, path, address, listFiles }: Place,
+	go: BarSettings["go"],
+): Pick<Picker, "element" | "setCurrent"> {
 	if (!listFiles) {
-		return h("span", { class: "file-name" }, ...pathParts(path ?? ""));
+		const element = h("span", { class: "file-name" }, ...pathParts(path ?? ""));
+		return {
+			element,
+			setCurrent: (...current) => {
+				element.replaceChildren(...current);
+			},
+		};
 	}
 	const load = async (): Promise<Page> => {
-		const { files, isPartial } = await listFiles();
+		const { files, isPartial, isOrdered = false } = await listFiles();
 		return {
-			options: sortFiles(files).map((file) => ({
+			options: (isOrdered ? files : sortFiles(files)).map((file) => ({
 				id: file.address,
 				label: file.path,
 				detail: file.size === undefined ? "" : formatBytes(file.size),
@@ -81,7 +92,7 @@ function filePart({ site, path, address, listFiles }: Place, go: BarSettings["go
 			load,
 			choose: go,
 		},
-	}).element;
+	});
 }
 
 function refList(
@@ -229,13 +240,15 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 		}
 	});
 	const home = { class: "repo", href: homeAddress, title };
+	const name = wide(title);
+	const file = path === undefined ? undefined : filePart(place, settings.go);
 	const crumbs =
-		path === undefined
+		file === undefined
 			? [h("a", home, title)]
 			: [
-					h("a", home, wide(title), h("span", { class: "narrow", "aria-hidden": "true" }, "…")),
+					h("a", home, name, h("span", { class: "narrow", "aria-hidden": "true" }, "…")),
 					h("span", { class: "slash", "aria-hidden": "true" }, "/"),
-					filePart(place, settings.go),
+					file.element,
 				];
 	const version = versionPicker(place, settings);
 	const compare = path === undefined ? undefined : comparePicker(place, settings);
@@ -256,6 +269,10 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 		},
 		setCompareDate: (date) => {
 			compare?.setCurrent(`Compared with ${formatShortDate(date)}`);
+		},
+		setNames: (newTitle, newPath) => {
+			name.textContent = newTitle;
+			file?.setCurrent(h("strong", {}, newPath));
 		},
 	};
 }

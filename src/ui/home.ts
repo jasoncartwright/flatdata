@@ -16,7 +16,7 @@ export function startHome(home: HTMLElement, go: (address: string) => void): voi
 			error.textContent =
 				found === "incomplete"
 					? "Add the repository's name too, such as github.com/owner/repository."
-					: "Paste the address of a data file, or of something on GitHub or GitLab.";
+					: "Paste the address of a data file, a repository or a public Google Sheet.";
 		}
 		input?.focus();
 	});

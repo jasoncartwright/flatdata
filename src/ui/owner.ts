@@ -18,11 +18,11 @@ function section(heading: string, repositories: Array<Repository>): Array<Node> 
 }
 
 export function renderOwner(owner: Owner): Screen {
-	const { site, title, webUrl, access, listRepositories } = owner;
+	const { site, title, webUrl, access, listRepositories, things = "repositories" } = owner;
 	const content = h(
 		"main",
 		{ class: "content" },
-		h("p", { class: "loading", role: "status" }, "Loading repositories…"),
+		h("p", { class: "loading", role: "status" }, `Loading ${things}…`),
 	);
 	const element = h("div", { class: "page" }, ownerBar(owner), content);
 	const visit = h("a", { class: "button", href: webUrl }, `View on ${site}`);
@@ -38,9 +38,9 @@ export function renderOwner(owner: Owner): Screen {
 		found = [...found, ...repositories];
 		more.disabled = false;
 		more.hidden = !hasMore;
-		if (found.length === 0) {
-			const text = `${title} has no public repositories.`;
-			content.replaceChildren(messagePanel({ title: "No repositories", text }, visit));
+		if (found.length === 0 && !hasMore) {
+			const text = `${title} has no public ${things}.`;
+			content.replaceChildren(messagePanel({ title: `No ${things}`, text }, visit));
 			return;
 		}
 		const tagged = found.filter(({ isTagged }) => isTagged);
@@ -48,7 +48,10 @@ export function renderOwner(owner: Owner): Screen {
 		content.replaceChildren(
 			h("h1", {}, title),
 			...section(`Tagged ${FLAT_TOPIC}`, tagged),
-			...section(tagged.length > 0 ? "Other repositories" : "Repositories", others),
+			...section(
+				tagged.length > 0 ? `Other ${things}` : things.charAt(0).toUpperCase() + things.slice(1),
+				others,
+			),
 			more,
 			note,
 		);

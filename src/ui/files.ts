@@ -10,7 +10,7 @@ import { listMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 
 export function renderFiles(place: Place, view: View, { go, replace }: Navigation): Screen {
-	const { site, folder, access, listFiles } = place;
+	const { site, folder, access, listFiles, thing = "repository" } = place;
 	const content = h(
 		"main",
 		{ class: "content" },
@@ -39,8 +39,11 @@ export function renderFiles(place: Place, view: View, { go, replace }: Navigatio
 			return;
 		}
 		if (files.length === 0) {
-			const where = folder === undefined ? "This repository" : `The folder ${folder}`;
-			const text = `${where} has no ${FORMAT_NAMES} files.`;
+			const where = folder === undefined ? `This ${thing}` : `The folder ${folder}`;
+			const other = list.parquetCount
+				? " Its data is in Parquet files, which Flat Data can't open yet."
+				: "";
+			const text = `${where} has no ${FORMAT_NAMES} files.${other}`;
 			content.replaceChildren(messagePanel({ title: "No data files", text }, visit));
 			return;
 		}

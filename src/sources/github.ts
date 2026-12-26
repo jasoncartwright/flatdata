@@ -1,6 +1,6 @@
 import { isDataFile } from "../data/format.ts";
 import type { FileRequest } from "../data/protocol.ts";
-import { readList } from "./api.ts";
+import { hasNextLink, readList } from "./api.ts";
 import { readFlatCommit } from "./flat.ts";
 import type {
 	Access,
@@ -16,7 +16,7 @@ import type {
 	Version,
 	VersionPage,
 } from "./source.ts";
-import { decodeSegment, encodePath, FLAT_TOPIC, splitTarget } from "./source.ts";
+import { decodeSegment, encodePath, FLAT_TOPIC, protectPath, splitTarget } from "./source.ts";
 import { authorise } from "./tokens.ts";
 
 const HOSTS = new Set(["github.com", "www.github.com", "flatgithub.com", "www.flatgithub.com"]);
@@ -26,7 +26,7 @@ const ROUTES = new Set(["blob", "raw", "tree", "blame", "commits", "edit"]);
 const OWNER = /^[a-z\d][\w-]{0,99}$/iu;
 const REPO = /^(?!\.{1,2}$)[\w.-]{1,100}$/u;
 const PER_PAGE = 100;
-const ACCESS: Access = {
+export const GITHUB_ACCESS: Access = {
 	host: "github.com",
 	createUrl: `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
 		name: "Flat Data",
@@ -80,9 +80,10 @@ function addressOf({ owner, repo, ref, path, folder }: Location): string {
 	const isAmbiguous = ROUTES.has(target?.split("/", 1)[0] ?? "");
 	const suffix = target === undefined ? "" : `/${encodePath(target)}`;
 	if (ref === undefined && !isAmbiguous) {
-		return base + suffix;
+		return protectPath(base + suffix);
 	}
-	return `${base}/${path === undefined ? "tree" : "blob"}/${encodeURIComponent(ref ?? "HEAD")}${suffix}`;
+	const route = path === undefined ? "tree" : "blob";
+	return protectPath(`${base}/${route}/${encodeURIComponent(ref ?? "HEAD")}${suffix}`);
 }
 
 async function listFiles(location: Location): Promise<FileList> {
@@ -97,10 +98,6 @@ async function listFiles(location: Location): Promise<FileList> {
 		}
 		return { files, isPartial: truncated };
 	});
-}
-
-function hasNextPage(response: Response): boolean {
-	return response.headers.get("link")?.includes('rel="next"') ?? false;
 }
 
 function lastPageIn(response: Response): number | undefined {
@@ -121,7 +118,7 @@ async function readCommits(
 			message: commit.message.split("\n", 1)[0] ?? "",
 			...readFlatCommit(commit.message, path),
 		})),
-		hasMore: hasNextPage(response),
+		hasMore: hasNextLink(response),
 		lastPage: lastPageIn(response),
 	}));
 }
@@ -166,7 +163,7 @@ async function listRefs(location: Location, page: number): Promise<RefPage> {
 					kind,
 					address: addressOf({ ...location, ref: name }),
 				})),
-				hasMore: hasNextPage(response),
+				hasMore: hasNextLink(response),
 			}),
 		);
 	const [branches, tags] = await Promise.all([read("Branch", "branches"), read("Tag", "tags")]);
@@ -179,7 +176,7 @@ function toOwner(owner: string): Owner {
 		title: owner,
 		address: `/github.com/${owner}`,
 		webUrl: `https://github.com/${owner}`,
-		access: ACCESS,
+		access: GITHUB_ACCESS,
 		listRepositories: async (page): Promise<RepositoryPage> =>
 			await readList(
 				`${API}/users/${owner}/repos?sort=pushed&per_page=${String(PER_PAGE)}&page=${String(page)}`,
@@ -190,7 +187,7 @@ function toOwner(owner: string): Owner {
 						address: addressOf({ owner, repo: name }),
 						isTagged: topics?.includes(FLAT_TOPIC) ?? false,
 					})),
-					hasMore: hasNextPage(response),
+					hasMore: hasNextLink(response),
 				}),
 			),
 	};
@@ -224,7 +221,7 @@ function toPlace(location: Location): Place {
 		path,
 		folder,
 		ref,
-		access: ACCESS,
+		access: GITHUB_ACCESS,
 		fileRequests: (version) => fileRequests(location, version),
 		webUrl: (version) => {
 			const shown = version ?? ref;

@@ -2,7 +2,7 @@
 import { openData } from "../data/client.ts";
 import type { DataClient } from "../data/client.ts";
 import type { ComparisonSummary } from "../data/compare.ts";
-import { FORMAT_NAMES, formatOf } from "../data/format.ts";
+import { FORMAT_NAMES, formatOf, isParquet } from "../data/format.ts";
 import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
 import { lineHash, parseLine, PREVIOUS, viewAddress } from "../view.ts";
@@ -44,7 +44,7 @@ export function renderFile(
 	start: View,
 	navigation: Navigation,
 ): Screen {
-	const { site, address, access, listFiles, findVersion } = place;
+	const { site, address, access, listFiles, findVersion, readNames, blockedHelp } = place;
 	let view = start;
 	let table: TableHandle | undefined;
 	let client: DataClient | undefined;
@@ -53,7 +53,8 @@ export function renderFile(
 	let isOpen = true;
 	let refreshChanges: (() => void) | undefined;
 	let size: number | undefined;
-	const format = formatOf(path);
+	const format = place.format ?? formatOf(path);
+	let fileName = fileNameOf(path);
 	const lists = versionListsOf(place);
 	const history =
 		format &&
@@ -78,11 +79,28 @@ export function renderFile(
 		closePanel();
 	};
 
+	if (isParquet(path)) {
+		const text = `Flat Data can't open Parquet files yet. It opens ${FORMAT_NAMES}.`;
+		content.append(messagePanel({ title: "Parquet file", text }, visit));
+		return { element, close };
+	}
 	if (!format && listFiles) {
 		const text = `Flat Data opens ${FORMAT_NAMES} files. Choose another file above.`;
 		content.append(messagePanel({ title: "Not a data file", text }, visit));
 		return { element, close };
 	}
+
+	readNames?.()
+		.then(({ title, path: name }) => {
+			if (isOpen && name !== undefined) {
+				fileName = name;
+				bar.setNames(title, name);
+				document.title = `${title}, ${name} - Flat Data`;
+			}
+		})
+		.catch(() => {
+			// The file still opens, under a plainer name.
+		});
 
 	const loading = createLoading();
 	content.append(loading.element);
@@ -136,7 +154,7 @@ export function renderFile(
 			view,
 			line: parseLine(location.hash),
 			comparison,
-			fileName: fileNameOf(path),
+			getFileName: () => fileName,
 			send: (request) => {
 				client?.send(request);
 			},
@@ -198,6 +216,9 @@ export function renderFile(
 
 	const fail = async (code: LoadErrorCode, detail?: string): Promise<void> => {
 		let message = loadMessage(code, site);
+		if (code === "blocked" && blockedHelp !== undefined) {
+			message = { ...message, text: blockedHelp };
+		}
 		let mayBePrivate = code === "bad_token" || (code === "refused" && access !== undefined);
 		if (code === "not_found") {
 			// A missing file and a private repository look the same until the site is asked.

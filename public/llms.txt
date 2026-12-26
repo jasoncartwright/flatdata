@@ -12,17 +12,25 @@ Put `https://flatdata.app/` in front of the file's address. The `https://` of th
 - GitHub, latest version on the default branch: `https://flatdata.app/github.com/givefood/data/foodbanks.csv`
 - GitHub, on a named branch, tag or commit: `https://flatdata.app/github.com/givefood/data/blob/main/foodbanks.csv`
 - GitLab: `https://flatdata.app/gitlab.com/crossref/retraction-watch-data/-/blob/main/retraction_watch.csv`
+- Codeberg: `https://flatdata.app/codeberg.org/Codeberg-Infrastructure/opendata/src/branch/main/data/user-storage-growth.csv`
+- Any other Forgejo or Gitea server, as long as the address has `/src/branch/`, `/src/tag/` or `/src/commit/` in it: `https://flatdata.app/git.example.org/owner/repository/src/branch/main/data.csv`
+- Bitbucket: `https://flatdata.app/bitbucket.org/workspace/repository/src/main/data.csv`
+- Hugging Face datasets: `https://flatdata.app/huggingface.co/datasets/fka/prompts.chat/blob/main/prompts.csv`
+- GitHub Gist: `https://flatdata.app/gist.github.com/owner/0123456789abcdef0123456789abcdef/data.csv`
+- Google Sheets: `https://flatdata.app/docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit?gid=0`. The `gid` is the tab, and the first tab is shown without it.
+
+On GitHub, Codeberg, Bitbucket and Hugging Face, the branch can be left out to get the latest version on the default branch, as in the first GitHub address. If a branch has a slash in its name, write the slash as `%252F`. On Bitbucket, use the commit ID instead of such a branch.
 
 These open a list to choose from:
 
-- The data files in a repository: `https://flatdata.app/github.com/givefood/data`
-- The repositories of a person or organisation on GitHub: `https://flatdata.app/github.com/givefood`
+- The data files in a repository, dataset or gist: `https://flatdata.app/github.com/givefood/data`
+- What a person or organisation has published on GitHub, GitLab, Codeberg, Bitbucket, Hugging Face or GitHub Gist: `https://flatdata.app/github.com/givefood`
 
 What can be opened:
 
-- Formats: CSV, TSV, JSON, GeoJSON, TopoJSON and YAML. An address without a file extension, such as an API, works too: the format is worked out from the response.
+- Formats: CSV, TSV, JSON, GeoJSON, TopoJSON and YAML. An address without a file extension, such as an API, works too: the format is worked out from the response. Parquet and Excel files can't be opened.
 - Size: up to 100 MB.
-- Access: the file's site has to let other sites read it, with an `Access-Control-Allow-Origin` header. GitHub, GitLab and many open data sites do. There is no proxy for those that don't.
+- Access: the file's site has to let other sites read it, with an `Access-Control-Allow-Origin` header. All the sites named above and many open data sites do. There is no proxy for those that don't. A Google Sheet has to be shared with anyone who has the link.
 - Nested JSON objects become columns with dots in their names, such as `address.town`.
 
 If the file's own address has a query string, leave it in place and add Flat Data's parameters after it: `https://flatdata.app/example.com/export?format=csv&id=3&sort=name,asc`. If one of the file's own parameters has the same name as one of Flat Data's, percent-encode the file's own query string, starting with its question mark: `https://flatdata.app/example.com/export%3Fsort%3Dprice?sort=name,asc`.
@@ -49,7 +57,9 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 
 End the address with `#L` and a row number to scroll to that row and highlight it, such as `#L19` for row 19. It goes after any parameters. Rows are numbered from 1 in the order shown, after searching, filtering and sorting, and the heading row isn't counted. Example: `https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19`
 
-### Versions and changes (GitHub and GitLab only)
+### Versions and changes
+
+These work on GitHub, GitLab, Codeberg and other Forgejo or Gitea servers, Bitbucket, Hugging Face and GitHub Gist. They do nothing for Google Sheets or files on other sites, which have no list of versions.
 
 - `sha`: the full ID of the commit to show the file from. Without it, the latest version is shown.
 - `compare`: shows what changed since another version, marking the rows that were added, removed or changed. Use `previous` for the version before the one being shown, or a full commit ID. Example: `?compare=previous`

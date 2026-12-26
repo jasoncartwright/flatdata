@@ -15,7 +15,7 @@ import type {
 	VersionPage,
 } from "./source.ts";
 import { readFlatCommit } from "./flat.ts";
-import { decodeSegment, encodePath, FLAT_TOPIC, splitTarget } from "./source.ts";
+import { decodeSegment, encodePath, FLAT_TOPIC, protectPath, splitTarget } from "./source.ts";
 import { authorise } from "./tokens.ts";
 
 const HOST = "gitlab.com";
@@ -64,7 +64,8 @@ function addressOf({ host, project, ref, path, folder }: Location): string {
 		return host === HOST && project.split("/").length === 2 ? base : `${base}/-/tree/HEAD`;
 	}
 	const suffix = target === undefined ? "" : `/${encodePath(target)}`;
-	return `${base}/-/${path === undefined ? "tree" : "blob"}/${encodeURIComponent(ref ?? "HEAD")}${suffix}`;
+	const route = path === undefined ? "tree" : "blob";
+	return protectPath(`${base}/-/${route}/${encodeURIComponent(ref ?? "HEAD")}${suffix}`);
 }
 
 function apiUrl(

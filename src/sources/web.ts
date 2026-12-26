@@ -1,17 +1,5 @@
 import type { Source } from "./source.ts";
-import { decodeSegment, encodeSegment } from "./source.ts";
-
-/**
- * Cloudflare tidies addresses before serving a page: each part of the path is decoded once and
- * encoded again, and doubled slashes are merged. These two are written so that they survive it.
- */
-function protectPath(path: string): string {
-	return path.replaceAll(/%(?=2f|3f)/giu, "%25");
-}
-
-function protectQuery(query: string): string {
-	return encodeURIComponent(query.replaceAll("//", "%2F%2F")).replaceAll("%2F", "/");
-}
+import { decodeSegment, encodeSegment, protectPath, protectQuery } from "./source.ts";
 
 /** Any file on any site that lets other sites read it. */
 export const web: Source = ({ host, segments, endsInSlash, query }) => {

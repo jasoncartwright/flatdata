@@ -12,14 +12,16 @@ You can search every column at once, sort, filter and pin columns, see a summary
 download the rows you end up with. The link keeps what you did. It replaces flatgithub.com, so its old links work here once you
 change the domain.
 
-On GitHub and GitLab you can also:
+On GitHub, GitLab, Codeberg, Bitbucket and Hugging Face you can also:
 
-- browse a person's or organisation's repositories, such as `flatdata.app/github.com/givefood`
+- browse what a person or organisation has published, such as `flatdata.app/github.com/givefood`
 - pick any branch, tag, file or earlier version
 - compare with the previous version, how things were a week, month or year ago, or any other version, and step through the rows that were added, removed or changed
 - see what each version changed in the list of versions
 - follow one row, or one value in it, back through earlier versions
-- open private repositories with an access token
+
+Gists have all of that except branches. Public Google Sheets open with their tabs, but Google doesn't
+give out earlier versions. On GitHub and GitLab, an access token opens private repositories.
 
 ## How it works
 
@@ -28,22 +30,38 @@ Cloudflare only serves the page itself. There is no server code, database, proxy
 page has no libraries in it either.
 
 That means a file only opens if its site lets other sites read it (with an
-`Access-Control-Allow-Origin` header). GitHub, GitLab and many open data sites do.
+`Access-Control-Allow-Origin` header). Every source below and many open data sites do.
 
 ### Sources
 
 Any address works. Some platforms add more, and each one is a file in `src/sources`:
 
-| Source | Opens files | Repositories, branches and files | Versions and changes | Private files |
-| ------ | ----------- | -------------------------------- | -------------------- | ------------- |
-| GitHub | Yes         | Yes                              | Yes                  | With a token  |
-| GitLab | Yes         | Yes                              | Yes                  | With a token  |
-| Others | Yes         | No                               | No                   | No            |
+| Source                        | Lists files | Versions and changes | Private files |
+| ----------------------------- | ----------- | -------------------- | ------------- |
+| GitHub                        | Yes         | Yes                  | With a token  |
+| GitHub Gist                   | Yes         | Yes, of whole gists  | No            |
+| GitLab, on any server         | Yes         | Yes                  | With a token  |
+| Codeberg, Forgejo and Gitea   | Yes         | Yes                  | No            |
+| Bitbucket                     | Yes         | Yes                  | No            |
+| Hugging Face datasets         | Yes         | Yes                  | No            |
+| Google Sheets that are public | Its tabs    | No                   | No            |
+| Any other site                | No          | No                   | No            |
+
+Some have limits of their own:
+
+- **Forgejo and Gitea** servers other than codeberg.org and gitea.com are recognised by the
+  `/src/branch/` in their addresses.
+- **Bitbucket** answers 60 requests an hour for each visitor, and opening a file counts as one. So what
+  each version changed is only worked out when someone asks.
+- **Hugging Face** can't list the versions of one file. They are found by asking which commit last
+  changed it, then looking further back from there. Parquet files can't be opened yet.
+- **Google Sheets** have to be shared with anyone who has the link. The tab names come from the sheet's
+  plain web page, as there is no list of them to ask for.
 
 To add one, write a function that returns a `Place` (see `src/sources/source.ts`) and add it to the
 list in `src/sources/index.ts`. The pages show whatever the source offers.
 
-GitHub answers 60 list requests an hour for each visitor. Lists are only loaded when someone opens
+GitHub answers 60 list requests an hour for each visitor, and gists share that limit. Lists are only loaded when someone opens
 one, and opening a file by its address doesn't use any. A token raises the limit to 5,000.
 
 ### Access tokens

@@ -26,8 +26,8 @@ interface Download {
 	contentType: string;
 }
 
-function codeFor(status: number): LoadErrorCode {
-	if (status === 401) {
+function codeFor(status: number, hasToken: boolean): LoadErrorCode {
+	if (status === 401 && hasToken) {
 		return "bad_token";
 	}
 	return status === 404 ? "not_found" : "refused";
@@ -78,7 +78,7 @@ async function request(files: Array<FileRequest>): Promise<Response> {
 		if (response.ok) {
 			return response;
 		}
-		code = codeFor(response.status);
+		code = codeFor(response.status, headers !== undefined);
 		if (code !== "not_found") {
 			break;
 		}
