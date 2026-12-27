@@ -29,7 +29,7 @@ test.describe("the table", () => {
 		await page.goto(PLACES);
 		await expect(summaryOf(page)).toHaveText("300 rows");
 		await expect(page).toHaveTitle("places.csv - Flat Data");
-		await expect(rowAt(page, 1).getByRole("cell")).toHaveText([
+		await expect(rowAt(page, 1).getByRole("gridcell")).toHaveText([
 			"1",
 			"Place 1",
 			"Bath",

@@ -306,7 +306,7 @@ function hidingSwitch(isHiding: boolean, choose: (isHiding: boolean) => void): H
 	return h(
 		"fieldset",
 		{ class: "segments" },
-		h("legend", {}, "What to do with ticked values"),
+		h("legend", { class: "unseen" }, "What to do with ticked values"),
 		...options,
 	);
 }
