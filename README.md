@@ -107,6 +107,13 @@ file have all of it downloaded, up to 100 MB.
 Add `#L19` to go to row 19. Rows are numbered in the order shown, so sorting or filtering takes it off
 the address.
 
+### Back and Forward
+
+Each change to the table adds to the browser's history, so Back undoes it without loading the file again.
+Typing in a box counts as one change until there is a pause (see `src/ui/steps.ts`). These steps aren't
+counted as visits. Embeds never add to the history, as Back would then undo things in the embed instead of
+leaving the page around it.
+
 ### Embeds
 
 `/embed/` in front of an address gives a plainer page, for an iframe on another site. The Embed link

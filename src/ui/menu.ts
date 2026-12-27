@@ -52,6 +52,13 @@ export function openMenu(
 	};
 }
 
+/** Closes any menu that is open, as when what it was about has changed. */
+export function closeMenus(): void {
+	for (const menu of document.querySelectorAll<HTMLElement>(".menu:popover-open")) {
+		menu.hidePopover();
+	}
+}
+
 export function menuButton(
 	button: HTMLButtonElement,
 	label: string,

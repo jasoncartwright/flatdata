@@ -7,7 +7,7 @@ import { h } from "./ui/dom.ts";
 import { renderEmbed } from "./ui/embed.ts";
 import { renderFile } from "./ui/file.ts";
 import { renderFiles } from "./ui/files.ts";
-import { countVisits, countView } from "./analytics.ts";
+import { countVisits, countView, pushUncounted } from "./analytics.ts";
 import { startHome } from "./ui/home.ts";
 import { renderOwner } from "./ui/owner.ts";
 import { messagePanel } from "./ui/messages.ts";
@@ -24,6 +24,11 @@ let screen: Screen | undefined;
 /** The address of the page being shown, without the row it points to. */
 let shown = "";
 
+function isSamePlace(before: URL | Location, after: URL | Location): boolean {
+	const [from, to] = [before, after].map(({ pathname, search }) => findPlace(pathname, search));
+	return typeof from === "object" && typeof to === "object" && from.address === to.address;
+}
+
 const navigation: Navigation = {
 	go: (address) => {
 		countView(new URL(address, location.origin).pathname);
@@ -31,14 +36,18 @@ const navigation: Navigation = {
 		show();
 	},
 	replace: (address) => {
-		const before = findPlace(location.pathname, location.search);
+		const before = new URL(location.href);
 		history.replaceState(null, "", address);
 		shown = location.pathname + location.search;
-		const after = findPlace(location.pathname, location.search);
-		const isSame =
-			typeof before === "object" && typeof after === "object" && before.address === after.address;
-		if (!isSame) {
+		if (!isSamePlace(before, location)) {
 			show();
+		}
+	},
+	step: (address) => {
+		// A step that changes nothing would make the Back button seem broken.
+		if (new URL(address, location.origin).href !== location.href) {
+			pushUncounted(address);
+			shown = location.pathname + location.search;
 		}
 	},
 };
@@ -115,12 +124,22 @@ function startSite(): void {
 			scrollTo(0, 0);
 		}
 	});
-	addEventListener("popstate", () => {
-		if (location.pathname + location.search === shown) {
-			screen?.goToLine?.(parseLine(location.hash));
+	addEventListener("popstate", (event) => {
+		const line = parseLine(location.hash);
+		const address = location.pathname + location.search;
+		if (address === shown) {
+			screen?.goToLine?.(line);
+		} else if (
+			isSamePlace(new URL(shown, location.origin), location) &&
+			screen?.restore?.(parseView(location.search, location.pathname), line)
+		) {
+			shown = address;
 		} else {
 			show();
+			return;
 		}
+		// The page is the same one, so keep this from the script that counts views, which listens too.
+		event.stopImmediatePropagation();
 	});
 	if (home) {
 		startHome(home, navigation.go);

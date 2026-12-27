@@ -27,6 +27,7 @@ import type { MapPane } from "./map.ts";
 import { menuButton, openMenu } from "./menu.ts";
 import type { Menu } from "./menu.ts";
 import { showRow } from "./row-details.ts";
+import type { Typing } from "./steps.ts";
 
 const ROW_HEIGHT = 32;
 const BLOCK = 100;
@@ -60,13 +61,18 @@ interface TableSettings {
 	showEmbed?: () => void;
 	/** Set when this is in someone else's page, which gets a plainer table. */
 	embed?: EmbedChoice;
-	/** Called when sorting, filtering or pinning changes, so the address can be updated. */
-	onChange: (view: View, line?: number) => void;
+	/**
+	 * Called when sorting, filtering or pinning changes, so the address can be updated. Says how the
+	 * change was typed, if it was.
+	 */
+	onChange: (view: View, line?: number, typing?: Typing) => void;
 }
 
 export interface TableHandle {
 	element: HTMLElement;
 	receive: (reply: Reply) => void;
+	/** Shows the rows in a way that was set somewhere else, without calling onChange. */
+	setView: (view: View, line?: number) => void;
 	/** Shows only rows that changed in one way, or every row. */
 	setOnly: (only?: ChangeKind) => void;
 	goToLine: (line?: number) => void;
@@ -99,6 +105,11 @@ function columnWidth({ name, length }: Column): number {
 		name.length * CHARACTER_WIDTH + HEADER_EXTRAS,
 	);
 	return Math.round(Math.min(Math.max(wanted, MIN_WIDTH), MAX_WIDTH));
+}
+
+/** The same for any two views that show the same rows in the same order. */
+function rowsKey({ sort, filters, search, only }: View): string {
+	return JSON.stringify([sort?.column, sort?.descending, Object.entries(filters), search, only]);
 }
 
 function cellContent(value: Cell | undefined, search?: string): Node | string {
@@ -169,8 +180,8 @@ export function createTable({
 
 	const summary = h("p", { class: "summary", role: "status" });
 	const lineNotice = h("p", { class: "line-notice", role: "status" });
-	const search = createSearch(view.search ?? "", (words) => {
-		change({ ...current, search: words === "" ? undefined : words });
+	const search = createSearch(view.search ?? "", (words, typing) => {
+		change({ ...current, search: words === "" ? undefined : words }, typing);
 	});
 	const mapButton = h("button", { type: "button", class: "map-button" }, "Map");
 	const clearButton = h("button", { type: "button", class: "link-button" }, "Clear filters");
@@ -212,7 +223,7 @@ export function createTable({
 		h(
 			"div",
 			{ class: "strip" },
-			search,
+			search.element,
 			mapButton,
 			summary,
 			lineNotice,
@@ -314,12 +325,9 @@ export function createTable({
 		send({ type: "arrange", version, arrangement });
 	};
 
-	const change = (next: View): void => {
-		const isSameRows =
-			next.sort === current.sort &&
-			next.filters === current.filters &&
-			next.search === current.search &&
-			next.only === current.only;
+	/** Shows the rows another way. Returns false if they are the same rows in the same order. */
+	const apply = (next: View): boolean => {
+		const isSameRows = rowsKey(next) === rowsKey(current);
 		const isSameMap = next.map === current.map;
 		current = next;
 		for (const cell of headerCells.values()) {
@@ -335,12 +343,17 @@ export function createTable({
 			linkedLine = undefined;
 			arrange();
 		}
-		onChange(current, linkedLine);
+		return !isSameRows;
 	};
 
-	const setFilter = (name: string, value: string): void => {
+	const change = (next: View, typing?: Typing): void => {
+		apply(next);
+		onChange(current, linkedLine, typing);
+	};
+
+	const setFilter = (name: string, value: string, typing?: Typing): void => {
 		const { [name]: _, ...others } = current.filters;
-		change({ ...current, filters: value === "" ? others : { ...others, [name]: value } });
+		change({ ...current, filters: value === "" ? others : { ...others, [name]: value } }, typing);
 	};
 
 	const filterOf = (name: string): string =>
@@ -366,8 +379,8 @@ export function createTable({
 		});
 		const filter = createFilter(
 			column,
-			(value) => {
-				setFilter(name, value);
+			(value, typing) => {
+				setFilter(name, value, typing);
 			},
 			(words, without) => {
 				send({ type: "suggest", version, column: index, words, without });
@@ -797,6 +810,13 @@ export function createTable({
 		map?.select(activeRow);
 	};
 
+	const goToLine = (next?: number): void => {
+		linkedLine = next;
+		if (isReady) {
+			showLine(false);
+		}
+	};
+
 	scroller.addEventListener(
 		"scroll",
 		() => {
@@ -946,15 +966,24 @@ export function createTable({
 				});
 			}
 		},
+		setView: (next, nextLine) => {
+			const isSorted = JSON.stringify(next.sort) !== JSON.stringify(current.sort);
+			search.show(next.search ?? "");
+			const isRearranged = apply(next);
+			if (isSorted) {
+				scroller.scrollTop = 0;
+			}
+			if (isRearranged) {
+				// The row is found once the rows arrive.
+				linkedLine = nextLine;
+			} else if (nextLine !== linkedLine) {
+				goToLine(nextLine);
+			}
+		},
 		setOnly: (only) => {
 			change({ ...current, only });
 		},
-		goToLine: (next) => {
-			linkedLine = next;
-			if (isReady) {
-				showLine(false);
-			}
-		},
+		goToLine,
 		step: (step) => {
 			send({ type: "step", version, from: activeRow, step });
 		},
