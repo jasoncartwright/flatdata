@@ -141,3 +141,21 @@ export function formatDay(iso: string, isShort = false): string {
 export function formatTime(date: Date): string {
 	return time.format(date);
 }
+
+/** Marks up some words that give a date and time, so that software can read them too. */
+export function timeTag(iso: string, words: string): Node | string {
+	const date = new Date(iso);
+	return Number.isNaN(date.getTime()) ? words : h("time", { datetime: date.toISOString() }, words);
+}
+
+/** The same for words that only give the day, which is the one it was where the reader is. */
+export function dayTag(iso: string, words: string): Node | string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) {
+		return words;
+	}
+	const year = String(date.getFullYear()).padStart(4, "0");
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	const day = String(date.getDate()).padStart(2, "0");
+	return h("time", { datetime: `${year}-${month}-${day}` }, words);
+}

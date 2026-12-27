@@ -43,6 +43,7 @@ function toOptions(versions: Array<Version>, before: Array<Version>): Array<Opti
 	return versions.map(({ id, date, message, sizeChange }, index) => ({
 		id,
 		version: id,
+		date,
 		previous: versions[index + 1]?.id,
 		label: Number.isNaN(Date.parse(date)) ? id.slice(0, 7) : formatTime(new Date(date)),
 		heading: formatDay(date),
