@@ -2,6 +2,7 @@ import workersLint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 import { addDocsLayout, DOCS_PAGES } from "./docs/layout.ts";
+import { addShareTags } from "./docs/share-tags.ts";
 
 export default defineConfig({
 	plugins: [
@@ -24,6 +25,10 @@ export default defineConfig({
 				order: "pre",
 				handler: (html, { path }) => addDocsLayout(html, path),
 			},
+		},
+		{
+			name: "share-tags",
+			transformIndexHtml: { order: "pre", handler: addShareTags },
 		},
 		cloudflare(),
 	],
