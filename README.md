@@ -195,6 +195,8 @@ because every version has to be downloaded.
 - `home.html`: the home page, as plain HTML. Every other address gets `index.html` (see `public/_redirects`)
 - `public/favicons`: copies of the icons of the sites in the home page's examples, so that showing them asks
   those sites for nothing
+- `scripts/list-commits.js`: writes `commits.csv`, the home page's example of this repository's own commits. GitHub
+  runs it on each push to `main` and keeps the file on the `data` branch, so updating it doesn't deploy the site
 - `docs.html` and `docs`: the docs pages. `src/docs.ts` marks the section being read
 - `src/sources`: turns addresses into places to read from
 - `src/data`: downloads, parses, compares, sorts and filters in a background thread
