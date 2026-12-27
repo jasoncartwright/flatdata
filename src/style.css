@@ -995,6 +995,24 @@ mark {
 	white-space: nowrap;
 }
 
+/* A small arrow, as this opens a list. */
+.chip.has-list::after {
+	flex: none;
+	align-self: center;
+	width: 6px;
+	height: 6px;
+	margin: -3px 2px 0;
+	border: solid currentcolor;
+	border-width: 0 1.5px 1.5px 0;
+	content: "";
+	rotate: 45deg;
+}
+
+.menu-scroll {
+	overflow: auto;
+	max-height: 300px;
+}
+
 .chip.is-added:enabled,
 .is-added .mark {
 	background: var(--added);

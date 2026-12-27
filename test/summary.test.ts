@@ -7,6 +7,7 @@ import {
 	describeColumns,
 	exactFilter,
 	countValues,
+	dropValue,
 	hideValue,
 	splitHidden,
 	suggestValues,
@@ -104,6 +105,13 @@ describe("hiding values", () => {
 		expect(hideValue("=a\nb", "a")).toBe("=b");
 		expect(hideValue("=a", "a")).toBe("!=a");
 		expect(splitHidden("1,5\n!=2\n3")).toEqual({ main: "1,5", hidden: ["2", "3"] });
+	});
+
+	it("takes out one value at a time", () => {
+		expect(dropValue("5,\n!=7\n8", "7")).toBe("5,\n!=8");
+		expect(dropValue("5,\n!=8", "8")).toBe("5,");
+		expect(dropValue("=a\nb\n", "")).toBe("=a\nb");
+		expect(dropValue("=a", "a")).toBe("");
 	});
 
 	it("can be undone one at a time", () => {

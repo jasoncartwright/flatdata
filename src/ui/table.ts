@@ -3,6 +3,7 @@
  * the background thread in blocks as they come into view.
  */
 import {
+	dropValue,
 	exactFilter,
 	hideValue,
 	isEmpty,
@@ -20,7 +21,7 @@ import type { Sort, View } from "../view.ts";
 import { columnMenu } from "./column-menu.ts";
 import { describeValues, fillChart, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
-import { createFilter, createSearch, filterParts } from "./filters.ts";
+import { createFilter, createSearch, filterParts, valueList } from "./filters.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { createMap } from "./map.ts";
 import type { MapPane } from "./map.ts";
@@ -627,22 +628,43 @@ export function createTable({
 
 	const drawFilterChips = (): number => {
 		const chips = columns.flatMap((column) =>
-			filterParts(column, filterOf(column.name)).map(({ wording: [does, value], title, rest }) => {
+			filterParts(column, filterOf(column.name)).map((part) => {
+				const {
+					wording: [does, value],
+					title,
+					rest,
+					list,
+				} = part;
 				const chip = h(
 					"button",
 					{
 						type: "button",
-						class: "chip is-filter",
+						class: `chip is-filter${list ? " has-list" : ""}`,
 						title,
-						"aria-label": `Remove filter: ${title}`,
+						"aria-label": list ? `Change filter: ${title}` : `Remove filter: ${title}`,
 					},
 					h("span", {}, does, h("strong", {}, value)),
-					" ✕",
+					list ? "" : " ✕",
 				);
-				chip.addEventListener("click", () => {
+				const drop = (): void => {
 					setFilter(column.name, rest);
 					scroller.focus();
-				});
+				};
+				if (list) {
+					return menuButton(chip, title, (close) =>
+						valueList(
+							list,
+							(one) => {
+								setFilter(column.name, dropValue(filterOf(column.name), one));
+							},
+							() => {
+								close();
+								drop();
+							},
+						),
+					);
+				}
+				chip.addEventListener("click", drop);
 				return chip;
 			}),
 		);
