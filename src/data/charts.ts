@@ -21,6 +21,8 @@ export interface Summary {
 	common: Array<ValueCount>;
 	/** For numbers, and for dates as milliseconds. */
 	range?: { min: number; max: number; mean: number; median: number };
+	/** Absent unless the column holds numbers worth adding up. */
+	total?: number;
 }
 
 /** The bar each row falls in. Rows with nothing to count are in none. */
@@ -33,6 +35,21 @@ export interface Chart {
 const MAX_BARS = 24;
 const NO_BAR = 255;
 const MAX_COMMON = 10;
+/** Names of columns whose numbers aren't amounts, such as birth_year, latitude_deg and userId. */
+const NOT_AMOUNTS =
+	/^year\b(?! \d)|\b(?:latitude|longitude)\b|\b(?:years?|yr|lat|lng|lon|long|ids?|code|postcode|zip|zipcode)$/u;
+/** Decimals don't add up exactly, so a total this small beside its numbers is really 0. */
+const ROUNDING = 1e-12;
+
+/** Whether adding up a column of numbers would mean anything, going by its name. */
+export function isWorthAdding(name: string): boolean {
+	const words = name
+		.replaceAll(/(?<=[\p{Ll}\d])(?=\p{Lu})/gu, " ")
+		.toLowerCase()
+		.replaceAll(/[^\p{L}\d]+/gu, " ")
+		.trim();
+	return !NOT_AMOUNTS.test(words);
+}
 
 function numbersIn({ rows }: Table, index: number, type: "number" | "date"): Float64Array {
 	const convert = CONVERT[type];
@@ -120,8 +137,11 @@ export function countShown({ labels, barOf, all }: Chart, order: Array<number>):
 	return labels.map((label, bar) => ({ ...label, all: all[bar] ?? 0, shown: shown[bar] ?? 0 }));
 }
 
-function rangeOf(cells: Array<Cell>, type: "number" | "date"): Summary["range"] {
-	if (cells.length === 0) {
+function measure(
+	cells: Array<Cell>,
+	{ name, type }: Column,
+): Pick<Summary, "range" | "total"> | undefined {
+	if (type === "text" || cells.length === 0) {
 		return undefined;
 	}
 	const sorted = Float64Array.from(cells, CONVERT[type]).toSorted();
@@ -132,18 +152,21 @@ function rangeOf(cells: Array<Cell>, type: "number" | "date"): Summary["range"] 
 	for (const value of sorted) {
 		total += value;
 	}
+	const min = sorted[0] ?? 0;
+	const max = sorted.at(-1) ?? 0;
+	if (Math.abs(total) < Math.max(Math.abs(min), Math.abs(max)) * sorted.length * ROUNDING) {
+		total = 0;
+	}
 	return {
-		min: sorted[0] ?? 0,
-		max: sorted.at(-1) ?? 0,
-		mean: total / sorted.length,
-		median,
+		range: { min, max, mean: total / sorted.length, median },
+		...(type === "number" && isWorthAdding(name) ? { total } : null),
 	};
 }
 
 /** Covers only the rows shown now. */
 export function summarise(
 	{ rows }: Table,
-	{ type }: Column,
+	column: Column,
 	index: number,
 	order: Array<number>,
 ): Summary {
@@ -171,6 +194,6 @@ export function summarise(
 		empty: order.length - filled.length,
 		distinct: counts.size,
 		common,
-		range: type === "text" ? undefined : rangeOf(filled, type),
+		...measure(filled, column),
 	};
 }
