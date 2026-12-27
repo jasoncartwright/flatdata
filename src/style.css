@@ -983,7 +983,13 @@ mark {
 	background: var(--hover);
 }
 
+.chip.is-filter strong {
+	color: var(--ink);
+	font-weight: 650;
+}
+
 .chip.is-filter span {
+	color: var(--quiet);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -1459,16 +1465,12 @@ input[type="checkbox"] {
 	font-size: 14px;
 }
 
-.filter input:is(.is-set, :not(:placeholder-shown)) {
+.filter input:not(:placeholder-shown) {
 	border-color: var(--accent);
 }
 
 .filter input::placeholder {
 	color: var(--quiet);
-}
-
-.filter input.is-set::placeholder {
-	color: var(--ink);
 }
 
 .no-rows {

@@ -109,18 +109,20 @@ describe("hiding values", () => {
 	it("can be undone one at a time", () => {
 		const [place, n] = columns;
 		const parts = (column: typeof place, filter: string): Array<Array<string>> =>
-			column ? filterParts(column, filter).map(({ text, rest }) => [text, rest]) : [];
+			column
+				? filterParts(column, filter).map(({ wording, rest }) => [wording.join("|"), rest])
+				: [];
 		expect(parts(place, "wor\n!=World\n")).toEqual([
-			["place contains “wor”", "!=World\n"],
-			["Hiding World", "wor\n!="],
-			["Hiding empty place", "wor\n!=World"],
+			["place contains |“wor”", "!=World\n"],
+			["place: not |World", "wor\n!="],
+			["place: not |(empty)", "wor\n!=World"],
 		]);
-		expect(parts(n, "!=5")).toEqual([["Hiding 5 in n", ""]]);
+		expect(parts(n, "!=5")).toEqual([["n: not |5", ""]]);
 		const many = joinHidden(
 			"1,",
 			Array.from({ length: 9 }, (_, index) => String(index)),
 		);
-		expect(parts(n, many)[1]).toEqual(["Hiding 9 values in n", "1,"]);
+		expect(parts(n, many)[1]).toEqual(["n: not |9 values", "1,"]);
 	});
 
 	it("suggests values that come up often", () => {
@@ -152,7 +154,7 @@ describe("column notes", () => {
 	it("puts filters into words", () => {
 		const [nation, people] = describeColumns(PLACES);
 		const say = (filter: string, column = people): string | undefined =>
-			column && describeFilter(column, filter);
+			column && describeFilter(column, filter).join("");
 		expect(say("=Wales\n", nation)).toBe("nation: Wales, (empty)");
 		expect(say("wal", nation)).toBe("nation contains “wal”");
 		expect(say("!wal", nation)).toBe("nation doesn’t contain “wal”");

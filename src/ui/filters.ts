@@ -106,15 +106,8 @@ function typedFilter(
 		hidden = newlyHidden;
 		const exact = exactValues(main);
 		if (type === "text" && box) {
-			// What a box can't show in words that could be typed goes in its place.
+			// Values chosen some other way are named over the table. The box is only for typing.
 			box.value = exact ? "" : main;
-			const note = exact
-				? exact.map(nameOf).join(", ")
-				: hidden.length > 0
-					? `${formatNumber(hidden.length)} hidden`
-					: "";
-			box.placeholder = note || "Filter";
-			box.classList.toggle("is-set", note !== "");
 		} else {
 			// A range can't show an exact value unless there is only one.
 			const range = exact?.length === 1 ? [exact[0] ?? "", exact[0] ?? ""] : splitRange(main);
@@ -180,27 +173,30 @@ function nameOf(value: string): string {
 	return value === "" ? "(empty)" : value;
 }
 
+/** What a filter does, and the value it does it to. They look different, so neither is mistaken for the other. */
+type Wording = [does: string, value: string];
+
 /** Puts a column's filter into words, such as "country: Wales". Leaves out the values it hides. */
-export function describeFilter({ name, type }: Column, main: string): string {
+export function describeFilter({ name, type }: Column, main: string): Wording {
 	const [isHiding, filter] = splitHiding(main);
 	const start = isHiding ? `${name}: not ` : `${name}: `;
 	const exact = exactValues(filter);
 	if (exact) {
-		return start + exact.map(nameOf).join(", ");
+		return [start, exact.map(nameOf).join(", ")];
 	}
 	if (type === "text") {
-		return `${name} ${isHiding ? "doesn’t contain" : "contains"} “${filter}”`;
+		return [`${name} ${isHiding ? "doesn’t contain" : "contains"} `, `“${filter}”`];
 	}
 	const [low, high] = splitRange(filter);
 	if (low !== "" && high !== "") {
-		return start + (low === high ? low : `${low} to ${high}`);
+		return [start, low === high ? low : `${low} to ${high}`];
 	}
-	return start + (low === "" ? `up to ${high}` : `from ${low}`);
+	return [start, low === "" ? `up to ${high}` : `from ${low}`];
 }
 
 export interface FilterPart {
-	text: string;
-	/** Names the column too, where the text doesn't. */
+	wording: Wording;
+	/** Everything it does, where the wording leaves some of it out. */
 	title: string;
 	/** The filter without this part. */
 	rest: string;
@@ -209,22 +205,26 @@ export interface FilterPart {
 /** Splits a filter into the parts that can be taken off one at a time. */
 export function filterParts(column: Column, filter: string): Array<FilterPart> {
 	const { main, hidden } = splitHidden(filter);
-	const { name, type } = column;
 	const parts: Array<FilterPart> = [];
 	if (main !== "") {
-		const text = describeFilter(column, main);
-		parts.push({ text, title: text, rest: joinHidden("", hidden) });
+		const wording = describeFilter(column, main);
+		parts.push({ wording, title: wording.join(""), rest: joinHidden("", hidden) });
 	}
+	const start = `${column.name}: not `;
 	if (hidden.length > MAX_HIDDEN_PARTS) {
-		const text = `Hiding ${formatNumber(hidden.length)} values in ${name}`;
-		return [...parts, { text, title: `${text}: ${hidden.map(nameOf).join(", ")}`, rest: main }];
+		return [
+			...parts,
+			{
+				wording: [start, `${formatNumber(hidden.length)} values`],
+				title: start + hidden.map(nameOf).join(", "),
+				rest: main,
+			},
+		];
 	}
 	for (const value of hidden) {
-		const title = value === "" ? `Hiding empty ${name}` : `Hiding ${value} in ${name}`;
 		parts.push({
-			// Numbers and dates say little without the name of their column.
-			text: type === "text" && value !== "" ? `Hiding ${value}` : title,
-			title,
+			wording: [start, nameOf(value)],
+			title: start + nameOf(value),
 			rest: joinHidden(
 				main,
 				hidden.filter((other) => other !== value),
