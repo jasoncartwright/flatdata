@@ -1,4 +1,5 @@
 date,message,files_changed,lines_added,lines_removed,link
+2026-12-27T12:33:50Z,"Connect early to a file's site, and describe shared links",8,101,1,https://github.com/jasoncartwright/flatdata/commit/912c5ef1711a4be48bdca5d19dcd9fa29e4f9a54
 2026-12-27T12:02:18Z,Add a total to column summaries,5,107,16,https://github.com/jasoncartwright/flatdata/commit/a0431a541622a59bde98da90a21dd0f96a56c01f
 2026-12-27T12:01:36Z,Open files from the visitor's own device,28,623,86,https://github.com/jasoncartwright/flatdata/commit/0886d6388a2c0dc16f6585f72f928ff0aab06312
 2026-12-27T11:58:22Z,Wait for rows before scrolling in a browser test,1,2,0,https://github.com/jasoncartwright/flatdata/commit/29abdbf319851cfbdf606b1626357857035b3d42
