@@ -6,7 +6,7 @@
 		<title>Flat Data: see any data file as a table</title>
 		<meta
 			name="description"
-			content="Open any CSV, JSON or YAML file on the web as a table you can sort, filter and share."
+			content="Open any CSV, JSON, YAML or Parquet file on the web as a table you can sort, filter and share."
 		/>
 		<meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#131519" media="(prefers-color-scheme: dark)" />
@@ -20,7 +20,7 @@
 					<h1>Flat Data</h1>
 					<p class="tagline">See any data file as a table</p>
 					<p>
-						Paste the address of a CSV, JSON or YAML file or public Google Sheet, or put
+						Paste the address of a CSV, JSON, YAML or Parquet file or public Google Sheet, or put
 						flatdata.app/ in front of it. Browse files and compare versions on GitHub, GitLab,
 						Codeberg, Bitbucket and Hugging Face. <a href="/docs">Read the documentation</a>.
 					</p>
@@ -57,39 +57,40 @@
 						<label><input type="radio" name="category" />Space</label>
 						<label><input type="radio" name="category" />Winners</label>
 						<label><input type="radio" name="category" />Gone wrong</label>
-						<label><input type="radio" name="category" />Planet Earth</label>
+						<label><input type="radio" name="category" />Around the world</label>
 					</fieldset>
 					<ul aria-label="Right now">
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/givefood/data/foodbanks.csv"
-								>github.com/givefood/data/foodbanks.csv</a
-							>
-							<span>UK food banks, updated through the day</span>
-						</li>
-						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/givefood/data/foodbanks.csv?compare=previous"
-								>github.com/givefood/data/foodbanks.csv?compare=previous</a
-							>
-							<span>What the last update to that file changed</span>
-						</li>
-						<li>
-							<img src="/favicons/usgs.png" alt="" width="16" height="16" />
+							<img src="/favicons/usgs.png" alt="" width="16" height="16" loading="lazy" />
 							<a href="/earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.csv?map="
 								>earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.csv?map=</a
 							>
 							<span>Today’s earthquakes on a map</span>
 						</li>
 						<li>
-							<img src="/favicons/citybikes.png" alt="" width="16" height="16" />
+							<img src="/favicons/nasa.png" alt="" width="16" height="16" loading="lazy" />
+							<a
+								href="/eonet.gsfc.nasa.gov/api/v3/events/geojson?category=severeStorms,volcanoes&amp;map="
+								>eonet.gsfc.nasa.gov/api/v3/events/geojson?category=severeStorms,volcanoes&amp;map=</a
+							>
+							<span>Storms and eruptions</span>
+						</li>
+						<li>
+							<img src="/favicons/citybikes.png" alt="" width="16" height="16" loading="lazy" />
 							<a href="/api.citybik.es/v2/networks/ecobici?map="
 								>api.citybik.es/v2/networks/ecobici?map=</a
 							>
 							<span>Bikes to hire in Mexico City</span>
 						</li>
 						<li>
-							<img src="/favicons/noaa.png" alt="" width="16" height="16" />
+							<img src="/favicons/digitraffic.png" alt="" width="16" height="16" loading="lazy" />
+							<a href="/rata.digitraffic.fi/api/v1/train-locations/latest/?map="
+								>rata.digitraffic.fi/api/v1/train-locations/latest/?map=</a
+							>
+							<span>Trains on the move in Finland</span>
+						</li>
+						<li>
+							<img src="/favicons/noaa.png" alt="" width="16" height="16" loading="lazy" />
 							<a
 								href="/services.swpc.noaa.gov/products/noaa-planetary-k-index.json?sort=time_tag,desc"
 								>services.swpc.noaa.gov/products/noaa-planetary-k-index.json?sort=time_tag,desc</a
@@ -99,7 +100,7 @@
 					</ul>
 					<ul aria-label="Fun">
 						<li>
-							<img src="/favicons/clevelandart.svg" alt="" width="16" height="16" />
+							<img src="/favicons/clevelandart.svg" alt="" width="16" height="16" loading="lazy" />
 							<a
 								href="/openaccess-api.clevelandart.org/api/artworks/?type=Painting&amp;highlight=1&amp;has_image=1&amp;fields=tombstone,images&amp;pictures=images.web.url&amp;stickyColumnName=images.web.url"
 								>openaccess-api.clevelandart.org/api/artworks/?type=Painting…</a
@@ -107,29 +108,29 @@
 							<span>Paintings, with pictures</span>
 						</li>
 						<li>
-							<img src="/favicons/vercel.svg" alt="" width="16" height="16" />
+							<img src="/favicons/vercel.svg" alt="" width="16" height="16" loading="lazy" />
 							<a href="/ghibliapi.vercel.app/films?pictures=image"
 								>ghibliapi.vercel.app/films?pictures=image</a
 							>
 							<span>Studio Ghibli films, with pictures</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
 							<a href="/gist.github.com/armgilles/194bcff35001e7eb53a2a8b441e8b2c6/pokemon.csv"
 								>gist.github.com/armgilles/194bcff35001e7eb53a2a8b441e8b2c6/pokemon.csv</a
 							>
 							<span>Pokémon and their strengths</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" loading="lazy" />
 							<a
-								href="/github.com/rfordatascience/tidytuesday/data/2019/2019-06-04/ramen_ratings.csv"
-								>github.com/rfordatascience/tidytuesday/data/2019/2019-06-04/ramen_ratings.csv</a
+								href="/huggingface.co/datasets/brianarbuckle/cocktail_recipes/data/train-00000-of-00001-dcec52ec7fe8275d.parquet"
+								>huggingface.co/datasets/brianarbuckle/cocktail_recipes/…</a
 							>
-							<span>Instant noodles, reviewed</span>
+							<span>Cocktail recipes, in a Parquet file</span>
 						</li>
 						<li>
-							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" />
+							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" loading="lazy" />
 							<a href="/huggingface.co/datasets/Kreb1907/turkish-proverbs-idioms/data/train.csv"
 								>huggingface.co/datasets/Kreb1907/turkish-proverbs-idioms/data/train.csv</a
 							>
@@ -138,7 +139,15 @@
 					</ul>
 					<ul aria-label="Space">
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<img src="/favicons/thespacedevs.png" alt="" width="16" height="16" loading="lazy" />
+							<a
+								href="/ll.thespacedevs.com/2.3.0/launches/upcoming/?mode=list&amp;pictures=image.thumbnail_url&amp;stickyColumnName=image.thumbnail_url"
+								>ll.thespacedevs.com/2.3.0/launches/upcoming/…</a
+							>
+							<span>The next rocket launches, with pictures</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
 							<a
 								href="/github.com/rfordatascience/tidytuesday/data/2019/2019-06-25/ufo_sightings.csv?map="
 								>github.com/rfordatascience/tidytuesday/data/2019/2019-06-25/ufo_sightings.csv?map=</a
@@ -146,65 +155,63 @@
 							<span>UFO sightings on a map</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/rfordatascience/tidytuesday/data/2020/2020-07-14/astronauts.csv"
-								>github.com/rfordatascience/tidytuesday/data/2020/2020-07-14/astronauts.csv</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/mattiaverga/OpenNGC/database_files/NGC.csv"
+								>github.com/mattiaverga/OpenNGC/database_files/NGC.csv</a
 							>
-							<span>Astronauts and their missions</span>
+							<span>Galaxies, nebulae and star clusters</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a
-								href="/github.com/rfordatascience/tidytuesday/data/2019/2019-06-11/meteorites.csv?map="
-								>github.com/rfordatascience/tidytuesday/data/2019/2019-06-11/meteorites.csv?map=</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/mwaskom/seaborn-data/planets.csv"
+								>github.com/mwaskom/seaborn-data/planets.csv</a
 							>
-							<span>Where meteorites were found</span>
+							<span>Planets around other stars</span>
 						</li>
 						<li>
-							<img src="/favicons/ourworldindata.svg" alt="" width="16" height="16" />
+							<img
+								src="/favicons/ourworldindata.svg"
+								alt=""
+								width="16"
+								height="16"
+								loading="lazy"
+							/>
 							<a
 								href="/ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space.csv"
 								>ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space.csv</a
 							>
 							<span>Satellites launched</span>
 						</li>
-						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/rfordatascience/tidytuesday/data/2019/2019-01-15/launches.csv"
-								>github.com/rfordatascience/tidytuesday/data/2019/2019-01-15/launches.csv</a
-							>
-							<span>Rocket launches to 2018</span>
-						</li>
 					</ul>
 					<ul aria-label="Winners">
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
 							<a href="/github.com/martj42/international_results/results.csv"
 								>github.com/martj42/international_results/results.csv</a
 							>
 							<span>International football results since 1872</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/rfordatascience/tidytuesday/data/2022/2022-05-17/eurovision.csv"
-								>github.com/rfordatascience/tidytuesday/data/2022/2022-05-17/eurovision.csv</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/thomascamminady/LeTourDataSet/data/men/TDF_Riders_History.csv"
+								>github.com/thomascamminady/LeTourDataSet/data/men/TDF_Riders_History.csv</a
 							>
-							<span>Eurovision songs and their scores</span>
+							<span>Tour de France riders since 1903</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/rfordatascience/tidytuesday/data/2021/2021-11-30/matches.csv"
-								>github.com/rfordatascience/tidytuesday/data/2021/2021-11-30/matches.csv</a
-							>
-							<span>Cricket internationals, 1996 to 2005</span>
-						</li>
-						<li>
-							<img src="/favicons/nobelprize.png" alt="" width="16" height="16" />
+							<img src="/favicons/nobelprize.png" alt="" width="16" height="16" loading="lazy" />
 							<a href="/api.nobelprize.org/v1/laureate.csv">api.nobelprize.org/v1/laureate.csv</a>
 							<span>Everyone who has won a Nobel Prize</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/DLu/oscar_data/oscars.csv"
+								>github.com/DLu/oscar_data/oscars.csv</a
+							>
+							<span>Oscar nominees and winners</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
 							<a
 								href="/github.com/rfordatascience/tidytuesday/data/2020/2020-12-08/women.csv?pictures=img"
 								>github.com/rfordatascience/tidytuesday/data/2020/2020-12-08/women.csv?pictures=img</a
@@ -214,76 +221,74 @@
 					</ul>
 					<ul aria-label="Gone wrong">
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
 							<a href="/github.com/datasciencedojo/datasets/titanic.csv"
 								>github.com/datasciencedojo/datasets/titanic.csv</a
 							>
 							<span>Passengers on the Titanic</span>
 						</li>
 						<li>
-							<img src="/favicons/gitlab.png" alt="" width="16" height="16" />
+							<img src="/favicons/gitlab.png" alt="" width="16" height="16" loading="lazy" />
 							<a href="/gitlab.com/crossref/retraction-watch-data/retraction_watch.csv"
 								>gitlab.com/crossref/retraction-watch-data/retraction_watch.csv</a
 							>
 							<span>Retracted scientific papers</span>
 						</li>
 						<li>
-							<img src="/favicons/google-sheets.png" alt="" width="16" height="16" />
+							<img src="/favicons/google-sheets.png" alt="" width="16" height="16" loading="lazy" />
 							<a href="/docs.google.com/spreadsheets/d/1i0oIJJMRG-7t1GT-mr4smaTTU7988yXVz8nPlwaJ8Xk"
 								>docs.google.com/spreadsheets/d/1i0oIJJMRG-7t1GT-mr4smaTTU7988yXVz8nPlwaJ8Xk</a
 							>
 							<span>The world’s biggest data breaches</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/rfordatascience/tidytuesday/data/2020/2020-09-22/expeditions.csv"
-								>github.com/rfordatascience/tidytuesday/data/2020/2020-09-22/expeditions.csv</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/fivethirtyeight/data/avengers/avengers.csv"
+								>github.com/fivethirtyeight/data/avengers/avengers.csv</a
 							>
-							<span>Himalayan climbs, how they ended</span>
+							<span>Avengers, and how often they died</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
 							<a
-								href="/github.com/rfordatascience/tidytuesday/data/2019/2019-08-20/nuclear_explosions.csv?map="
-								>github.com/rfordatascience/tidytuesday/data/2019/2019-08-20/nuclear_explosions.csv?map=</a
+								href="/github.com/data-is-plural/nuclear-explosions/data/sipri-report-explosions.csv?map="
+								>github.com/data-is-plural/nuclear-explosions/data/sipri-report-explosions.csv?map=</a
 							>
 							<span>Nuclear blasts</span>
 						</li>
 					</ul>
-					<ul aria-label="Planet Earth">
+					<ul aria-label="Around the world">
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a
-								href="/github.com/rfordatascience/tidytuesday/data/2020/2020-05-12/volcano.csv?map="
-								>github.com/rfordatascience/tidytuesday/data/2020/2020-05-12/volcano.csv?map=</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/givefood/data/foodbanks.csv"
+								>github.com/givefood/data/foodbanks.csv</a
 							>
-							<span>Volcanoes on a map</span>
+							<span>UK food banks, updated through the day</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/allisonhorst/palmerpenguins/inst/extdata/penguins.csv"
-								>github.com/allisonhorst/palmerpenguins/inst/extdata/penguins.csv</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/givefood/data/foodbanks.csv?compare=previous"
+								>github.com/givefood/data/foodbanks.csv?compare=previous</a
 							>
-							<span>Penguins measured in Antarctica</span>
+							<span>What the last update to that file changed</span>
 						</li>
 						<li>
-							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a
-								href="/github.com/rfordatascience/tidytuesday/data/2025/2025-12-23/languages.csv?map="
-								>github.com/rfordatascience/tidytuesday/data/2025/2025-12-23/languages.csv?map=</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" loading="lazy" />
+							<a href="/github.com/glottolog/glottolog-cldf/cldf/languages.csv?map="
+								>github.com/glottolog/glottolog-cldf/cldf/languages.csv?map=</a
 							>
-							<span>The world’s languages</span>
+							<span>The world’s languages on a map</span>
 						</li>
 						<li>
-							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" />
+							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" loading="lazy" />
 							<a
 								href="/huggingface.co/datasets/folkroom/living-traditions-v1/folkroom-living-traditions-120.csv?map="
-								>huggingface.co/datasets/folkroom/living-traditions-v1/folkroom-living-traditions-120.csv?map=</a
+								>huggingface.co/datasets/folkroom/living-traditions-v1/…</a
 							>
-							<span>Dances, music and crafts from around the world</span>
+							<span>Dances, music and crafts</span>
 						</li>
 						<li>
-							<img src="/favicons/codeberg.svg" alt="" width="16" height="16" />
+							<img src="/favicons/codeberg.svg" alt="" width="16" height="16" loading="lazy" />
 							<a href="/codeberg.org/abuseki/alpaca/alpaca.csv"
 								>codeberg.org/abuseki/alpaca/alpaca.csv</a
 							>
