@@ -124,6 +124,21 @@ test.describe("the table", () => {
 		await expect(summaryOf(page)).toHaveText("75 of 300 rows");
 	});
 
+	test("adds up a column of numbers, for the rows being shown", async ({ page }) => {
+		await page.goto(PLACES);
+		const panel = page.getByRole("dialog", { name: "people" });
+		const total = panel.getByRole("row", { name: "Total" });
+		await heading(page, "people").click();
+		await page.getByRole("button", { name: /^Summary/u }).click();
+		await expect(total).toContainText("451,500");
+
+		await page.goto(`${PLACES}?filters=people%3D10,40`);
+		await expect(summaryOf(page)).toHaveText("4 of 300 rows");
+		await heading(page, "people").click();
+		await page.getByRole("button", { name: /^Summary/u }).click();
+		await expect(total).toContainText("100");
+	});
+
 	test("downloads the rows being shown", async ({ page }) => {
 		await page.goto(`${PLACES}?filters=name%3DPlace%20300&sort=people,desc`);
 		await expect(summaryOf(page)).toHaveText("1 of 300 rows");

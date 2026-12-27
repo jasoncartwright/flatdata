@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countShown, drawChart, summarise } from "../src/data/charts.ts";
+import { countShown, drawChart, isWorthAdding, summarise } from "../src/data/charts.ts";
 import {
 	arrange,
 	countDistinct,
@@ -240,12 +240,60 @@ describe("charts", () => {
 				{ value: "Wales", count: 1 },
 			],
 		});
-		expect(people && summarise(PLACES, people, 1, [0, 1, 2]).range).toEqual({
-			min: 10,
-			max: 30,
-			mean: 20,
-			median: 20,
+		expect(people && summarise(PLACES, people, 1, [0, 1, 2])).toMatchObject({
+			range: { min: 10, max: 30, mean: 20, median: 20 },
+			total: 60,
 		});
+		expect(people && summarise(PLACES, people, 1, [0, 1]).total).not.toBe(60);
+	});
+
+	it("adds up only numbers that are amounts", () => {
+		const data = table(
+			"day,year,cost,change\n2024-01-01,2023,1.5,0.1\n2024-01-02,2024,,0.2\n2024-01-03,2025,2,-0.3",
+		);
+		const totals = describeColumns(data).map(
+			(column, index) => summarise(data, column, index, [0, 1, 2]).total,
+		);
+		// Added as they are, the last three come to 0.00000000000000003 or so.
+		expect(totals).toEqual([undefined, undefined, 3.5, 0]);
+	});
+
+	it("gives no total when no row shown has a value", () => {
+		const [, people] = describeColumns(PLACES);
+		expect(people && summarise(PLACES, people, 1, []).total).toBeUndefined();
+	});
+
+	it("tells amounts from other numbers by the column's name", () => {
+		for (const name of [
+			"Year",
+			"birth_year",
+			"yearFounded",
+			"id",
+			"userId",
+			"user ID",
+			"lat",
+			"location.lng",
+			"latitude_deg",
+			"Longitude",
+			"zip",
+			"country-code",
+		]) {
+			expect(isWorthAdding(name), name).toBe(false);
+		}
+		for (const name of [
+			"lines_added",
+			"people",
+			"Year 1",
+			"yearly_cost",
+			"paid",
+			"flat",
+			"id_count",
+			"long_jumps",
+			"платежи",
+			"",
+		]) {
+			expect(isWorthAdding(name), name).toBe(true);
+		}
 	});
 });
 

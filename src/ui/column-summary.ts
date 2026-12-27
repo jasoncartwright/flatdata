@@ -141,7 +141,7 @@ function shareAndCount(count: number, whole: number): Array<string | HTMLElement
 
 export function showSummary(
 	{ name, type }: Column,
-	{ filled, empty, distinct, common, range }: Summary,
+	{ filled, empty, distinct, common, range, total }: Summary,
 	setFilter: (value: string) => void,
 ): void {
 	const figures: Array<[string, ...Array<string | HTMLElement>]> = [
@@ -159,6 +159,9 @@ export function showSummary(
 		);
 		if (!isDate) {
 			figures.push(["Average (mean)", formatFigure(mean, type)]);
+		}
+		if (total !== undefined) {
+			figures.push(["Total", formatFigure(total, type)]);
 		}
 	}
 
