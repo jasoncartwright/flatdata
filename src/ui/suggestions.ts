@@ -141,13 +141,19 @@ export function createSuggester(
 			for (const [index, item] of options.entries()) {
 				item.id = `${id}-${String(index)}`;
 			}
-			menu = openMenu({ role: "listbox", "aria-label": "Suggestions", id }, content, () => {
+			const closed = (): void => {
 				menu = undefined;
 				options = [];
 				activate(-1);
 				input.setAttribute("aria-expanded", "false");
 				input.removeAttribute("aria-controls");
-			});
+			};
+			menu = openMenu(
+				{ role: "listbox", "aria-label": "Suggestions", id },
+				content,
+				closed,
+				input.closest("[popover]") ?? undefined,
+			);
 			// Keeps the focus in the box, so that someone can go on typing.
 			menu.element.addEventListener("mousedown", (event) => {
 				event.preventDefault();

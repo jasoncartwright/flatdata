@@ -10,16 +10,18 @@ import {
 	MAX_DISTINCT,
 	textOf,
 } from "../data/columns.ts";
-import type { Column, Suggestions } from "../data/columns.ts";
+import type { Column } from "../data/columns.ts";
 import type { ChangeKind, ComparisonSummary, RowChange } from "../data/compare.ts";
 import type { ExportFormat } from "../data/export.ts";
 import type { Arrangement, Reply, Request, TabInfo } from "../data/protocol.ts";
 import type { Cell } from "../data/tables.ts";
 import type { EmbedChoice } from "../embed.ts";
-import type { View } from "../view.ts";
-import { fillChart, fillNote, showSummary } from "./column-summary.ts";
+import type { Sort, View } from "../view.ts";
+import { columnMenu } from "./column-menu.ts";
+import { describeValues, fillChart, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
 import { createFilter, createSearch, filterParts } from "./filters.ts";
+import type { Filter } from "./filters.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { createMap } from "./map.ts";
 import type { MapPane } from "./map.ts";
@@ -38,7 +40,8 @@ const MIN_WIDTH = 140;
 const MAX_WIDTH = 380;
 const CHARACTER_WIDTH = 7.7;
 const CELL_PADDING = 26;
-const HEADER_EXTRAS = 90;
+/** Room beside a column's name for the arrows that show it is sorted and has a menu. */
+const HEADER_EXTRAS = 58;
 
 interface TableSettings {
 	tab: number;
@@ -76,7 +79,15 @@ export interface TableHandle {
 interface HeaderCell {
 	element: HTMLElement;
 	refresh: () => void;
-	suggest?: (words: string, suggestions: Suggestions) => void;
+}
+
+/** The column whose menu was opened last. */
+interface OpenColumn {
+	index: number;
+	close: () => void;
+	place: () => void;
+	note: HTMLElement;
+	suggest: Filter["suggest"];
 }
 
 interface Block {
@@ -145,6 +156,7 @@ export function createTable({
 	const shownColumns = shown.flatMap((index) => columns[index] ?? []);
 	const pickShown = (row: Array<Cell>): Array<Cell> => shown.map((index) => row[index] ?? null);
 	let current = view;
+	let openColumn: OpenColumn | undefined;
 	let version = 0;
 	let count = 0;
 	let isReady = false;
@@ -336,6 +348,11 @@ export function createTable({
 	const filterOf = (name: string): string =>
 		Object.hasOwn(current.filters, name) ? (current.filters[name] ?? "") : "";
 
+	const setSort = (sort?: Sort): void => {
+		change({ ...current, sort });
+		scroller.scrollTop = 0;
+	};
+
 	/** Filters by a bar in a chart, or stops if that is the filter already. */
 	const chooseBar = (name: string, value: string): void => {
 		setFilter(name, current.filters[name] === value ? "" : value);
@@ -344,28 +361,51 @@ export function createTable({
 	const createHeaderCell = (index: number): HeaderCell => {
 		const column = columns[index] ?? { name: "", type: "text", length: 0, distinct: 0 };
 		const { name, type } = column;
-		const sortButton = h("button", { type: "button", class: "sort", title: name }, name);
-		const pinButton = h("button", { type: "button", class: "pin" });
-		const summaryButton = h("button", {
-			type: "button",
-			class: "about",
-			title: "Column summary",
-			"aria-label": `Summary of ${name}`,
-		});
-		const chart = h("div", { class: "chart" });
-		fillNote(chart, column, rowCount);
-		summaryButton.addEventListener("click", () => {
-			send({ type: "summary", version, column: index });
-		});
-		const filter = createFilter(
-			column,
-			(value) => {
-				setFilter(name, value);
-			},
-			(words, without) => {
-				send({ type: "suggest", version, column: index, words, without });
-			},
-		);
+		const button = h("button", { type: "button", class: "column-name", title: name }, name);
+		const sortOf = (): Sort | undefined =>
+			current.sort?.column === name ? current.sort : undefined;
+		if (embed) {
+			// An embed is only for reading, so there would be little else in a menu.
+			button.addEventListener("click", () => {
+				const sort = sortOf();
+				setSort(sort?.descending ? undefined : { column: name, descending: sort !== undefined });
+			});
+		} else {
+			menuButton(button, name, (close, place) => {
+				const filter = createFilter(column, filterOf(name), {
+					apply: (value) => {
+						setFilter(name, value);
+					},
+					ask: (words, without) => {
+						send({ type: "suggest", version, column: index, words, without });
+					},
+					done: close,
+				});
+				const note = h("span", { class: "menu-note" }, describeValues(column, rowCount));
+				openColumn = { index, close, place, note, suggest: filter.suggest };
+				if (type === "text" && column.distinct > MAX_DISTINCT) {
+					// The answer has a full count.
+					send({ type: "chart", version, column: index });
+				}
+				const isPinned = pinnedIndex() === index;
+				return columnMenu({
+					column,
+					filter: filter.element,
+					note,
+					sort: sortOf(),
+					isPinned,
+					close,
+					setSort,
+					togglePin: () => {
+						const pinned = index === 0 ? undefined : name;
+						change({ ...current, pinned: isPinned ? "" : pinned });
+					},
+					showSummary: () => {
+						send({ type: "summary", version, column: index });
+					},
+				});
+			});
+		}
 		const cell = h(
 			"div",
 			{
@@ -373,45 +413,19 @@ export function createTable({
 				role: "columnheader",
 				"aria-colindex": index + 2,
 			},
-			h("div", { class: "heading" }, sortButton, summaryButton, pinButton),
-			chart,
-			filter.element,
+			h("div", { class: "heading" }, button),
+			h("div", { class: "chart" }),
 		);
 		cell.style.width = `${String(widths[index])}px`;
 
 		const refresh = (): void => {
-			const sort = current.sort?.column === name ? current.sort : undefined;
+			const sort = sortOf();
 			const direction = sort?.descending ? "descending" : "ascending";
 			cell.setAttribute("aria-sort", sort ? direction : "none");
-			const isPinned = pinnedIndex() === index;
-			cell.classList.toggle("is-pinned", isPinned);
-			pinButton.setAttribute("aria-pressed", String(isPinned));
-			pinButton.title = isPinned ? "Unpin column" : "Pin column";
-			pinButton.setAttribute("aria-label", `Pin ${name}`);
-			filter.show(filterOf(name));
+			cell.classList.toggle("is-pinned", pinnedIndex() === index);
 		};
-		sortButton.addEventListener("click", () => {
-			const { sort } = current;
-			if (sort?.column !== name) {
-				change({ ...current, sort: { column: name, descending: false } });
-			} else {
-				change({
-					...current,
-					sort: sort.descending ? undefined : { column: name, descending: true },
-				});
-			}
-			scroller.scrollTop = 0;
-		});
-		pinButton.addEventListener("click", () => {
-			if (pinnedIndex() === index) {
-				change({ ...current, pinned: "" });
-			} else {
-				change({ ...current, pinned: index === 0 ? undefined : name });
-			}
-			pinButton.focus();
-		});
 		refresh();
-		return { element: cell, refresh, suggest: filter.suggest };
+		return { element: cell, refresh };
 	};
 
 	const headerCell = (index: number): HeaderCell => {
@@ -433,7 +447,7 @@ export function createTable({
 	});
 	headerRow.append(corner, headerGap);
 
-	/** Adds and removes only what changed, so a filter being typed in keeps its focus. */
+	/** Adds and removes only what changed, so a name being used keeps its focus. */
 	const drawHeader = (pinned: number, visible: Array<number>): void => {
 		const wanted = [
 			corner,
@@ -568,8 +582,8 @@ export function createTable({
 		const last = Math.min(count, Math.ceil((top + height) / ROW_HEIGHT) + EXTRA_ROWS);
 		requestBlocks(first, last);
 		for (const column of embed ? [] : pinned === -1 ? visible : [pinned, ...visible]) {
-			const { type, values, distinct = 0 } = columns[column] ?? {};
-			if (!charted.has(column) && (values || type !== "text" || distinct > MAX_DISTINCT)) {
+			const { type, values } = columns[column] ?? {};
+			if (!charted.has(column) && (values || type !== "text")) {
 				charted.add(column);
 				send({ type: "chart", version, column });
 			}
@@ -856,6 +870,8 @@ export function createTable({
 				charted.clear();
 				clearRows();
 				describe();
+				// The filters named above the table can take up another line.
+				openColumn?.place();
 				showLine(true);
 				schedule();
 				requestPlaces();
@@ -883,8 +899,8 @@ export function createTable({
 					fillChart(chart, column, reply.bars, (value) => {
 						chooseBar(column.name, value);
 					});
-				} else if (column && chart) {
-					fillNote(chart, column, rowCount, reply.distinct);
+				} else if (column && openColumn?.index === reply.column) {
+					openColumn.note.textContent = describeValues(column, rowCount, reply.distinct);
 				}
 			} else if (reply.type === "summary") {
 				const column = columns[reply.column];
@@ -894,7 +910,9 @@ export function createTable({
 					});
 				}
 			} else if (reply.type === "suggested") {
-				headerCells.get(reply.column)?.suggest?.(reply.words, reply.suggestions);
+				if (openColumn?.index === reply.column) {
+					openColumn.suggest?.(reply.words, reply.suggestions);
+				}
 			} else if (reply.type === "step") {
 				if (reply.index !== undefined) {
 					// The page has to be its full height before it can be scrolled.
@@ -942,6 +960,7 @@ export function createTable({
 			send({ type: "step", version, from: activeRow, step });
 		},
 		close: () => {
+			openColumn?.close();
 			valueMenu?.close();
 			resize.disconnect();
 			map?.close();
