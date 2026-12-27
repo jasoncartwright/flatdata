@@ -61,6 +61,24 @@ export function formatCount(value: number, singular: string, plural = `${singula
 	return `${count.format(value)} ${value === 1 ? singular : plural}`;
 }
 
+const percent = new Intl.NumberFormat(undefined, { style: "percent" });
+const smallPercent = new Intl.NumberFormat(undefined, {
+	style: "percent",
+	maximumFractionDigits: 1,
+});
+
+/** A percentage that says 0% only for none, and 100% only for all. */
+export function formatShare(part: number, whole: number): string {
+	const share = whole === 0 ? 0 : part / whole;
+	if (share > 0 && share < 0.001) {
+		return `<${smallPercent.format(0.001)}`;
+	}
+	if (share > 0.99 && share < 1) {
+		return `>${percent.format(0.99)}`;
+	}
+	return (share < 0.0095 ? smallPercent : percent).format(share);
+}
+
 export function formatBytes(bytes: number): string {
 	if (bytes < 1000) {
 		return formatCount(bytes, "byte");

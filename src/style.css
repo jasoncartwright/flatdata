@@ -2078,11 +2078,17 @@ input[type="checkbox"] {
 	white-space: nowrap;
 }
 
+.common-count {
+	flex-shrink: 0;
+}
+
 .common-bar {
 	position: absolute;
 	bottom: 4px;
 	left: 8px;
-	max-width: calc(100% - 16px);
+	/* A full line is every row with a value. Short ones still need to be seen. */
+	width: calc((100% - 16px) * var(--share));
+	min-width: 2px;
 	height: 3px;
 	border-radius: 2px;
 	background: var(--bar-shown);
