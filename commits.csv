@@ -1,4 +1,6 @@
 date,message,files_changed,lines_added,lines_removed,link
+2026-12-27T12:49:45Z,Lighten the colours in the docs' table of sources,2,3,5,https://github.com/jasoncartwright/flatdata/commit/5bec88f161b6c673b92348aef84f0530495e5716
+2026-12-27T12:48:25Z,Colour the docs' table of sources,3,44,25,https://github.com/jasoncartwright/flatdata/commit/9e33350ceeb872fe78a9e9523c54fa0b477107c6
 2026-12-27T12:33:50Z,"Connect early to a file's site, and describe shared links",8,101,1,https://github.com/jasoncartwright/flatdata/commit/912c5ef1711a4be48bdca5d19dcd9fa29e4f9a54
 2026-12-27T12:02:18Z,Add a total to column summaries,5,107,16,https://github.com/jasoncartwright/flatdata/commit/a0431a541622a59bde98da90a21dd0f96a56c01f
 2026-12-27T12:01:36Z,Open files from the visitor's own device,28,623,86,https://github.com/jasoncartwright/flatdata/commit/0886d6388a2c0dc16f6585f72f928ff0aab06312
