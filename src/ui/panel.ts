@@ -13,18 +13,6 @@ function getDialog(): HTMLDialogElement {
 				created.close();
 			}
 		});
-		created.addEventListener("keydown", (event) => {
-			if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-				return;
-			}
-			const button = [...created.querySelectorAll("button")].find(
-				(one) => one.getAttribute("aria-keyshortcuts") === event.key,
-			);
-			if (button) {
-				event.preventDefault();
-				button.click();
-			}
-		});
 		created.addEventListener("close", () => {
 			stopPictures(created);
 		});
@@ -33,6 +21,20 @@ function getDialog(): HTMLDialogElement {
 	}
 	return dialog;
 }
+
+// A click in the panel leaves the focus on the page, so keys are listened for there.
+document.addEventListener("keydown", (event) => {
+	if (!dialog?.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+		return;
+	}
+	const button = [...dialog.querySelectorAll("button")].find(
+		(one) => one.getAttribute("aria-keyshortcuts") === event.key,
+	);
+	if (button) {
+		event.preventDefault();
+		button.click();
+	}
+});
 
 export function closePanel(): void {
 	dialog?.close();

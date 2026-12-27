@@ -2163,8 +2163,41 @@ input[type="checkbox"] {
 }
 
 .icon-button:disabled {
-	opacity: 0.4;
 	cursor: default;
+}
+
+/* The two arrows share a box. */
+.icon-button:is(.is-previous, .is-next) {
+	width: 37px;
+	border: 1px solid var(--field-line);
+	background: var(--field);
+	color: var(--ink);
+}
+
+.icon-button.is-previous {
+	border-right-color: var(--line);
+	border-radius: 6px 0 0 6px;
+}
+
+.icon-button.is-next {
+	margin-left: -8px;
+	border-left: 0;
+	border-radius: 0 6px 6px 0;
+}
+
+.icon-button:is(.is-previous, .is-next):hover:enabled {
+	background: var(--hover);
+}
+
+/* Fades only the arrow, so that the box stays whole. */
+.icon-button:disabled::before {
+	opacity: 0.35;
+}
+
+/* Keeps the outline above the other arrow. */
+.icon-button:focus-visible {
+	position: relative;
+	z-index: 1;
 }
 
 /* Lines the cross up with the text below it. */
