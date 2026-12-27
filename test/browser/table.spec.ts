@@ -35,6 +35,8 @@ test.describe("the table", () => {
 		web.put(PLACES_URL, placesCsv(20_000));
 		await page.goto(PLACES);
 		await expect(summaryOf(page)).toHaveText("20,000 rows, 5 columns");
+		// The table only has its full height once rows are drawn.
+		await expect(rowAt(page, 1)).toContainText("Place 1");
 		await page.locator(".scroller").evaluate((scroller) => {
 			scroller.scrollTop = scroller.scrollHeight;
 		});

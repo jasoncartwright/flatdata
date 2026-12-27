@@ -1,0 +1,39 @@
+# Keeps commits.csv, an example on the home page, up to date. It has a branch of its own, "data", so that
+# updating it doesn't add commits to main or deploy the site again.
+name: List commits
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - name: Update commits.csv on the data branch
+        run: |
+          if git show-ref --quiet refs/remotes/origin/data; then
+            git worktree add -B data ../data origin/data
+          else
+            git worktree add --orphan -b data ../data
+          fi
+          node scripts/list-commits.js > ../data/commits.csv
+          git -C ../data add commits.csv
+          if git -C ../data diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C ../data commit --quiet --message "Update commits.csv"
+          git push origin data
