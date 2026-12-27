@@ -5,7 +5,7 @@ import type { LoadErrorCode, Reply } from "../data/protocol.ts";
 import type { Embed } from "../embed.ts";
 import { findPlace } from "../sources/index.ts";
 import type { Place } from "../sources/source.ts";
-import { parseRowLink, rowHash, parseView, viewAddress } from "../view.ts";
+import { formatFor, parseRowLink, rowHash, parseView, viewAddress } from "../view.ts";
 import { formatCount, formatNumber, h } from "./dom.ts";
 import { createLoading } from "./loading.ts";
 import { loadMessage, messagePanel, retryButton } from "./messages.ts";
@@ -36,7 +36,7 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 		compare: undefined,
 		only: undefined,
 	};
-	const format = place.format ?? formatOf(path);
+	const format = formatFor(place.format ?? formatOf(path), view);
 	const row = parseRowLink(location.hash);
 	const link = openLink(viewAddress(address, view) + rowHash(row?.line, row?.isOpen));
 	const content = h("main", { class: "content is-table" });

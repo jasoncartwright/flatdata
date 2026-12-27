@@ -954,6 +954,18 @@ a.button:hover {
 	font-weight: 600;
 }
 
+.tabs .more-sheets {
+	padding-inline: 6px;
+	border-color: transparent;
+	color: var(--link);
+}
+
+.more-sheets::after {
+	margin-left: 4px;
+	font-size: 0.8em;
+	content: "\25BE" / "";
+}
+
 .tabs span {
 	margin-left: 8px;
 	color: var(--quiet);
@@ -984,6 +996,36 @@ a.button:hover {
 	display: flex;
 	gap: 16px;
 	margin-left: auto;
+}
+
+.sheet-about {
+	flex-wrap: nowrap;
+}
+
+.sheet-about .strip-end {
+	flex: none;
+}
+
+.sheet-title {
+	overflow: hidden;
+	color: var(--ink);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sheet-notes {
+	display: block;
+	overflow-y: auto;
+	max-height: 30vh;
+}
+
+.sheet-notes[hidden] {
+	display: none;
+}
+
+.sheet-notes p {
+	max-width: 75ch;
+	margin: 0 0 6px;
 }
 
 .strip .button {

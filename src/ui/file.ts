@@ -5,7 +5,7 @@ import type { ComparisonSummary } from "../data/compare.ts";
 import { FORMAT_NAMES, formatOf } from "../data/format.ts";
 import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
-import { parseRowLink, PREVIOUS, rowHash, viewAddress } from "../view.ts";
+import { formatFor, parseRowLink, PREVIOUS, rowHash, viewAddress } from "../view.ts";
 import type { RowLink, View } from "../view.ts";
 import { getToken } from "../sources/tokens.ts";
 import { accessButton } from "./access.ts";
@@ -19,6 +19,7 @@ import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.
 import type { Navigation, Screen } from "./navigation.ts";
 import { closeMenus } from "./menu.ts";
 import { closePanel } from "./panel.ts";
+import { asideMenu, sheetStrips } from "./sheets.ts";
 import { createSteps } from "./steps.ts";
 import type { Typing } from "./steps.ts";
 import { createTable } from "./table.ts";
@@ -75,7 +76,7 @@ export function renderFile(
 	let isOpen = true;
 	let refreshChanges: (() => void) | undefined;
 	let size: number | undefined;
-	const format = place.format ?? formatOf(path);
+	const format = formatFor(place.format ?? formatOf(path), start);
 	let fileName = fileNameOf(path);
 	const lists = versionListsOf(place);
 	const history =
@@ -197,6 +198,13 @@ export function renderFile(
 		content.replaceChildren(
 			...(tabs.length > 1 ? [tabBar] : []),
 			about,
+			...sheetStrips(tabs[current] ?? info, (isWhole) => {
+				const { version, compare, search, tab } = view;
+				const isWholeSheet = isWhole || undefined;
+				navigation.go(
+					viewAddress(address, { version, compare, search, tab, isWholeSheet, filters: {} }),
+				);
+			}),
 			...partStrips(info),
 			changes,
 			next.element,
@@ -216,7 +224,20 @@ export function renderFile(
 			return;
 		}
 		current = index;
-		const buttons = tabs.map(({ name = "", rowCount }, position) => {
+		const choose = (position: number): void => {
+			const { version, compare, search, isWholeSheet } = view;
+			// The columns it uses may not be in this list, so they are worked out again.
+			const map = view.map === undefined ? undefined : "";
+			const tab = tabs[position]?.name;
+			saveView({ version, compare, search, map, tab, isWholeSheet, filters: {} });
+			showTab(position);
+			tabBar.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+		};
+		const buttons = tabs.flatMap(({ name = "", rowCount, sheet }, position) => {
+			// Sheets that are out of the way only get a tab while they are open.
+			if (sheet?.isAside && position !== index) {
+				return [];
+			}
 			const button = h(
 				"button",
 				{ type: "button", "aria-pressed": position === index ? "true" : "false" },
@@ -224,16 +245,11 @@ export function renderFile(
 				h("span", {}, formatNumber(rowCount)),
 			);
 			button.addEventListener("click", () => {
-				const { version, compare, search } = view;
-				// The columns it uses may not be in this list, so they are worked out again.
-				const map = view.map === undefined ? undefined : "";
-				saveView({ version, compare, search, map, tab: name, filters: {} });
-				showTab(position);
-				tabBar.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+				choose(position);
 			});
-			return button;
+			return [button];
 		});
-		tabBar.replaceChildren(...buttons);
+		tabBar.replaceChildren(...buttons, ...asideMenu(tabs, index, choose));
 		drawTable(info);
 		requestComparison();
 	};
@@ -368,7 +384,11 @@ export function renderFile(
 		table?.goToRow(link);
 	};
 	const restore = (next: View, link?: RowLink): boolean => {
-		if (next.version !== view.version || next.compare !== view.compare) {
+		if (
+			next.version !== view.version ||
+			next.compare !== view.compare ||
+			next.isWholeSheet !== view.isWholeSheet
+		) {
 			// These need another version of the file.
 			return false;
 		}

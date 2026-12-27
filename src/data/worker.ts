@@ -68,9 +68,9 @@ function toSheet(table: Table, changes?: Sheet["changes"]): Sheet {
 }
 
 function describeSheet({ table, columns, places }: Sheet): TabInfo {
-	const { name, rows, totalRows, leftOut } = table;
+	const { name, rows, totalRows, leftOut, sheet } = table;
 	const hasPlaces = places !== undefined;
-	return { name, rowCount: rows.length, columns, hasPlaces, totalRows, leftOut };
+	return { name, rowCount: rows.length, columns, hasPlaces, totalRows, leftOut, sheet };
 }
 
 async function load(files: Array<FileRequest>): Promise<void> {
