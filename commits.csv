@@ -1,4 +1,5 @@
 date,message,files_changed,lines_added,lines_removed,link
+2026-12-27T13:47:58Z,Find the headings of CSV files that start with a title or notes,16,643,269,https://github.com/jasoncartwright/flatdata/commit/558779a3cdf18208ea09813f87d28e7e31da01bb
 2026-12-27T13:43:29Z,"Open KML, KMZ and GPX files",19,1133,13,https://github.com/jasoncartwright/flatdata/commit/caf3ebaf029a82ea0c59f9ae32c67e7a653eb1dd
 2026-12-27T13:11:51Z,Stop the accessibility checks running out of time,2,68,47,https://github.com/jasoncartwright/flatdata/commit/af38af10bcf11c0b51fd1cc485a30043547f2bea
 2026-12-27T13:08:14Z,Name both zip and gzip on the home page,1,1,1,https://github.com/jasoncartwright/flatdata/commit/9c5622ac6907cb136f076eb730b90f81f34e6c3f
