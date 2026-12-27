@@ -19,7 +19,7 @@ import { exportRows } from "./export.ts";
 import type { DataFormat } from "./format.ts";
 import { findPlaces, placesFrom } from "./places.ts";
 import type { Places } from "./places.ts";
-import type { Arrangement, FileRequest, Reply, Request, RowPlace, TabInfo } from "./protocol.ts";
+import type { Arrangement, FileSource, Reply, Request, RowPlace, TabInfo } from "./protocol.ts";
 import type { RowKey } from "./history.ts";
 import { LoadError } from "./load-error.ts";
 import { readFile } from "./read.ts";
@@ -73,7 +73,7 @@ function describeSheet({ table, columns, places }: Sheet): TabInfo {
 	return { name, rowCount: rows.length, columns, hasPlaces, totalRows, leftOut, sheet };
 }
 
-async function load(files: Array<FileRequest>): Promise<void> {
+async function load(files: FileSource): Promise<void> {
 	const { bytes, tables } = await readFile(files, fileFormat, (soFar, total) => {
 		send({ type: "progress", bytes: soFar, total });
 	});

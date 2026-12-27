@@ -232,7 +232,7 @@ export function ownerBar({ site, title, address, webUrl }: Owner): HTMLElement {
 }
 
 export function topBar(place: Place, settings: BarSettings): Bar {
-	const { access, path, title, homeAddress, site } = place;
+	const { access, path, title, homeAddress, site, webUrl } = place;
 	const accessButton = h("button", { type: "button", class: "access" }, "Token in use");
 	accessButton.addEventListener("click", () => {
 		if (access) {
@@ -242,14 +242,12 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 	const home = { class: "repo", href: homeAddress, title };
 	const name = wide(title);
 	const file = path === undefined ? undefined : filePart(place, settings.go);
+	const owner = [
+		h("a", home, name, h("span", { class: "narrow", "aria-hidden": "true" }, "…")),
+		h("span", { class: "slash", "aria-hidden": "true" }, "/"),
+	];
 	const crumbs =
-		file === undefined
-			? [h("a", home, title)]
-			: [
-					h("a", home, name, h("span", { class: "narrow", "aria-hidden": "true" }, "…")),
-					h("span", { class: "slash", "aria-hidden": "true" }, "/"),
-					file.element,
-				];
+		file === undefined ? [h("a", home, title)] : [...(place.file ? [] : owner), file.element];
 	const version = versionPicker(place, settings);
 	const compare = path === undefined ? undefined : comparePicker(place, settings);
 	const tools = [version, compare].flatMap((picker) => (picker ? [picker.element] : []));
@@ -260,7 +258,7 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 		h("div", { class: "crumbs" }, ...crumbs),
 		...(tools.length === 0 ? [] : [h("div", { class: "tools" }, ...tools)]),
 		...(access && getToken(access.host) !== undefined ? [accessButton] : []),
-		sourceLink(place.webUrl(settings.getView().version), site),
+		...(webUrl ? [sourceLink(webUrl(settings.getView().version), site)] : []),
 	);
 	return {
 		element,

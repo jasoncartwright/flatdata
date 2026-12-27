@@ -1,5 +1,7 @@
 import { parseEmbed } from "./embed.ts";
 import { findPlace } from "./sources/index.ts";
+import type { Found } from "./sources/index.ts";
+import { findLocal, hideQuery, keepFile, readAddress } from "./sources/local.ts";
 import { moveTab } from "./sources/sheets.ts";
 import { ignoreTokens } from "./sources/tokens.ts";
 import { plainBar } from "./ui/bar.ts";
@@ -9,6 +11,7 @@ import { renderFile } from "./ui/file.ts";
 import { renderFiles } from "./ui/files.ts";
 import { countVisits, countView, pushUncounted } from "./analytics.ts";
 import { startHome } from "./ui/home.ts";
+import { acceptDrops, forgottenMessage } from "./ui/own-file.ts";
 import { renderOwner } from "./ui/owner.ts";
 import { messagePanel } from "./ui/messages.ts";
 import type { Navigation, Screen } from "./ui/navigation.ts";
@@ -24,8 +27,26 @@ let screen: Screen | undefined;
 /** The address of the page being shown, without the row it points to. */
 let shown = "";
 
-function isSamePlace(before: URL | Location, after: URL | Location): boolean {
-	const [from, to] = [before, after].map(({ pathname, search }) => findPlace(pathname, search));
+/** The page's address, read the same way for files on the visitor's computer as for any other. */
+function here(): URL {
+	return readAddress(location.href);
+}
+
+function addressOf({ pathname, search }: URL): string {
+	return pathname + search;
+}
+
+/** This page's address, pointing to a row. */
+function rowAddress(line: number, isOpen?: boolean): string {
+	return hideQuery(addressOf(here()) + rowHash(line, isOpen));
+}
+
+function placeAt({ pathname, search }: URL): Found | "forgotten" {
+	return findLocal(pathname) ?? findPlace(pathname, search);
+}
+
+function isSamePlace(before: URL, after: URL): boolean {
+	const [from, to] = [placeAt(before), placeAt(after)];
 	return typeof from === "object" && typeof to === "object" && from.address === to.address;
 }
 
@@ -35,54 +56,60 @@ const OPENED_HERE = "row";
 const navigation: Navigation = {
 	go: (address) => {
 		countView(new URL(address, location.origin).pathname);
-		history.pushState(null, "", address);
+		history.pushState(null, "", hideQuery(address));
 		show();
 	},
 	replace: (address) => {
-		const before = new URL(location.href);
-		history.replaceState(null, "", address);
-		shown = location.pathname + location.search;
-		if (!isSamePlace(before, location)) {
+		const before = here();
+		history.replaceState(null, "", hideQuery(address));
+		shown = addressOf(here());
+		if (!isSamePlace(before, here())) {
 			show();
 		}
 	},
 	step: (address) => {
 		// A step that changes nothing would make the Back button seem broken.
-		if (new URL(address, location.origin).href !== location.href) {
-			pushUncounted(address);
-			shown = location.pathname + location.search;
+		if (new URL(hideQuery(address), location.origin).href !== location.href) {
+			pushUncounted(hideQuery(address));
+			shown = addressOf(here());
 		}
 	},
 	openRow: (line) => {
-		const hash = rowHash(line, true);
-		if (parseRowLink(location.hash)?.isOpen) {
-			history.replaceState(history.state, "", hash);
+		const address = rowAddress(line, true);
+		if (parseRowLink(here().hash)?.isOpen) {
+			history.replaceState(history.state, "", address);
 		} else {
-			pushUncounted(hash, OPENED_HERE);
+			pushUncounted(address, OPENED_HERE);
 		}
 	},
+	useFile: (file) => {
+		keepFile(file, location.pathname);
+		show();
+	},
 	closeRow: (line) => {
-		if (!parseRowLink(location.hash)?.isOpen) {
+		if (!parseRowLink(here().hash)?.isOpen) {
 			return;
 		}
 		if (history.state === OPENED_HERE) {
 			history.back();
 		} else {
 			// The visit began with this row open, so there is nothing here to go back to.
-			history.replaceState(null, "", rowHash(line));
+			history.replaceState(null, "", rowAddress(line));
 		}
 	},
 };
 
-function wrongAddress(text: string): Screen {
-	const home = h("a", { class: "button", href: "/" }, "Open something else");
-	const message = messagePanel({ title: "Address not recognised", text }, home);
+function messageScreen(message: HTMLElement): Screen {
 	const element = h("div", { class: "page" }, plainBar(), h("main", { class: "content" }, message));
 	return { element, close: () => undefined };
 }
 
 function render(): { title: string; screen: Screen } {
-	const place = findPlace(location.pathname, location.search);
+	const address = here();
+	const place = placeAt(address);
+	if (place === "forgotten") {
+		return { title: firstTitle, screen: messageScreen(forgottenMessage(navigation.useFile)) };
+	}
 	if (place === "home") {
 		if (!home) {
 			location.replace("/");
@@ -95,12 +122,14 @@ function render(): { title: string; screen: Screen } {
 			place === "incomplete"
 				? "Add the repository's name after its owner, such as flatdata.app/github.com/owner/repository."
 				: "It should be the address of a data file, a repository or a public Google Sheet.";
-		return { title: "Flat Data", screen: wrongAddress(text) };
+		const link = h("a", { class: "button", href: "/" }, "Open something else");
+		const message = messagePanel({ title: "Address not recognised", text }, link);
+		return { title: "Flat Data", screen: messageScreen(message) };
 	}
 	if ("listRepositories" in place) {
 		return { title: `${place.title} - Flat Data`, screen: renderOwner(place) };
 	}
-	const view = parseView(location.search, location.pathname);
+	const view = parseView(address.search, address.pathname);
 	const { path, title } = place;
 	return {
 		title: `${path ?? title} - Flat Data`,
@@ -112,10 +141,10 @@ function render(): { title: string; screen: Screen } {
 }
 
 function show(): void {
-	if (location.hash.includes("gid=")) {
+	if (here().hash.includes("gid=")) {
 		history.replaceState(null, "", moveTab(location.href));
 	}
-	shown = location.pathname + location.search;
+	shown = addressOf(here());
 	countView(location.pathname);
 	screen?.close();
 	const next = render();
@@ -124,6 +153,11 @@ function show(): void {
 	if (!screen.element.isConnected) {
 		app?.replaceChildren(screen.element);
 	}
+}
+
+function openFile(file: File): void {
+	navigation.go(keepFile(file));
+	scrollTo(0, 0);
 }
 
 function startSite(): void {
@@ -147,13 +181,14 @@ function startSite(): void {
 		}
 	});
 	addEventListener("popstate", (event) => {
-		const link = parseRowLink(location.hash);
-		const address = location.pathname + location.search;
+		const now = here();
+		const link = parseRowLink(now.hash);
+		const address = addressOf(now);
 		if (address === shown) {
 			screen?.goToRow?.(link);
 		} else if (
-			isSamePlace(new URL(shown, location.origin), location) &&
-			screen?.restore?.(parseView(location.search, location.pathname), link)
+			isSamePlace(new URL(shown, location.origin), now) &&
+			screen?.restore?.(parseView(now.search, now.pathname), link)
 		) {
 			shown = address;
 		} else {
@@ -164,8 +199,9 @@ function startSite(): void {
 		event.stopImmediatePropagation();
 	});
 	if (home) {
-		startHome(home, navigation.go);
+		startHome(home, navigation.go, openFile);
 	}
+	acceptDrops(openFile);
 	countVisits();
 	show();
 }

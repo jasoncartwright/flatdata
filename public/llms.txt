@@ -34,6 +34,7 @@ What can be opened:
 - Excel files get a tab for each sheet, and open on the first real table. A title or notes above the table are kept out of its rows, and headings on two rows are joined, such as `2024: Q1`. A sheet that isn't laid out as a table is shown as it is, with columns called `A`, `B`, `C` and so on.
 - Parquet columns of pictures, sound or other binary data are left out.
 - Access: the file's site has to let other sites read it, with an `Access-Control-Allow-Origin` header. All the sites named above and many open data sites do. There is no proxy for those that don't. A Google Sheet has to be shared with anyone who has the link.
+- Files on someone's own computer: they can choose or drop one on the home page. It stays in their browser, so it can't be linked to.
 - Nested JSON objects become columns with dots in their names, such as `address.town`.
 
 If the file's own address has a query string, leave it in place and add Flat Data's parameters after it: `https://flatdata.app/example.com/export?format=csv&id=3&sort=name,asc`. If one of the file's own parameters has the same name as one of Flat Data's, percent-encode the file's own query string, starting with its question mark: `https://flatdata.app/example.com/export%3Fsort%3Dprice?sort=name,asc`.

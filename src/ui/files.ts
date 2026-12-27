@@ -22,7 +22,7 @@ export function renderFiles(place: Place, view: View, { go, replace }: Navigatio
 		topBar(place, { getView: () => view, go }).element,
 		content,
 	);
-	const visit = h("a", { class: "button", href: place.webUrl() }, `View on ${site}`);
+	const visit = h("a", { class: "button", href: place.webUrl?.() }, `View on ${site}`);
 	let isOpen = true;
 
 	const show = async (): Promise<void> => {

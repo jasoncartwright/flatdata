@@ -9,6 +9,8 @@ export interface Navigation {
 	step: (address: string) => void;
 	/** Puts an open row in the address. The Back button closes it, however many rows were looked at. */
 	openRow: (line: number) => void;
+	/** Shows a file from the visitor's own computer on this page, in place of the one it was for. */
+	useFile: (file: File) => void;
 	/** Takes the open row out of the address again. */
 	closeRow: (line: number) => void;
 }

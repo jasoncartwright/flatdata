@@ -48,7 +48,7 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 
 	const visit = h(
 		"a",
-		{ class: "button", href: place.webUrl(view.version), ...NEW_TAB },
+		{ class: "button", href: place.webUrl?.(view.version), ...NEW_TAB },
 		`View on ${site}`,
 	);
 	if (!format && place.listFiles) {

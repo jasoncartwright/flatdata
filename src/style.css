@@ -250,6 +250,30 @@ a.button:hover {
 	background: var(--button-hover);
 }
 
+.address-error:empty {
+	min-height: 0;
+}
+
+.open-file {
+	color: var(--quiet);
+}
+
+/* While a file is held over the page. */
+.is-dropping body::after {
+	content: "Drop the file to open it";
+	position: fixed;
+	inset: 12px;
+	z-index: 4;
+	display: grid;
+	place-items: center;
+	border: 3px dashed var(--accent);
+	border-radius: calc(16px * var(--corner));
+	background: color-mix(in srgb, var(--page) 88%, transparent);
+	font-size: 24px;
+	font-weight: 700;
+	pointer-events: none;
+}
+
 .address-error,
 .form-error {
 	min-height: 1.5em;
@@ -322,10 +346,6 @@ a.button:hover {
 
 	.address-form .button {
 		padding-inline: 16px;
-	}
-
-	.address-error:empty {
-		min-height: 0;
 	}
 
 	.supported {
