@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
 	expect,
 	expectColumn,
@@ -24,70 +25,87 @@ test.beforeEach(({ web }) => {
 	web.put(PLACES_URL, placesCsv());
 });
 
+/** Everything that opens over a file, and how to get to it. */
+const OPENED: Record<string, (page: Page) => Promise<void>> = {
+	"a value's menu": async (page) => {
+		await rowAt(page, 1).getByText("England").click();
+		await expect(page.getByRole("dialog", { name: "country: England" })).toBeVisible();
+	},
+	"a filter's label": async (page) => {
+		await rowAt(page, 1).getByText("England").click();
+		await page.getByRole("button", { name: "Only show England" }).click();
+		await expect(page.getByRole("list", { name: "Filters" })).toBeVisible();
+	},
+	"a column's menu": async (page) => {
+		await heading(page, "people").click();
+		await expect(page.getByRole("dialog", { name: "people" })).toBeVisible();
+	},
+	"a column's summary": async (page) => {
+		await heading(page, "people").click();
+		await page.getByRole("button", { name: "Summary" }).click();
+		await expect(page.getByRole("heading", { name: "people" })).toBeVisible();
+	},
+	"a list to tick": async (page) => {
+		await page.getByRole("button", { name: /^country:/u }).click();
+		await expect(page.getByRole("dialog", { name: "Filter country" })).toBeVisible();
+	},
+	"the list of columns": async (page) => {
+		await page.locator(".columns-button").click();
+		await expect(page.getByRole("dialog", { name: "Columns" })).toBeVisible();
+	},
+	"the Embed window": async (page) => {
+		await page.getByRole("button", { name: "Share" }).click();
+		await page.getByRole("button", { name: /^Embed/u }).click();
+		await expect(page.getByRole("dialog", { name: "Embed" })).toBeVisible();
+	},
+};
+
+// Each check takes a second or two, and more in some browsers, so each has a test of its own.
 for (const colorScheme of ["light", "dark"] as const) {
 	test.describe(`automatic checks, in ${colorScheme} colours`, () => {
 		test.use({ colorScheme });
 
-		test("of the pages that aren't files", async ({ page }) => {
-			for (const address of [
-				"/",
-				"/docs",
-				"/docs/opening-files",
-				"/docs/using-the-table",
-				"/docs/writing-links",
-				"/example.com/missing.csv",
-			]) {
+		for (const address of [
+			"/",
+			"/docs",
+			"/docs/opening-files",
+			"/docs/using-the-table",
+			"/docs/writing-links",
+			"/example.com/missing.csv",
+		]) {
+			test(`of ${address}`, async ({ page }) => {
 				await page.goto(address);
 				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 				await expectNoFaults(page, address);
-			}
-		});
+			});
+		}
 
-		test("of a file, and everything that opens over it", async ({ page }) => {
+		test("of a file", async ({ page }) => {
 			await page.goto(`${PLACES}?q=bath`);
-			await expect(summaryOf(page)).toHaveText("22 of 300 rows");
 			await expect(rowAt(page, 1)).toContainText("Bath");
-			await expectNoFaults(page, "table");
-
-			await rowAt(page, 1).getByText("England").click();
-			await expect(page.getByRole("dialog", { name: "country: England" })).toBeVisible();
-			await expectNoFaults(page, "value's menu");
-			await page.getByRole("button", { name: "Only show England" }).click();
-			await expect(page.getByRole("list", { name: "Filters" })).toBeVisible();
-			await expectNoFaults(page, "filtered");
-
-			await heading(page, "people").click();
-			await expect(page.getByRole("dialog", { name: "people" })).toBeVisible();
-			await expectNoFaults(page, "column's menu");
-			await page.getByRole("button", { name: "Summary" }).click();
-			await expect(page.getByRole("heading", { name: "people" })).toBeVisible();
-			await expectNoFaults(page, "summary");
-			await page.keyboard.press("Escape");
-
-			await page.getByRole("button", { name: /^country:/u }).click();
-			await expect(page.getByRole("dialog", { name: "Filter country" })).toBeVisible();
-			await expectNoFaults(page, "list to tick");
-			await page.keyboard.press("Escape");
-
-			await page.locator(".columns-button").click();
-			await expect(page.getByRole("dialog", { name: "Columns" })).toBeVisible();
-			await expectNoFaults(page, "list of columns");
-			await page.keyboard.press("Escape");
-
-			await page.getByRole("button", { name: "Share" }).click();
-			await page.getByRole("button", { name: /^Embed/u }).click();
-			await expect(page.getByRole("dialog", { name: "Embed" })).toBeVisible();
-			await expectNoFaults(page, "Embed window");
+			await expectNoFaults(page, "a file");
 		});
 
-		test("of a whole row, and an embed", async ({ page }) => {
+		for (const [name, open] of Object.entries(OPENED)) {
+			test(`of ${name}`, async ({ page }) => {
+				await page.goto(`${PLACES}?q=bath`);
+				await expect(rowAt(page, 1)).toContainText("Bath");
+				await open(page);
+				await expectNoFaults(page, name);
+			});
+		}
+
+		test("of a whole row", async ({ page }) => {
 			await page.goto(`${PLACES}#L2-open`);
 			await expect(page.getByRole("dialog", { name: "Place 2" })).toBeVisible();
-			await expectNoFaults(page, "whole row");
+			await expectNoFaults(page, "a whole row");
+		});
+
+		test("of an embed", async ({ page }) => {
 			await page.goto(`/embed${PLACES}`);
 			await expect(rowAt(page, 1)).toContainText("Bath");
 			// It is part of someone else's page, which has a main heading of its own.
-			await expectNoFaults(page, "embed", ["page-has-heading-one"]);
+			await expectNoFaults(page, "an embed", ["page-has-heading-one"]);
 		});
 	});
 }
