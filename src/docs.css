@@ -155,15 +155,15 @@ body:has(.docs) {
 }
 
 .support .yes {
-	background: var(--added);
+	background: light-dark(#effaf3, #14261d);
 }
 
 .support .partly {
-	background: var(--partly);
+	background: light-dark(#fefae8, #29251a);
 }
 
 .support .no {
-	background: var(--removed);
+	background: light-dark(#fef4f3, #2b1b1b);
 }
 
 .docs thead th {
