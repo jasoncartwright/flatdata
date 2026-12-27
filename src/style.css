@@ -228,6 +228,25 @@ a.button:hover {
 	border-bottom: 1px solid var(--line);
 }
 
+.examples li {
+	position: relative;
+	column-gap: 12px;
+	padding-left: 24px;
+}
+
+.examples img {
+	position: absolute;
+	top: 14px;
+	left: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	/* GitHub's icon is nearly black. Its site uses a white one on dark pages too. */
+	.examples img[src$="/github.svg"] {
+		filter: brightness(0) invert(1);
+	}
+}
+
 .examples a,
 .files a {
 	font: 14px/1.6 var(--mono);
