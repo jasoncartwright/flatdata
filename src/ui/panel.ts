@@ -4,6 +4,20 @@ import { stopPictures } from "./pictures.ts";
 
 let dialog: HTMLDialogElement | undefined;
 
+/** Presses the button in the panel that a key stands for. */
+function pressKey(event: KeyboardEvent): void {
+	if (!dialog?.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+		return;
+	}
+	const button = [...dialog.querySelectorAll("button")].find(
+		(one) => one.getAttribute("aria-keyshortcuts") === event.key,
+	);
+	if (button) {
+		event.preventDefault();
+		button.click();
+	}
+}
+
 function getDialog(): HTMLDialogElement {
 	if (!dialog?.isConnected) {
 		const created = h("dialog", { class: "details", "aria-labelledby": "details-title" });
@@ -16,25 +30,14 @@ function getDialog(): HTMLDialogElement {
 		created.addEventListener("close", () => {
 			stopPictures(created);
 		});
+		// A click in the panel leaves the focus on the page, so keys are listened for there. Adding the
+		// same listener again does nothing.
+		document.addEventListener("keydown", pressKey);
 		document.body.append(created);
 		dialog = created;
 	}
 	return dialog;
 }
-
-// A click in the panel leaves the focus on the page, so keys are listened for there.
-document.addEventListener("keydown", (event) => {
-	if (!dialog?.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-		return;
-	}
-	const button = [...dialog.querySelectorAll("button")].find(
-		(one) => one.getAttribute("aria-keyshortcuts") === event.key,
-	);
-	if (button) {
-		event.preventDefault();
-		button.click();
-	}
-});
 
 export function closePanel(): void {
 	dialog?.close();
