@@ -11,6 +11,7 @@ describe("view", () => {
 			pinned: "naïve=yes",
 			map: "lat, north,lng",
 			pictures: ["image", "Logo, 50%"],
+			columns: ["Price, GBP", "naïve=yes"],
 			filters: { "50% & up": "a=b&c", count: "10,", kind: "=a,b\nc=d\n" },
 			compare: "previous",
 			matchBy: "",

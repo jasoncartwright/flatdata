@@ -1674,6 +1674,57 @@ del {
 	color: var(--ink);
 }
 
+/* The count of columns opens a list of them. */
+.columns-button,
+.more-button {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	color: var(--quiet);
+}
+
+.columns-button {
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+.more-button {
+	display: none;
+	padding: 5px 12px;
+	border: 1px solid var(--field-line);
+	border-radius: calc(6px * var(--corner));
+	background: var(--field);
+	color: var(--ink);
+}
+
+.columns-button::after,
+.more-button::after {
+	content: "";
+	width: 6px;
+	height: 6px;
+	margin-top: -4px;
+	border: solid var(--quiet);
+	border-width: 0 1.5px 1.5px 0;
+	transform: rotate(45deg);
+}
+
+.columns-button[hidden],
+.found-in:empty {
+	display: none;
+}
+
+.columns-button:is(:hover, [aria-expanded="true"]) {
+	color: var(--ink);
+}
+
+.found-in {
+	overflow: hidden;
+	max-width: 60ch;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /* Menus */
 
 .menu {
@@ -1714,6 +1765,81 @@ del {
 
 .menu-item[aria-selected="true"] {
 	background: var(--hover);
+}
+
+.column-find {
+	width: 100%;
+	margin-bottom: 6px;
+	padding: 5px 8px;
+	border: 1px solid var(--field-line);
+	border-radius: calc(5px * var(--corner));
+	background: var(--field);
+	color: var(--ink);
+}
+
+.column-list {
+	min-width: 260px;
+}
+
+.column-list li {
+	display: flex;
+}
+
+.column-list li[hidden] {
+	display: none;
+}
+
+.column-list .menu-item {
+	flex: 1;
+	min-width: 0;
+	font-weight: 600;
+}
+
+.column-list .is-hidden .menu-item {
+	color: var(--quiet);
+	font-weight: 400;
+}
+
+.column-list .link-button {
+	text-decoration: none;
+}
+
+.menu .link-button:disabled {
+	color: var(--quiet);
+	cursor: default;
+	opacity: 0.6;
+}
+
+.column-ends {
+	display: flex;
+	justify-content: space-between;
+}
+
+.menu .share-item {
+	display: block;
+	min-width: 250px;
+}
+
+.share-item :is(span, small) {
+	display: block;
+}
+
+.share-item span {
+	font-weight: 600;
+}
+
+.share-item small {
+	color: var(--quiet);
+	font-size: 13px;
+}
+
+a.menu-item {
+	color: inherit;
+	text-decoration: none;
+}
+
+.menu > p:empty {
+	display: none;
 }
 
 .menu-value {
@@ -1805,6 +1931,11 @@ input[type="checkbox"] {
 	color: var(--quiet);
 	text-align: center;
 	pointer-events: none;
+}
+
+/* The words let clicks through to the table behind them, but this is there to be pressed. */
+.no-rows button {
+	pointer-events: auto;
 }
 
 /* The map beside the table */
@@ -2684,6 +2815,49 @@ input[type="checkbox"] {
 
 	.changes .stop {
 		order: -1;
+	}
+
+	/* What there is no room for goes in the menu behind one button. */
+	.more-button {
+		display: flex;
+	}
+
+	.has-more .source,
+	.has-more .picker:not(.is-set) > .picker-button:not(.crumbs *),
+	.table > .strip .strip-end {
+		display: none;
+	}
+
+	/* Room for more of the file's name. */
+	.bar.has-more {
+		column-gap: 12px;
+	}
+
+	.has-more .crumbs {
+		gap: 5px;
+	}
+
+	.has-more .more-button {
+		padding-inline: 10px;
+	}
+
+	.has-more .tools {
+		gap: 0;
+	}
+
+	.has-more .tools .is-set + .is-set {
+		margin-left: 8px;
+	}
+
+	/* This leaves no gap, but a list opened from the menu can still be seen. */
+	.has-more .tools:not(:has(.is-set)) {
+		display: contents;
+	}
+
+	/* The map's button, which is only sometimes there, fits beside this. */
+	.table > .strip .search {
+		flex: 1 1 calc(100% - 90px);
+		width: auto;
 	}
 
 	.wide,

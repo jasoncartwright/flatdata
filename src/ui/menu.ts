@@ -59,6 +59,13 @@ export function closeMenus(): void {
 	}
 }
 
+/** What a menu opens beside when its own button isn't on show, as on a phone. */
+const standIns = new WeakMap<HTMLElement, HTMLElement>();
+
+export function setStandIn(button: HTMLElement, standIn: HTMLElement): void {
+	standIns.set(button, standIn);
+}
+
 export function menuButton(
 	button: HTMLButtonElement,
 	label: string,
@@ -76,7 +83,9 @@ export function menuButton(
 			button.setAttribute("aria-expanded", "false");
 		});
 		button.setAttribute("aria-expanded", "true");
-		menu.place(button.getBoundingClientRect());
+		const isOnShow = button.getClientRects().length > 0;
+		const beside = isOnShow ? button : (standIns.get(button) ?? button);
+		menu.place(beside.getBoundingClientRect());
 		menu.element.querySelector<HTMLElement>("input, button, a")?.focus();
 	};
 	// A click on the button also closes the menu, so remember whether it was open beforehand.

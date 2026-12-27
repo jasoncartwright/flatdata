@@ -69,7 +69,8 @@ test.describe("an embed", () => {
 
 	test("is set up in a window that gives the code for it", async ({ page }) => {
 		await page.goto(`${PLACES}?q=bath`);
-		await page.getByRole("button", { name: "Embed" }).click();
+		await page.getByRole("button", { name: "Share" }).click();
+		await page.getByRole("button", { name: /^Embed/u }).click();
 		const dialog = page.getByRole("dialog", { name: "Embed" });
 		const code = dialog.getByRole("textbox", { name: "Paste it into your page's HTML" });
 		await expect(code).toHaveValue(
@@ -86,5 +87,26 @@ test.describe("an embed", () => {
 		await dialog.getByRole("button", { name: "Close" }).click();
 		await expect(dialog).toBeHidden();
 		await expect(summaryOf(page)).toHaveText("22 of 300 rows");
+	});
+
+	test("has a window that Escape closes, though the preview could take the focus", async ({
+		page,
+	}) => {
+		await page.goto(PLACES);
+		await page.getByRole("button", { name: "Share" }).click();
+		await page.getByRole("button", { name: /^Embed/u }).click();
+		const dialog = page.getByRole("dialog", { name: "Embed" });
+		await expect(dialog.frameLocator("iframe").locator(".summary")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+	});
+
+	test("starts with the columns that are on show", async ({ page }) => {
+		await page.goto(`${PLACES}?showColumns=name,town`);
+		await page.getByRole("button", { name: "Share" }).click();
+		await page.getByRole("button", { name: /^Embed/u }).click();
+		await expect(page.getByRole("textbox", { name: "Paste it into your page's HTML" })).toHaveValue(
+			/\/embed\/example\.com\/places\.csv\?columns=name,town"/u,
+		);
 	});
 });

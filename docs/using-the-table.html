@@ -19,8 +19,9 @@
 			<h1>Using the table</h1>
 
 			<p>
-				The address of the page changes as you search, filter, sort, pin and show pictures, so you
-				can copy it at any time to share what you see.
+				The address of the page changes as you search, filter, sort, pin, hide columns and show
+				pictures, so you can copy it at any time to share what you see.
+				<a href="#share">Share</a> copies it for you.
 			</p>
 			<p>
 				Your browser's <strong>Back</strong> button undoes each of those changes, one at a time, and
@@ -31,6 +32,14 @@
 			<p>
 				The search box finds rows that have all of your words, in any column. Put a phrase in quotes
 				to keep its words together. Capitals don't matter.
+			</p>
+			<p>
+				The line above the table says which columns the words were found in. Click a column's name
+				there to go to it.
+			</p>
+			<p>
+				⌘F, or Ctrl+F on Windows and Linux, goes to the search box. Press it again for your
+				browser's own search, which only sees the rows on screen.
 			</p>
 
 			<h2 id="filter">Filter a column</h2>
@@ -68,8 +77,21 @@
 
 			<h2 id="pin">Pin a column</h2>
 			<p>
-				The first column stays in view when you scroll sideways. To keep a different one there,
-				click its name and choose <strong>Pin column</strong>.
+				The first column stays in view when you scroll sideways. If that only holds IDs and the file
+				has a column of names, the names stay instead. To keep a different one there, click its name
+				and choose <strong>Pin column</strong>.
+			</p>
+
+			<h2 id="columns">Find or hide columns</h2>
+			<p>
+				Click the number of columns above the table for a list of them all. Click a name to go to
+				that column, or <strong>Hide</strong> to take it out of the table. To keep only a few,
+				choose <strong>Hide all</strong>, which leaves one, then <strong>Show</strong> the ones you
+				want.
+			</p>
+			<p>
+				Searches still look in hidden columns, and opening a whole row still shows them. Hiding a
+				column doesn't keep it private, as anyone with the link can bring it back.
 			</p>
 
 			<h2 id="summary">Charts and column summaries</h2>
@@ -165,16 +187,22 @@
 			<h2 id="download">Download</h2>
 			<p>
 				<strong>Download</strong> saves the rows you've searched and filtered, in the order shown,
-				as CSV or JSON. If you're comparing versions, a Change column says what happened to each
-				row.
+				as CSV or JSON, without any columns you've hidden. If you're comparing versions, a Change
+				column says what happened to each row.
+			</p>
+
+			<h2 id="share">Share a link</h2>
+			<p>
+				<strong>Share</strong>, then <strong>Copy link</strong>, copies a link to what you're
+				looking at, and says what it keeps. On a phone, Share is under <strong>More</strong>.
 			</p>
 
 			<h2 id="embed">Embed it in your own page</h2>
 			<p>
-				<strong>Embed</strong> gives you a line of HTML that puts the table or map in a page on your
-				own site. Your search, filters and sorting carry over, and you can choose which columns to
-				show and how tall it is. Readers can search, sort by clicking a column's name, and click
-				rows.
+				<strong>Share</strong>, then <strong>Embed</strong>, gives you a line of HTML that puts the
+				table or map in a page on your own site. Your search, filters and sorting carry over, and
+				you can choose which columns to show and how tall it is. Readers can search, sort by
+				clicking a column's name, and click rows.
 			</p>
 			<p>
 				The embed reads the file from its own site each time, so it stays up to date. It only works

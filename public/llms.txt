@@ -55,13 +55,14 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 ### Arranging the table
 
 - `sort`: a column name, a comma, then `asc` or `desc`. Empty values always go last. Example: `?sort=name,desc`
-- `stickyColumnName`: the column that stays in view when scrolling sideways. It is the first column unless this is set. Leave the value empty for none.
+- `stickyColumnName`: the column that stays in view when scrolling sideways. Unless this is set, it is the first column, or a column of names if the first only holds IDs. Leave the value empty for none.
 - `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object. For Excel files, use the name of the sheet, such as `?tab=Table%201`.
 - `wholeSheet`: `true` shows every row of an Excel sheet, rather than the table found in it. The columns are then called `A`, `B`, `C` and so on. Example: `?tab=Table%201&wholeSheet=true`
 
 ### Showing pictures
 
 - `pictures`: the names of columns that hold web addresses of pictures, separated by commas, to show the pictures in the table instead of the addresses. Write a comma inside a name as `%252C`. Addresses that don't lead to a picture stay as links. Without it, pictures are only shown when someone opens a whole row. Example: `?pictures=image_url`
+- `showColumns`: the names of the only columns to show, separated by commas. Write a comma inside a name as `%252C`. Searches still look in every column. Example: `?showColumns=name,phone,email`
 
 ### Showing a map
 

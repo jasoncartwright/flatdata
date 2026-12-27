@@ -17,7 +17,7 @@ export interface View {
 	/** Shows every row of an Excel sheet as it is, rather than the table found in it. */
 	isWholeSheet?: boolean;
 	sort?: Sort;
-	/** The column kept in sight. Absent means the first, and empty means none. */
+	/** The column kept in sight. Absent means the usual one, and empty means none. */
 	pinned?: string;
 	/**
 	 * Shows a map, using these columns: "lat,lng", or one that holds both. Empty works them out, and
@@ -26,6 +26,8 @@ export interface View {
 	map?: string;
 	/** The columns whose links are shown as pictures. */
 	pictures?: Array<string>;
+	/** The only columns to show. Absent means all of them. */
+	columns?: Array<string>;
 	/** Words to find in any column. */
 	search?: string;
 	filters: Record<string, string>;
@@ -50,6 +52,7 @@ export const VIEW_PARAMS = [
 	"stickyColumnName",
 	"map",
 	"pictures",
+	"showColumns",
 	"filters",
 	"filename",
 	"compare",
@@ -128,6 +131,10 @@ export function parseView(search: string, pathname = ""): View {
 	if (pictures.length > 0) {
 		view.pictures = pictures;
 	}
+	const columns = splitNames(params.get("showColumns") ?? "");
+	if (columns.length > 0) {
+		view.columns = columns;
+	}
 	const words = params.get("q")?.trim();
 	if (words && isPageSearch(pathname)) {
 		view.search = words;
@@ -184,6 +191,9 @@ export function viewQuery(view: View): string {
 	}
 	if (view.pictures) {
 		params.set("pictures", joinNames(view.pictures));
+	}
+	if (view.columns) {
+		params.set("showColumns", joinNames(view.columns));
 	}
 	const filters = Object.entries(view.filters)
 		.filter(([, value]) => value !== "")

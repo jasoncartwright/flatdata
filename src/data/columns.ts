@@ -457,3 +457,25 @@ export function arrange(
 	// Rows with nothing to sort by go last, whichever way the column is sorted.
 	return [...filled, ...empty];
 }
+
+const NAME = /^(?:properties\.)?(?:full[ _-]?)?(?:name|title|label)$/iu;
+const ID_WORD = /(?:^|[ ._-])(?:id|uuid|guid|key|code|index)$/iu;
+/** Capitals matter here, or it would find one in "paid". */
+const ID_ENDING = /[a-z]I[Dd]$/u;
+
+/** The column that says what each row is called, or -1. */
+export function nameColumn(columns: Array<Column>): number {
+	return columns.findIndex(({ name }) => NAME.test(name));
+}
+
+/**
+ * The column to keep in sight when nobody has chosen one. That is the first, unless it only holds
+ * IDs and another says what the rows are called.
+ */
+export function usualPinned(columns: Array<Column>, shown: Array<number>): number {
+	const [first = -1] = shown;
+	const named = nameColumn(columns);
+	const { name = "" } = columns[first] ?? {};
+	const isId = ID_WORD.test(name) || ID_ENDING.test(name);
+	return isId && shown.includes(named) ? named : first;
+}

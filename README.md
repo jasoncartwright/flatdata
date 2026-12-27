@@ -158,8 +158,8 @@ leaving the page around it.
 
 ### Embeds
 
-`/embed/` in front of an address gives a plainer page, for an iframe on another site. The Embed link
-above a table writes the HTML (see `src/embed.ts`). In `public/_headers`, only these addresses may be
+`/embed/` in front of an address gives a plainer page, for an iframe on another site. Embed, in the
+Share menu above a table, writes the HTML (see `src/embed.ts`). In `public/_headers`, only these addresses may be
 framed, so nobody can put the rest of the site inside their own page. Embeds ignore access tokens and
 don't load fivebar.
 

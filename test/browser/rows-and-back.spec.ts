@@ -37,7 +37,7 @@ test.describe("the Back button", () => {
 		await expect(summaryOf(page)).toHaveText("22 of 300 rows");
 
 		await page.goBack();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		await expectColumn(page, 1, ["Place 300"]);
 		await page.goBack();
 		await expectColumn(page, 1, ["Place 1"]);
@@ -49,13 +49,13 @@ test.describe("the Back button", () => {
 
 	test("undoes a whole word at once, and empties the box", async ({ page }) => {
 		await page.goto(PLACES);
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		const search = page.getByRole("searchbox");
 		// Slower than the pause before a search starts, so there are several, but only one step.
 		await search.pressSequentially("bath", { delay: 300 });
 		await expect(summaryOf(page)).toHaveText("22 of 300 rows");
 		await page.goBack();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		await expect(search).toHaveValue("");
 	});
 
@@ -63,7 +63,7 @@ test.describe("the Back button", () => {
 		await page.goto("/");
 		await page.getByRole("textbox", { name: "flatdata.app/" }).fill(PLACES_URL);
 		await page.getByRole("button", { name: "Open", exact: true }).click();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		await page.goBack();
 		await expect(page.getByRole("heading", { name: "Flat Data" })).toBeVisible();
 		await expect(page).toHaveTitle("Flat Data: see any data file as a table");
@@ -98,7 +98,7 @@ test.describe("the Back button", () => {
 		await page.goBack();
 		await expect(openedRow(page, "Place 1")).toBeHidden();
 		await page.goBack();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		expect(await counted()).toBe(`/ ${PLACES}`);
 	});
 });

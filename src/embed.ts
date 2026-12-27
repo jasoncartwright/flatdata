@@ -57,6 +57,8 @@ export function embedAddress(address: string, view: View, choice: EmbedChoice): 
 	// Comparing needs lists of versions, which sites limit, so embeds leave it out.
 	const base = viewAddress(address, {
 		...view,
+		// An embed has a shorter name for this.
+		columns: undefined,
 		map: isMapOnly && view.map === "" ? undefined : view.map,
 		compare: undefined,
 		matchBy: undefined,

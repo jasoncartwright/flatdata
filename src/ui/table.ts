@@ -10,6 +10,7 @@ import {
 	isNameable,
 	MAX_DISTINCT,
 	textOf,
+	usualPinned,
 } from "../data/columns.ts";
 import type { Column, Suggestions } from "../data/columns.ts";
 import type { ChangeKind, ComparisonSummary, RowChange } from "../data/compare.ts";
@@ -20,7 +21,9 @@ import type { EmbedChoice } from "../embed.ts";
 import type { RowLink, Sort, View } from "../view.ts";
 import { columnMenu } from "./column-menu.ts";
 import { describeValues, fillChart, showSummary } from "./column-summary.ts";
+import { columnsList } from "./columns-list.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
+import type { Kind } from "./embed-dialog.ts";
 import { createFilter, createSearch, filterParts, valueList } from "./filters.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { createMap } from "./map.ts";
@@ -30,6 +33,7 @@ import type { Menu } from "./menu.ts";
 import { stopPictures, thumbnail } from "./pictures.ts";
 import { onPanelClosed } from "./panel.ts";
 import { showRow } from "./row-details.ts";
+import { shareMenu } from "./share.ts";
 import type { Typing } from "./steps.ts";
 
 const ROW_HEIGHT = 32;
@@ -47,6 +51,10 @@ const CHARACTER_WIDTH = 7.7;
 const CELL_PADDING = 26;
 /** Room beside a column's name for the arrows that show it is sorted and has a menu. */
 const HEADER_EXTRAS = 58;
+/** When more columns than this hold what was searched for, all but the first go in a menu. */
+const MAX_FOUND_NAMES = 2;
+/** Where ⌘F finds, and Ctrl+F moves along the text being typed. */
+const IS_APPLE = /Mac|iPhone|iPad/u.test(navigator.platform);
 
 interface TableSettings {
 	tab: number;
@@ -62,8 +70,8 @@ interface TableSettings {
 	send: (request: Request) => void;
 	/** Absent when the file has no earlier versions to look through. */
 	showHistory?: (request: RowHistoryRequest) => void;
-	/** Opens the window that gives the code to embed this. */
-	showEmbed?: () => void;
+	/** Opens the window that gives the code to embed this. Absent when nobody else could open it. */
+	showEmbed?: (kind?: Kind) => void;
 	/** Set when this is in someone else's page, which gets a plainer table. */
 	embed?: EmbedChoice;
 	/**
@@ -78,6 +86,8 @@ interface TableSettings {
 
 export interface TableHandle {
 	element: HTMLElement;
+	/** The buttons at the end of the line above the table. A phone has them in a menu instead. */
+	actions: Array<HTMLButtonElement>;
 	receive: (reply: Reply) => void;
 	/** Shows the rows in a way that was set somewhere else, without calling onChange. */
 	setView: (view: View, link?: RowLink) => void;
@@ -173,13 +183,21 @@ export function createTable({
 	let rowHeight = ROW_HEIGHT;
 	/** The columns whose links are shown as pictures. */
 	let pictured = new Set<number>();
-	const chosen = columns.flatMap(({ name }, index) =>
-		embed?.columns?.includes(name) ? [index] : [],
-	);
 	/** The columns to show. If none of those asked for are in the file, that is all of them. */
-	const shown = chosen.length === 0 ? columns.map((_, index) => index) : chosen;
-	const shownColumns = shown.flatMap((index) => columns[index] ?? []);
-	const pickShown = (row: Array<Cell>): Array<Cell> => shown.map((index) => row[index] ?? null);
+	const shownIn = (next: View): Array<number> => {
+		const names = embed?.columns ?? next.columns;
+		const chosen = columns.flatMap(({ name }, index) => (names?.includes(name) ? [index] : []));
+		return chosen.length === 0 ? columns.map((_, index) => index) : chosen;
+	};
+	let shown = shownIn(view);
+	/**
+	 * The columns that a whole row and the map have. An embed keeps to those its page asked for. Here
+	 * hiding a column only takes it out of the table.
+	 */
+	const detailed = embed ? shown : columns.map((_, index) => index);
+	const detailedColumns = detailed.flatMap((index) => columns[index] ?? []);
+	const pickDetailed = (row: Array<Cell>): Array<Cell> =>
+		detailed.map((index) => row[index] ?? null);
 	let current = view;
 	let openColumn: OpenColumn | undefined;
 	let version = 0;
@@ -212,13 +230,34 @@ export function createTable({
 	const newColumns = new Set(comparison?.addedColumns);
 	const charted = new Set<number>();
 	const download = downloadButton((format) => {
-		send({ type: "export", version, format });
+		const only = shown.length === columns.length ? undefined : shown;
+		send({ type: "export", version, format, only });
 	});
-	const embedButton = h("button", { type: "button", class: "link-button" }, "Embed");
-	embedButton.hidden = !showEmbed;
-	embedButton.addEventListener("click", () => {
-		showEmbed?.();
-	});
+	const shareButton = h("button", { type: "button", class: "link-button" }, "Share");
+	shareButton.hidden = !showEmbed;
+	if (showEmbed) {
+		menuButton(shareButton, "Share", (close) => shareMenu(current, showEmbed, close));
+	}
+	/** An embed is only for reading, and one column leaves nothing to choose. */
+	const canChooseColumns = !embed && columns.length > 1;
+	const columnsButton = h("button", { type: "button", class: "columns-button" });
+	columnsButton.hidden = !canChooseColumns;
+	menuButton(columnsButton, "Columns", (close) =>
+		columnsList({
+			columns,
+			getShown: () => shown,
+			show: showColumns,
+			getKept: () => {
+				const pinned = pinnedIndex();
+				return pinned === -1 ? (shown[0] ?? 0) : pinned;
+			},
+			go: goToColumn,
+			close,
+		}),
+	);
+	/** Says which columns a search found its words in, as they may be a long way across. */
+	const foundIn = h("p", { class: "found-in" });
+	let isFoundAsked = false;
 	const headerRow = h("div", { class: "row header", role: "row", "aria-rowindex": 1 });
 	const body = h("div", { class: "body", role: "rowgroup" });
 	const empty = h("p", { class: "no-rows" });
@@ -235,7 +274,6 @@ export function createTable({
 			role: "table",
 			tabindex: 0,
 			"aria-label": "Data",
-			"aria-colcount": shown.length + 1,
 		},
 		canvas,
 	);
@@ -249,10 +287,12 @@ export function createTable({
 			search.element,
 			mapButton,
 			summary,
+			columnsButton,
+			foundIn,
 			lineNotice,
 			filterChips,
 			clearButton,
-			h("span", { class: "strip-end" }, embedButton, download),
+			h("span", { class: "strip-end" }, shareButton, download),
 		),
 		split,
 	);
@@ -262,12 +302,12 @@ export function createTable({
 		if (current.pinned === "") {
 			return -1;
 		}
-		const [first = -1] = shown;
+		const usual = usualPinned(columns, shown);
 		if (current.pinned === undefined) {
-			return first;
+			return usual;
 		}
 		const named = columns.findIndex(({ name }) => name === current.pinned);
-		return named === -1 || shown.includes(named) ? named : first;
+		return named === -1 || shown.includes(named) ? named : usual;
 	};
 	const headerCells = new Map<number, HeaderCell>();
 	const drawnRows = new Map<number, HTMLElement>();
@@ -276,6 +316,8 @@ export function createTable({
 	let lefts: Array<number> = [];
 
 	const layOutColumns = (): void => {
+		shown = shownIn(current);
+		scroller.setAttribute("aria-colcount", String(shown.length + 1));
 		pictured = new Set(
 			shown.filter((index) => current.pictures?.includes(columns[index]?.name ?? "")),
 		);
@@ -319,7 +361,7 @@ export function createTable({
 		mapButton.setAttribute("aria-pressed", String(isWanted));
 		if (isWanted && !map) {
 			map = createMap({
-				columns: shownColumns,
+				columns: detailedColumns,
 				isEmbedded: embed !== undefined,
 				choose: (setting) => {
 					change({ ...current, map: setting });
@@ -372,6 +414,7 @@ export function createTable({
 			updateMap();
 		}
 		if (isSameRows) {
+			describeColumns();
 			schedule();
 			if (rowHeight !== oldHeight) {
 				// The page has to be its new height before it can be scrolled back to the same row.
@@ -454,7 +497,7 @@ export function createTable({
 					close,
 					setSort,
 					togglePin: () => {
-						const pinned = index === 0 ? undefined : name;
+						const pinned = index === usualPinned(columns, shown) ? undefined : name;
 						change({ ...current, pinned: isPinned ? "" : pinned });
 					},
 					showSummary: () => {
@@ -721,17 +764,89 @@ export function createTable({
 		return chips.length;
 	};
 
+	function describeColumns(): void {
+		columnsButton.textContent =
+			shown.length === columns.length
+				? formatCount(columns.length, "column")
+				: `${formatNumber(shown.length)} of ${formatCount(columns.length, "column")}`;
+	}
+
+	const nameAt = (index: number): string => columns[index]?.name ?? "";
+	/** Names the columns that a search found its words in. Each name goes to its column. */
+	const showFoundIn = (found: Array<number>): void => {
+		const isLong = found.length > MAX_FOUND_NAMES;
+		const names = found.slice(0, isLong ? 1 : undefined).map((index) => {
+			const button = h("button", { type: "button", class: "link-button" }, nameAt(index));
+			button.addEventListener("click", () => {
+				goToColumn(index);
+			});
+			return button;
+		});
+		const others = found.slice(names.length);
+		const more = h(
+			"button",
+			{ type: "button", class: "link-button" },
+			`${formatNumber(others.length)} more`,
+		);
+		menuButton(more, "Other columns it was found in", (close) => [
+			h(
+				"div",
+				{ class: "menu-scroll" },
+				...others.map((index) => {
+					const item = h("button", { type: "button", class: "menu-item" }, nameAt(index));
+					item.addEventListener("click", () => {
+						close();
+						goToColumn(index);
+					});
+					return item;
+				}),
+			),
+		]);
+		const parts = others.length === 0 ? names : [...names, more];
+		foundIn.replaceChildren(
+			...parts.flatMap((part, at) => [at === 0 ? "Found in " : " and ", part]),
+		);
+	};
+
+	/** Says why there are no rows, with a way to get them back. */
+	const describeNone = (filters: number): void => {
+		if (rowCount === 0) {
+			empty.replaceChildren("This file has no rows.");
+			return;
+		}
+		const causes = [
+			...(current.search === undefined ? [] : ["search"]),
+			...(filters === 0 ? [] : [filters === 1 ? "filter" : "filters"]),
+		];
+		if (causes.length === 0) {
+			empty.replaceChildren("No rows match.");
+			return;
+		}
+		const [first = ""] = causes;
+		const label = causes.length === 1 ? `Clear ${first}` : "Clear both";
+		const clear = h("button", { type: "button", class: "link-button" }, label);
+		clear.addEventListener("click", () => {
+			search.show("");
+			change({ ...current, search: undefined, filters: {} });
+			scroller.focus();
+		});
+		empty.replaceChildren(`No rows match your ${causes.join(" and ")}. `, clear);
+	};
+
 	const describe = (): void => {
 		const filters = drawFilterChips();
 		const isPartial = filters > 0 || current.search !== undefined || current.only !== undefined;
 		const total = formatCount(rowCount, "row");
 		summary.textContent = isPartial
 			? `${formatNumber(count)} of ${total}`
-			: `${total}, ${formatCount(columns.length, "column")}`;
+			: canChooseColumns
+				? total
+				: `${total}, ${formatCount(columns.length, "column")}`;
+		describeColumns();
 		// One filter can be removed where it is named.
 		clearButton.hidden = filters < 2;
 		download.hidden = count === 0;
-		empty.textContent = rowCount === 0 ? "This file has no rows." : "No rows match.";
+		describeNone(Object.values(current.filters).filter((value) => value !== "").length);
 		empty.hidden = count > 0;
 		scroller.setAttribute("aria-rowcount", String(count + 1));
 	};
@@ -840,6 +955,25 @@ export function createTable({
 			scroller.scrollLeft = first.left - Math.max(0, (room - (first.right - first.left)) / 2);
 		}
 	};
+
+	const showColumns = (wanted: Array<number>): void => {
+		const names = columns.flatMap(({ name }, index) => (wanted.includes(index) ? [name] : []));
+		change({ ...current, columns: names.length === columns.length ? undefined : names });
+	};
+
+	function goToColumn(index: number): void {
+		if (!shown.includes(index)) {
+			showColumns([...shown, index]);
+		}
+		// The table has to be its full width before it can be scrolled.
+		draw();
+		scrollToColumn([index]);
+		draw();
+		headerCells
+			.get(index)
+			?.element.querySelector<HTMLElement>(".column-name")
+			?.focus({ preventScroll: true });
+	}
 
 	const moveTo = (index: number, isCentred = false): void => {
 		activeRow = Math.max(0, Math.min(index, count - 1));
@@ -951,6 +1085,23 @@ export function createTable({
 		change({ ...current, filters: {} });
 		scroller.focus();
 	});
+	const onFindKey = (event: KeyboardEvent): void => {
+		const isFind =
+			event.key.toLowerCase() === "f" &&
+			(IS_APPLE ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
+			!event.altKey &&
+			!event.shiftKey;
+		// Pressing it again gives the browser's own search. That only sees the rows on screen.
+		const isHere = document.activeElement === search.element;
+		if (isFind && !isHere && document.querySelector("dialog[open]") === null) {
+			event.preventDefault();
+			search.element.focus();
+			search.element.select();
+		}
+	};
+	if (!embed) {
+		document.addEventListener("keydown", onFindKey);
+	}
 	const resize = new ResizeObserver(schedule);
 	resize.observe(scroller);
 
@@ -960,6 +1111,7 @@ export function createTable({
 
 	return {
 		element,
+		actions: [shareButton, download],
 		receive: (reply) => {
 			if (!("version" in reply) || reply.version !== version) {
 				return;
@@ -972,6 +1124,8 @@ export function createTable({
 				blocks = new Map();
 				requested.clear();
 				charted.clear();
+				isFoundAsked = false;
+				showFoundIn([]);
 				clearRows();
 				describe();
 				showLine(true);
@@ -987,6 +1141,11 @@ export function createTable({
 					blocks.clear();
 				}
 				blocks.set(reply.block, { rows: reply.rows, changes: reply.changes });
+				if (canChooseColumns && current.search !== undefined && !isFoundAsked) {
+					// The rows come first, as this can take a moment in a long file.
+					isFoundAsked = true;
+					send({ type: "found", version, search: current.search });
+				}
 				for (const [index, row] of drawnRows) {
 					if (Math.floor(index / BLOCK) === reply.block) {
 						row.remove();
@@ -1011,6 +1170,8 @@ export function createTable({
 						setFilter(column.name, value);
 					});
 				}
+			} else if (reply.type === "found") {
+				showFoundIn(reply.columns);
 			} else if (reply.type === "suggested") {
 				headerCells.get(reply.column)?.suggest?.(reply.words, reply.suggestions);
 			} else if (reply.type === "step") {
@@ -1026,19 +1187,19 @@ export function createTable({
 				map?.show(reply, wanted !== fitted);
 				fitted = wanted;
 			} else if (reply.type === "row" && reply.isForMap) {
-				map?.describe(reply.index, pickShown(reply.row));
+				map?.describe(reply.index, pickDetailed(reply.row));
 			} else if (reply.type === "exported") {
 				saveFile(reply.blob, `${getFileName()}.${reply.format}`);
 			} else if (reply.index === opening) {
 				opening = undefined;
 				showRow({
-					columns: shownColumns,
-					row: pickShown(reply.row),
+					columns: detailedColumns,
+					row: pickDetailed(reply.row),
 					change: reply.change,
 					index: reply.index,
 					count,
 					search: current.search,
-					column: clickedColumn === undefined ? undefined : shown.indexOf(clickedColumn),
+					column: clickedColumn === undefined ? undefined : detailed.indexOf(clickedColumn),
 					pictures: current.pictures,
 					key: reply.key,
 					showHistory,
@@ -1082,6 +1243,7 @@ export function createTable({
 			openColumn?.close();
 			valueMenu?.close();
 			resize.disconnect();
+			document.removeEventListener("keydown", onFindKey);
 			map?.close();
 			cancelAnimationFrame(frame);
 		},
