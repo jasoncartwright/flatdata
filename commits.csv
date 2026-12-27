@@ -1,0 +1,81 @@
+date,message,files_changed,lines_added,lines_removed,link
+2026-12-27T11:55:40Z,"Give Firefox a pretend screen in the checks, so that it can draw maps",2,5,2,https://github.com/jasoncartwright/flatdata/commit/50dab3552af2d46a4f61be949c9e392ebddfa178
+2026-12-27T11:53:50Z,Get the browser tests working in Firefox,4,29,8,https://github.com/jasoncartwright/flatdata/commit/ad8d78c9837998200fd851f3cde70b371bfec0a5
+2026-12-27T11:53:17Z,"Give the commits' dates in full, with their time zone",1,1,1,https://github.com/jasoncartwright/flatdata/commit/c0eb4e2d4794f6803ffbf63fe08e2a4c5e5be776
+2026-12-27T11:52:45Z,"Add this repository's commits as an example, kept up to date",4,85,0,https://github.com/jasoncartwright/flatdata/commit/7d7e56043c55b78b016236f35dafa2033c376417
+2026-12-27T11:50:13Z,Click a column's arrow itself in the browser tests,2,11,1,https://github.com/jasoncartwright/flatdata/commit/278a36843d2465b1eb09ff181af9e1160db3d037
+2026-12-27T11:48:52Z,Lay the top of the home page out in three columns,2,179,51,https://github.com/jasoncartwright/flatdata/commit/761fae15a1b1dfd21cfec7c2ed873e73c5579683
+2026-12-27T11:48:27Z,"Test the site in real browsers, and fix two bugs the tests found",30,1919,84,https://github.com/jasoncartwright/flatdata/commit/43f77731afa39c8285c179cf7f4daf293c823811
+2026-12-27T11:40:53Z,Open Excel files on their first real table,22,1313,39,https://github.com/jasoncartwright/flatdata/commit/da0a04ecefcc731b7befae169d3d3caa9aa8f1d1
+2026-12-27T11:26:38Z,Open JSON Lines and gzipped files,13,266,18,https://github.com/jasoncartwright/flatdata/commit/c86ed5de5a716a7369245be76a36c71869422f35
+2026-12-27T11:24:48Z,"Keep Right now to live data, and spread the examples across more owners",5,98,90,https://github.com/jasoncartwright/flatdata/commit/ee15598a1130d0e8ec52a1c3bc8d9436a1ab81ac
+2026-12-27T11:17:57Z,Load pictures only when they are near the screen,1,6,1,https://github.com/jasoncartwright/flatdata/commit/c8f8d90618b96b82257047f8028121ca9802d055
+2026-12-27T11:12:39Z,Give an open row its own link,13,167,62,https://github.com/jasoncartwright/flatdata/commit/62705670b50feca367c64c9c56bac86f2ca6190d
+2026-12-27T11:12:20Z,"Follow the corner rule, and add the key listener with the panel",2,20,17,https://github.com/jasoncartwright/flatdata/commit/acce3bb94e3797b9f1c8e205071de58c1a06b3b9
+2026-12-27T11:11:44Z,"Join the arrows in one box, and listen for keys wherever the focus is",2,48,13,https://github.com/jasoncartwright/flatdata/commit/1065b75c5644c3b3c6882fef140e71925cc7b3cd
+2026-12-27T11:10:51Z,"Use icons for the panel's buttons, and arrow keys to change row",6,88,9,https://github.com/jasoncartwright/flatdata/commit/d62ddb4aff479b66440471ae21d42eca854892ee
+2026-12-27T11:09:25Z,Use squircle corners where the browser supports them,2,59,42,https://github.com/jasoncartwright/flatdata/commit/ef47e478b179bde10829a6847aa65df8d47a0330
+2026-12-27T11:09:24Z,"Use examples from more places, and more with pictures",6,45,39,https://github.com/jasoncartwright/flatdata/commit/a14d6a88344c491403bb1cb8c50b00ae64405ec1
+2026-12-27T11:09:17Z,"Use search, time, fieldset and list elements where they fit",12,81,25,https://github.com/jasoncartwright/flatdata/commit/b8681d3247ddd9a840ec74115c6142c763789c2c
+2026-12-27T11:05:18Z,Add paintings with pictures to the home page examples,5,68,8,https://github.com/jasoncartwright/flatdata/commit/8c3a1ea39d081bfdc8510f61fdfd3245a96cdec1
+2026-12-27T10:55:09Z,Show pictures from links in the row panel and the table,18,325,33,https://github.com/jasoncartwright/flatdata/commit/4256066894cdc76710b660161466fdf82bcf0c44
+2026-12-27T10:53:59Z,Make the home page credit line smaller and grey,2,9,3,https://github.com/jasoncartwright/flatdata/commit/057338389b87f8f3fe97279e207c02c473048920
+2026-12-27T10:47:25Z,Regroup the examples into more interesting categories,2,117,113,https://github.com/jasoncartwright/flatdata/commit/742fe688c51b362b54b77e06c4cb0656433894e4
+2026-12-27T10:43:26Z,Put the home page examples into tabs and add more,6,236,32,https://github.com/jasoncartwright/flatdata/commit/0c028f0fa3a4507b2ae51e87c1c5ade9c62b7b5b
+2026-12-27T10:14:51Z,List the parameters old flatgithub.com links can use,1,47,3,https://github.com/jasoncartwright/flatdata/commit/31ed1c01c41f4578cdef0bd10a7edccc01f1e0a3
+2026-12-27T10:05:41Z,Tighten the home page text and credit its inspirations,2,13,3,https://github.com/jasoncartwright/flatdata/commit/bc6fd9d4f0125fe3ea2ac27da55a3b9be66bed20
+2026-12-27T09:57:06Z,Open a list from a label that stands for several values,6,117,13,https://github.com/jasoncartwright/flatdata/commit/d9c569c603ded5d49dbe2ab8178840c6f710bfcb
+2026-12-27T09:56:40Z,Make the Back button undo changes to the table,11,259,46,https://github.com/jasoncartwright/flatdata/commit/a91a73b711ebebc8483dbb01e955b1875659514f
+2026-12-27T09:48:19Z,Make the arrow beside a column's name clickable,1,2,0,https://github.com/jasoncartwright/flatdata/commit/d55f3bf214c3c025011758d7e56e66d481b73b46
+2026-12-27T09:45:09Z,Show each column's filter all the time again,7,172,154,https://github.com/jasoncartwright/flatdata/commit/0fe443a9a0d0e103b02c0b23f3d91076e64b9fd1
+2026-12-27T09:34:41Z,Keep the filter box for typing only,2,2,13,https://github.com/jasoncartwright/flatdata/commit/2e7c8b1143dbf8d42458ac7fd5f0c916b9eca81f
+2026-12-27T09:33:29Z,"Name the column in every filter label, and set the value apart",4,40,25,https://github.com/jasoncartwright/flatdata/commit/13c0e2599f9c85cdee1f5bca923d980539ef393e
+2026-12-27T09:29:28Z,Put everything about a column behind its name,8,355,290,https://github.com/jasoncartwright/flatdata/commit/d0039225c5bf3857be47a647ee3d2e246c013d46
+2026-12-27T09:22:08Z,"Show only a value, or hide it, from the table or the filter",14,748,140,https://github.com/jasoncartwright/flatdata/commit/ab409fc164f528d676391b26b052c87927218f1c
+2026-12-27T08:59:43Z,Add filters that hide rows,8,146,20,https://github.com/jasoncartwright/flatdata/commit/e9771223c097a8f332af55c0307929a09645c8e2
+2026-12-27T08:42:25Z,Open and sort big files faster,4,157,49,https://github.com/jasoncartwright/flatdata/commit/fe62a02fc4952a9e5e560f883093b5ea18643c95
+2026-12-27T08:39:25Z,Tighten the spacing in the footer's repo link,2,6,1,https://github.com/jasoncartwright/flatdata/commit/d2f32e552d5216884b713ba7352bb3461bf0bde6
+2026-12-27T08:37:57Z,Show each example's site icon on the home page,12,57,2,https://github.com/jasoncartwright/flatdata/commit/12bd77fb7cfeccb5998e2ead03ddd9c3e192401c
+2026-12-27T08:32:19Z,Put percentages before counts in column summaries,2,34,17,https://github.com/jasoncartwright/flatdata/commit/76de6090fd9c80da98f24694467df4c62fb26dac
+2026-12-27T08:25:08Z,Show percentages in column summaries,5,54,7,https://github.com/jasoncartwright/flatdata/commit/205c2653037d7ec6124a8c7db7a69c792048e5fb
+2026-12-26T21:09:39Z,Keep the Embed window one size and centre the badge,2,19,5,https://github.com/jasoncartwright/flatdata/commit/cd7a4516d1c3648e41c7a1a8688b82d92eac8dca
+2026-12-26T20:56:13Z,Add embeds for other people's pages,17,989,47,https://github.com/jasoncartwright/flatdata/commit/7d9f35191480a1445bd9f10f7246ecc0099b0cf1
+2026-12-26T20:50:27Z,Open Parquet files,82,11189,106,https://github.com/jasoncartwright/flatdata/commit/bff85e7885a4ba6098851ac1522e67a6cb9035bf
+2026-12-26T20:46:45Z,"Add an ""Open in Flat Data"" badge",6,92,0,https://github.com/jasoncartwright/flatdata/commit/c00b5dbe3d1204d47f739f64dc1ca490df0d5baf
+2026-12-26T19:57:17Z,Make the map's dots red,1,7,7,https://github.com/jasoncartwright/flatdata/commit/c86e12fe82e1f5839a331503c3cb583e81f30c42
+2026-12-26T19:40:27Z,Make the map's dots purple,1,9,3,https://github.com/jasoncartwright/flatdata/commit/765686b577bc04fb84cf373c76e4c3d13da32d38
+2026-12-26T19:18:33Z,Show rows on a map beside the table,26,2652,24,https://github.com/jasoncartwright/flatdata/commit/6763c9a8971bb8368450c7dc8fca4c4f50056408
+2026-12-26T18:47:28Z,Show more varied examples on the home page,1,35,17,https://github.com/jasoncartwright/flatdata/commit/d178969536a29e36db55f554c6f15ec0ed5a59c1
+2026-12-26T18:45:12Z,Split the docs into pages with a list of them on the left,14,1094,754,https://github.com/jasoncartwright/flatdata/commit/777eaad2d3a76e993293da21b97ebea42667c5ad
+2026-12-26T18:09:39Z,Describe the five new sources on the docs page,1,111,16,https://github.com/jasoncartwright/flatdata/commit/075abf99c07edc70b6954730c40aa8db4e48577f
+2026-12-26T18:07:22Z,Say more plainly when something isn't public,1,1,1,https://github.com/jasoncartwright/flatdata/commit/dab4305c44e02b9000a34fa4d2a5baaeaa1de90c
+2026-12-26T18:02:09Z,"Open Codeberg, Gists, Bitbucket, Hugging Face datasets and Google Sheets",29,1959,128,https://github.com/jasoncartwright/flatdata/commit/9ff273c885127219126eaf89cb8cae6127db299c
+2026-12-26T17:56:16Z,Add a docs page at /docs,10,933,5,https://github.com/jasoncartwright/flatdata/commit/5a21dce938d5eae267b671f177f6c46ddce803b7
+2026-12-26T17:46:30Z,Describe what Cloudflare builds and the access it needs,1,5,0,https://github.com/jasoncartwright/flatdata/commit/0482e28ecc8d5d46366319a9b028b32e0ce9a1c6
+2026-12-26T17:40:56Z,"Leave deploying to Cloudflare, and check pull requests on GitHub",1,2,11,https://github.com/jasoncartwright/flatdata/commit/bfdad16bacbe23a67ccae96930cec77a72538439
+2026-12-26T17:39:33Z,Describe deploying from Cloudflare,1,6,4,https://github.com/jasoncartwright/flatdata/commit/6e79867e66d198b2ed005c577e62fe73b9822915
+2026-12-26T17:27:04Z,Link to the source code from the home page,3,29,1,https://github.com/jasoncartwright/flatdata/commit/70c90423c7fcf061471be2623e5fb222b4cef9e6
+2026-12-26T17:25:48Z,Pin GitHub's actions to exact commits,1,2,2,https://github.com/jasoncartwright/flatdata/commit/6444a30c03eaa813e4118ae66c446954ce0f2907
+2026-12-26T17:23:49Z,Add the MIT licence,4,27,0,https://github.com/jasoncartwright/flatdata/commit/d290ef655838ac692fdb5688c7f721997445b3d9
+2026-12-26T16:56:52Z,Don't let browsers keep a missing asset's HTML answer for a year,1,0,3,https://github.com/jasoncartwright/flatdata/commit/189f4859108f1a089c2c11da577f369dd9ff1c90
+2026-12-26T16:55:18Z,Serve the home page as plain HTML,8,173,80,https://github.com/jasoncartwright/flatdata/commit/7993940fb79da928dd55f251a736fced487bfde3
+2026-12-26T16:51:23Z,"Link to a row with #L19, and make row numbers links",9,160,16,https://github.com/jasoncartwright/flatdata/commit/3dd6ca60161e77dc11ff92dee1bafedf6f674a2b
+2026-12-26T16:42:50Z,"Add llms.txt, which describes how to open files and every URL parameter",3,123,0,https://github.com/jasoncartwright/flatdata/commit/1638c32f0f0c3c9b9adbac6cf833ed72c6b8a2b2
+2026-12-26T16:40:05Z,Add a robots.txt that allows everything,1,2,0,https://github.com/jasoncartwright/flatdata/commit/2e38721ec0062b9302a02b7a4c8f87646838663e
+2026-12-26T16:34:00Z,Redesign the version and compare menus,14,1093,458,https://github.com/jasoncartwright/flatdata/commit/fe39205e77b1068bfb0ec8a9f214d15decd1b24c
+2026-12-26T16:23:39Z,"Put the path, version and comparison in one simpler bar",10,518,198,https://github.com/jasoncartwright/flatdata/commit/a49ecc1879a9503d3b9ec24701981256caea5f81
+2026-12-26T16:18:39Z,Say more plainly what row history can miss,1,1,1,https://github.com/jasoncartwright/flatdata/commit/28aa1801eaa801b4e737c0fc67b4ea3b3fb75b6c
+2026-12-26T16:15:34Z,"Load fewer version lists for row history, and ask before looking further",7,174,57,https://github.com/jasoncartwright/flatdata/commit/090a682176962f05c4b50499be377aa02a1c4700
+2026-12-26T16:08:55Z,"Search every column with ?q=, and show a loading bar",17,408,44,https://github.com/jasoncartwright/flatdata/commit/bc417e2817c5e0df145843adabc13513131cc91f
+2026-12-26T16:02:45Z,"Show what each version changed, and follow a row or value back in time",24,1239,164,https://github.com/jasoncartwright/flatdata/commit/7e2ee9676b8285b947a71a0e083694ff330cb100
+2026-12-26T15:57:16Z,Use Retraction Watch as the GitLab example,1,1,4,https://github.com/jasoncartwright/flatdata/commit/8913498b8466d294263832094d6e45292cee5923
+2026-12-26T15:52:15Z,"Lead the home page with the name, add a GitLab example and drop the footer",2,16,27,https://github.com/jasoncartwright/flatdata/commit/bf8388de41a0adad4432849c06889f06a0dc90dd
+2026-12-26T15:47:20Z,Change the green to a plain white look with blue links,3,34,43,https://github.com/jasoncartwright/flatdata/commit/3134e079167a71a90d277b515c99fbe0c0527223
+2026-12-26T15:15:39Z,Add a Stop comparing button,3,30,1,https://github.com/jasoncartwright/flatdata/commit/e3d7e99587cb6bc1659c276ff56ff625c2bd825f
+2026-12-26T15:10:35Z,Make tables easier to read and filter,13,369,58,https://github.com/jasoncartwright/flatdata/commit/375066b62c3cf3f892c842a9d5f56cc097766197
+2026-12-26T14:40:19Z,List the most common values first in filters,3,20,5,https://github.com/jasoncartwright/flatdata/commit/26c33433828e936e908cb84454d98055777244d9
+2026-12-26T14:32:40Z,"Show changes between versions, summaries, downloads and private files",45,4023,363,https://github.com/jasoncartwright/flatdata/commit/905d960465441d38587720f8fda69bfdca01c9ef
+2026-12-26T14:13:51Z,Change the yellow to ledger green,3,39,32,https://github.com/jasoncartwright/flatdata/commit/28a08a02e15ae7f8c02fd2e026cbf8c5ef671239
+2026-12-26T14:01:33Z,Deploy with one secret,2,4,4,https://github.com/jasoncartwright/flatdata/commit/c4117fcfc30f63cf913a2433ce4a4db1c5f8970f
+2026-12-26T13:53:10Z,Drop the source code link while the repository is private,1,1,2,https://github.com/jasoncartwright/flatdata/commit/f1435cd9fbef82e93a1cf0ebadd5554e3d776b3d
+2026-12-26T13:52:12Z,"Show any CSV, TSV or JSON file on the web as a table",42,8641,0,https://github.com/jasoncartwright/flatdata/commit/fa0bb251d9be05af8866857139260c83eee32a80
