@@ -25,6 +25,26 @@ test("opens a Parquet file, with code that is only loaded for them", async ({ pa
 	await expect(summaryOf(page)).toHaveText("200 rows");
 });
 
+function openDocumentRow(cells: Array<string>): string {
+	const inside = cells.map(
+		(cell) => `<table:table-cell><text:p>${cell}</text:p></table:table-cell>`,
+	);
+	return `<table:table-row>${inside.join("")}</table:table-row>`;
+}
+
+test("opens an OpenDocument spreadsheet at its table", async ({ page, web }) => {
+	const rows = [["Homes in 2024"], ["Town", "Band"], ["Leeds", "A"], ["York", "B"], ["Hull", "C"]];
+	const body = await zip({
+		"META-INF/manifest.xml": "<manifest:manifest/>",
+		"content.xml": `<office:spreadsheet><table:table table:name="Data">${rows.map(openDocumentRow).join("")}</table:table></office:spreadsheet>`,
+	});
+	web.put("https://example.com/x.ods", { body: Buffer.from(body) });
+	await page.goto("/example.com/x.ods");
+	await expect(summaryOf(page)).toHaveText("3 rows");
+	await expect(page.getByTitle("Homes in 2024")).toBeVisible();
+	await expectColumn(page, 1, ["Leeds", "York", "Hull"]);
+});
+
 test("shows links as pictures, and those that fail as links", async ({ page, web }) => {
 	web.put("https://example.com/x.csv", {
 		body: "name,photo\nGood,https://img.example/good.png\nBad,https://img.example/bad.png",

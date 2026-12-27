@@ -110,7 +110,7 @@ test("keeps the names of files in a zip file to itself", async ({ page }) => {
 	page.on("request", (request) => {
 		sent.push(request.url());
 	});
-	const files = { "secret/one.csv": "a\n1", "secret/two.csv": "a\n1\n2" };
+	const files = { "secret/one.csv": "a,b\n1,2", "secret/two.csv": "a,b\n1,2\n3,4" };
 	await openFromHome(page, { name: "x.zip", text: Buffer.from(await zip(files)) });
 	const link = page.getByRole("link", { name: "secret/two.csv" });
 	await expect(link).toHaveAttribute("href", /^\/your_file\/[\da-f]{8}#\?zipFile=/u);
