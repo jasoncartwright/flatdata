@@ -3,7 +3,7 @@
  * with /embed/, as those are the only pages that other sites may put in a frame.
  */
 import { decodeSegment } from "./sources/source.ts";
-import { viewAddress } from "./view.ts";
+import { splitNames, viewAddress } from "./view.ts";
 import type { View } from "./view.ts";
 
 const SITE = "https://flatdata.app";
@@ -42,10 +42,7 @@ export function parseEmbed(pathname: string, search: string): Embed | undefined 
 		.split("&")
 		.filter((pair) => pair !== "" && !names.includes(pair.split("=", 1)[0] ?? ""));
 	const params = new URLSearchParams(search);
-	const columns = (params.get("columns") ?? "")
-		.split(",")
-		.filter((name) => name !== "")
-		.map(decodeSegment);
+	const columns = splitNames(params.get("columns") ?? "");
 	return {
 		pathname: `/${rest.join("/")}`,
 		search: others.length === 0 ? "" : `?${others.join("&")}`,

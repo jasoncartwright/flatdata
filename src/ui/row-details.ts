@@ -3,10 +3,12 @@ import { isEmpty } from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
 import type { RowChange } from "../data/compare.ts";
 import type { RowKey } from "../data/history.ts";
+import { isLink, isPictureLink } from "../data/links.ts";
 import type { Cell } from "../data/tables.ts";
 import { formatNumber, h, linked } from "./dom.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { showPanel } from "./panel.ts";
+import { picture } from "./pictures.ts";
 
 const NAME = /^(?:properties\.)?(?:full[ _-]?)?(?:name|title|label)$/iu;
 const MAX_TITLE = 120;
@@ -22,13 +24,22 @@ interface RowDetails {
 	search?: string;
 	/** The column that was clicked. */
 	column?: number;
+	/** Columns to show as pictures, even where an address doesn't say that it is one. */
+	pictures?: Array<string>;
 	key?: RowKey;
 	/** Absent when the file has no earlier versions to look through. */
 	showHistory?: (request: RowHistoryRequest) => void;
 }
 
-function valueOf(cell: Cell | undefined, search?: string): Node {
-	return isEmpty(cell) ? h("span", { class: "is-empty" }, "Empty") : linked(String(cell), search);
+/** A value in full, with its picture below if it is the address of one. */
+function valueOf(cell: Cell | undefined, isPictured: boolean, search?: string): Array<Node> {
+	if (isEmpty(cell)) {
+		return [h("span", { class: "is-empty" }, "Empty")];
+	}
+	const text = String(cell);
+	const isPicture = isPictureLink(text) || (isPictured && isLink(text));
+	const image = isPicture ? picture(text, () => image?.remove()) : undefined;
+	return [linked(text, search), ...(image ? [image] : [])];
 }
 
 /** What the row is about: the value in its name column, or in the first one if that is text. */
@@ -93,6 +104,7 @@ export function showRow(details: RowDetails): void {
 			"dl",
 			{},
 			...columns.flatMap(({ name }, position) => {
+				const isPictured = details.pictures?.includes(name) ?? false;
 				const isChanged = before?.has(position) ?? false;
 				return [
 					h(
@@ -101,9 +113,20 @@ export function showRow(details: RowDetails): void {
 						name,
 						...historyButton("history-button", name),
 					),
-					h("dd", isChanged ? { class: "is-changed" } : {}, valueOf(row[position], details.search)),
+					h(
+						"dd",
+						isChanged ? { class: "is-changed" } : {},
+						...valueOf(row[position], isPictured, details.search),
+					),
 					...(isChanged
-						? [h("dd", { class: "was" }, "Was ", h("del", {}, valueOf(before?.get(position))))]
+						? [
+								h(
+									"dd",
+									{ class: "was" },
+									"Was ",
+									h("del", {}, ...valueOf(before?.get(position), isPictured)),
+								),
+							]
 						: []),
 				];
 			}),

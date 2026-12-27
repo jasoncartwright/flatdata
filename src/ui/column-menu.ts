@@ -1,4 +1,4 @@
-/** The menu behind a column's name, to sort by the column, see its summary or pin it. */
+/** The menu behind a column's name, to sort by the column, see its summary, pin it or show its pictures. */
 import type { Column } from "../data/columns.ts";
 import type { Sort } from "../view.ts";
 import { h } from "./dom.ts";
@@ -16,21 +16,26 @@ interface ColumnMenuSettings {
 	/** How the rows are sorted, if it is by this column. */
 	sort?: Sort;
 	isPinned: boolean;
+	/** Whether its links are shown as pictures. */
+	isPictured: boolean;
 	close: () => void;
 	setSort: (sort?: Sort) => void;
 	togglePin: () => void;
 	showSummary: () => void;
+	togglePictures: () => void;
 }
 
 export function columnMenu({
-	column: { name, type },
+	column: { name, type, hasLinks },
 	note,
 	sort,
 	isPinned,
+	isPictured,
 	close,
 	setSort,
 	togglePin,
 	showSummary,
+	togglePictures,
 }: ColumnMenuSettings): Array<Node> {
 	const item = (
 		content: Array<Node | string>,
@@ -64,5 +69,8 @@ export function columnMenu({
 		h("hr"),
 		item(["Summary", note], showSummary),
 		item([isPinned ? "Unpin column" : "Pin column"], togglePin),
+		...(hasLinks || isPictured
+			? [item([isPictured ? "Hide pictures" : "Show pictures"], togglePictures)]
+			: []),
 	];
 }

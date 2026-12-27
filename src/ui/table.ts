@@ -27,10 +27,13 @@ import { createMap } from "./map.ts";
 import type { MapPane } from "./map.ts";
 import { menuButton, openMenu } from "./menu.ts";
 import type { Menu } from "./menu.ts";
+import { stopPictures, thumbnail } from "./pictures.ts";
 import { showRow } from "./row-details.ts";
 import type { Typing } from "./steps.ts";
 
 const ROW_HEIGHT = 32;
+/** The height when a column shows pictures. The same as in the stylesheet. */
+const PICTURE_ROW_HEIGHT = 72;
 const BLOCK = 100;
 const MAX_BLOCKS = 60;
 const EXTRA_ROWS = 8;
@@ -113,8 +116,11 @@ function rowsKey({ sort, filters, search, only }: View): string {
 	return JSON.stringify([sort?.column, sort?.descending, Object.entries(filters), search, only]);
 }
 
-function cellContent(value: Cell | undefined, search?: string): Node | string {
-	return value === null || value === undefined ? "" : linked(String(value), search, true);
+function cellContent(value: Cell | undefined, search?: string, isPictured = false): Node | string {
+	if (value === null || value === undefined) {
+		return "";
+	}
+	return isPictured ? thumbnail(String(value), search) : linked(String(value), search, true);
 }
 
 const MARKS: Record<ChangeKind, string> = { added: "+", removed: "−", changed: "~" };
@@ -157,7 +163,10 @@ export function createTable({
 	onChange,
 }: TableSettings): TableHandle {
 	const { columns, rowCount, hasPlaces } = info;
-	const widths = columns.map(columnWidth);
+	let widths: Array<number> = [];
+	let rowHeight = ROW_HEIGHT;
+	/** The columns whose links are shown as pictures. */
+	let pictured = new Set<number>();
 	const chosen = columns.flatMap(({ name }, index) =>
 		embed?.columns?.includes(name) ? [index] : [],
 	);
@@ -254,6 +263,14 @@ export function createTable({
 	let lefts: Array<number> = [];
 
 	const layOutColumns = (): void => {
+		pictured = new Set(
+			shown.filter((index) => current.pictures?.includes(columns[index]?.name ?? "")),
+		);
+		rowHeight = pictured.size === 0 ? ROW_HEIGHT : PICTURE_ROW_HEIGHT;
+		scroller.classList.toggle("has-pictures", pictured.size > 0);
+		widths = columns.map((column, index) =>
+			columnWidth(pictured.has(index) ? { ...column, length: 0 } : column),
+		);
 		const pinned = pinnedIndex();
 		unpinned = shown.filter((index) => index !== pinned);
 		let left = 0;
@@ -269,6 +286,7 @@ export function createTable({
 	};
 
 	const clearRows = (): void => {
+		stopPictures(body);
 		drawnRows.clear();
 		body.replaceChildren();
 	};
@@ -330,7 +348,10 @@ export function createTable({
 	const apply = (next: View): boolean => {
 		const isSameRows = rowsKey(next) === rowsKey(current);
 		const isSameMap = next.map === current.map;
+		const topRow = (scroller.scrollTop * viewport().scale) / rowHeight;
+		const oldHeight = rowHeight;
 		current = next;
+		layOutColumns();
 		for (const cell of headerCells.values()) {
 			cell.refresh();
 		}
@@ -338,8 +359,12 @@ export function createTable({
 			updateMap();
 		}
 		if (isSameRows) {
-			layOutColumns();
 			schedule();
+			if (rowHeight !== oldHeight) {
+				// The page has to be its new height before it can be scrolled back to the same row.
+				draw();
+				scroller.scrollTop = (topRow * rowHeight) / viewport().scale;
+			}
 		} else {
 			linkedLine = undefined;
 			arrange();
@@ -404,11 +429,13 @@ export function createTable({
 					send({ type: "chart", version, column: index });
 				}
 				const isPinned = pinnedIndex() === index;
+				const isPictured = pictured.has(index);
 				return columnMenu({
 					column,
 					note,
 					sort: sortOf(),
 					isPinned,
+					isPictured,
 					close,
 					setSort,
 					togglePin: () => {
@@ -417,6 +444,11 @@ export function createTable({
 					},
 					showSummary: () => {
 						send({ type: "summary", version, column: index });
+					},
+					togglePictures: () => {
+						const others = (current.pictures ?? []).filter((other) => other !== name);
+						const pictures = isPictured ? others : [...others, name];
+						change({ ...current, pictures: pictures.length === 0 ? undefined : pictures });
 					},
 				});
 			});
@@ -432,9 +464,9 @@ export function createTable({
 			h("div", { class: "chart" }),
 			filter.element,
 		);
-		cell.style.width = `${String(widths[index])}px`;
 
 		const refresh = (): void => {
+			cell.style.width = `${String(widths[index])}px`;
 			const sort = sortOf();
 			const direction = sort?.descending ? "descending" : "ascending";
 			cell.setAttribute("aria-sort", sort ? direction : "none");
@@ -506,7 +538,7 @@ export function createTable({
 			const cell = h(
 				"div",
 				{ class: names.join(" "), role: "cell", "aria-colindex": column + 2 },
-				values ? cellContent(values[column], current.search) : "",
+				values ? cellContent(values[column], current.search, pictured.has(column)) : "",
 				...(isEmpty(old) ? [] : [" ", h("del", {}, String(old))]),
 			);
 			cell.style.width = `${String(widths[column])}px`;
@@ -548,8 +580,8 @@ export function createTable({
 	};
 
 	const viewport = (): { height: number; canvasHeight: number; scale: number } => {
-		const height = Math.max(scroller.clientHeight - headerRow.offsetHeight, ROW_HEIGHT);
-		const full = count * ROW_HEIGHT;
+		const height = Math.max(scroller.clientHeight - headerRow.offsetHeight, rowHeight);
+		const full = count * rowHeight;
 		const canvasHeight = Math.min(full, MAX_HEIGHT);
 		const scale = canvasHeight > height ? (full - height) / (canvasHeight - height) : 1;
 		return { height, canvasHeight, scale };
@@ -595,8 +627,8 @@ export function createTable({
 		body.style.height = `${String(canvasHeight)}px`;
 		const scrollTop = Math.min(scroller.scrollTop, Math.max(0, canvasHeight - height));
 		const top = scrollTop * scale;
-		const first = Math.max(0, Math.floor(top / ROW_HEIGHT) - EXTRA_ROWS);
-		const last = Math.min(count, Math.ceil((top + height) / ROW_HEIGHT) + EXTRA_ROWS);
+		const first = Math.max(0, Math.floor(top / rowHeight) - EXTRA_ROWS);
+		const last = Math.min(count, Math.ceil((top + height) / rowHeight) + EXTRA_ROWS);
 		requestBlocks(first, last);
 		for (const column of embed ? [] : pinned === -1 ? visible : [pinned, ...visible]) {
 			const { type, values } = columns[column] ?? {};
@@ -608,6 +640,7 @@ export function createTable({
 
 		for (const [index, row] of drawnRows) {
 			if (index < first || index >= last) {
+				stopPictures(row);
 				row.remove();
 				drawnRows.delete(index);
 			}
@@ -619,7 +652,7 @@ export function createTable({
 				drawnRows.set(index, row);
 				body.append(row);
 			}
-			row.style.transform = `translateY(${String(index * ROW_HEIGHT - top + scrollTop)}px)`;
+			row.style.transform = `translateY(${String(index * rowHeight - top + scrollTop)}px)`;
 		}
 	};
 	function schedule(): void {
@@ -759,20 +792,20 @@ export function createTable({
 
 	const centreRow = (index: number): void => {
 		const { height, scale } = viewport();
-		scroller.scrollTop = (index * ROW_HEIGHT - (height - ROW_HEIGHT) / 2) / scale;
+		scroller.scrollTop = (index * rowHeight - (height - rowHeight) / 2) / scale;
 	};
 	const scrollToRow = (index: number, isCentred: boolean): void => {
 		const { height, scale } = viewport();
 		const top = scroller.scrollTop * scale;
-		const start = index * ROW_HEIGHT;
+		const start = index * rowHeight;
 		const isAbove = start < top;
-		if (!isAbove && start + ROW_HEIGHT <= top + height) {
+		if (!isAbove && start + rowHeight <= top + height) {
 			return;
 		}
 		if (isCentred) {
 			centreRow(index);
 		} else {
-			scroller.scrollTop = (isAbove ? start : start + ROW_HEIGHT - height) / scale;
+			scroller.scrollTop = (isAbove ? start : start + rowHeight - height) / scale;
 		}
 	};
 
@@ -979,6 +1012,7 @@ export function createTable({
 					count,
 					search: current.search,
 					column: clickedColumn === undefined ? undefined : shown.indexOf(clickedColumn),
+					pictures: current.pictures,
 					key: reply.key,
 					showHistory,
 					go: (index) => {

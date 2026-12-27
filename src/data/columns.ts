@@ -1,5 +1,6 @@
 /** Works out what each column holds, and sorts and filters by it. */
 import type { Sort } from "../view.ts";
+import { isLink } from "./links.ts";
 import type { Cell, Table } from "./tables.ts";
 
 export type ColumnType = "text" | "number" | "date";
@@ -15,6 +16,8 @@ export interface Column {
 	values?: Array<ValueCount>;
 	/** The value that every row holds, when they all hold the same one. */
 	constant?: string;
+	/** Set when most of its values are web addresses, which may lead to pictures. */
+	hasLinks?: true;
 }
 
 export interface ValueCount {
@@ -42,6 +45,7 @@ const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2})$/u;
 const BOUND = /^(?<year>\d{4})(?:-(?<month>\d{1,2})(?:-(?<day>\d{1,2}))?)?$/u;
 const EPOCH_MS = /^-?\d{5,}$/u;
 const WIDTH_SAMPLE = 200;
+const LINK_SAMPLE = 200;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 export function isEmpty(cell: Cell | undefined): cell is null | undefined | "" {
@@ -142,6 +146,11 @@ function describeValues({
 		: { distinct };
 }
 
+function hasLinks({ type, counts }: Reading): boolean {
+	const values = type === "text" ? [...counts.keys()].slice(0, LINK_SAMPLE) : [];
+	return values.length > 0 && values.filter(isLink).length * 2 >= values.length;
+}
+
 /** Counts the different values in a column, stopping just past MAX_COUNTED. */
 export function countDistinct({ rows }: Table, index: number): number {
 	const seen = new Set<string>();
@@ -232,7 +241,13 @@ export function describeColumns({ columns, rows }: Table): Array<Column> {
 			length = Math.max(length, textOf(rows[at]?.[index]).length);
 		}
 		const reading = readings[index] ?? { counts: new Map(), empty: 0 };
-		return { name, type: reading.type ?? "text", length, ...describeValues(reading) };
+		return {
+			name,
+			type: reading.type ?? "text",
+			length,
+			...describeValues(reading),
+			...(hasLinks(reading) ? { hasLinks: true } : null),
+		};
 	});
 }
 

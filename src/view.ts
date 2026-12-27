@@ -20,6 +20,8 @@ export interface View {
 	 * absent means no map.
 	 */
 	map?: string;
+	/** The columns whose links are shown as pictures. */
+	pictures?: Array<string>;
 	/** Words to find in any column. */
 	search?: string;
 	filters: Record<string, string>;
@@ -42,6 +44,7 @@ export const VIEW_PARAMS = [
 	"sort",
 	"stickyColumnName",
 	"map",
+	"pictures",
 	"filters",
 	"filename",
 	"compare",
@@ -71,6 +74,18 @@ function decode(text: string): string {
 	}
 }
 
+/** Reads column names with commas between them. A comma inside a name is encoded once more. */
+export function splitNames(text: string): Array<string> {
+	return text
+		.split(",")
+		.filter((name) => name !== "")
+		.map(decode);
+}
+
+export function joinNames(names: Array<string>): string {
+	return names.map((name) => name.replaceAll("%", "%25").replaceAll(",", "%2C")).join(",");
+}
+
 export function parseView(search: string, pathname = ""): View {
 	const params = new URLSearchParams(search);
 	const view: View = { filters: {} };
@@ -96,6 +111,10 @@ export function parseView(search: string, pathname = ""): View {
 	const map = params.get("map");
 	if (map !== null) {
 		view.map = map;
+	}
+	const pictures = splitNames(params.get("pictures") ?? "");
+	if (pictures.length > 0) {
+		view.pictures = pictures;
 	}
 	const words = params.get("q")?.trim();
 	if (words && isPageSearch(pathname)) {
@@ -147,6 +166,9 @@ export function viewQuery(view: View): string {
 	}
 	if (view.map !== undefined) {
 		params.set("map", view.map);
+	}
+	if (view.pictures) {
+		params.set("pictures", joinNames(view.pictures));
 	}
 	const filters = Object.entries(view.filters)
 		.filter(([, value]) => value !== "")
