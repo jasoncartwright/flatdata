@@ -9,7 +9,7 @@ const log = execFileSync(
 		"log",
 		"--no-merges",
 		"--shortstat",
-		"--date=format-local:%Y-%m-%d %H:%M",
+		"--date=format-local:%Y-%m-%dT%H:%M:%SZ",
 		"--format=%x00%cd%x1f%H%x1f%s%x1f",
 	],
 	{ encoding: "utf8", env: { ...process.env, TZ: "UTC" }, maxBuffer: 2 ** 28 },
