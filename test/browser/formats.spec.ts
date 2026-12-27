@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import type { Web } from "./site.ts";
-import { expect, expectColumn, heading, rowAt, summaryOf, test } from "./site.ts";
+import { expect, expectNoFaults, expectColumn, heading, rowAt, summaryOf, test } from "./site.ts";
 
 const PICTURE = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -74,6 +74,7 @@ test.describe("the map", () => {
 		await expect(map.getByRole("button", { name: "lat, lng" })).toBeVisible();
 		// Says that it is loading, or why it can't.
 		await expect(map.locator(".map-notice")).toHaveText("");
+		await expectNoFaults(page, "map");
 
 		// The first row is half way between the other two, so it is in the middle.
 		const canvas = map.locator("canvas");

@@ -194,8 +194,13 @@ export function showEmbed(settings: EmbedSettings, start?: Kind): void {
 		h(
 			"div",
 			{ class: "embed-form" },
-			h("header", {}, h("h2", { id: "embed-title" }, "Embed"), close),
-			h("fieldset", { class: "segments" }, h("legend", {}, "What to show"), ...options),
+			h("div", { class: "embed-head" }, h("h2", { id: "embed-title" }, "Embed"), close),
+			h(
+				"fieldset",
+				{ class: "segments" },
+				h("legend", { class: "unseen" }, "What to show"),
+				...options,
+			),
 			...(hasToken
 				? [h("p", { class: "small" }, "Embeds only open public files. They don't use your token.")]
 				: []),

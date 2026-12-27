@@ -235,6 +235,10 @@ answers in place of the sites that data comes from. Get the browsers first with
 `npx playwright install --with-deps`. Add `-- --project=chromium` to use only one. Deploys don't run
 these tests, but pull requests do.
 
+They also run [axe](https://github.com/dequelabs/axe-core)'s accessibility checks on each kind of page
+and on what opens over it. Anything new that opens should call `expectNoFaults` too. Those checks find
+only some problems, so try new features with the keyboard and a screen reader as well.
+
 ## Deploying
 
 `npm run deploy` builds the site and puts it on Cloudflare. Sign in first with `npx cf auth login`.

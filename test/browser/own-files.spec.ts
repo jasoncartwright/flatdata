@@ -82,7 +82,7 @@ test("goes back through rows, sorting and files", async ({ page }) => {
 	await heading(page, "people").click();
 	await page.getByRole("button", { name: "Sort highest first" }).click();
 	await expectColumn(page, 1, ["Place 300"]);
-	await rowAt(page, 1).getByRole("cell").nth(1).click();
+	await rowAt(page, 1).getByRole("gridcell").nth(1).click();
 	await page.getByRole("button", { name: "See the whole row" }).click();
 	await expect(page).toHaveURL(/#\?sort=people(?:%2C|,)desc#L1-open$/u);
 	await expect(page.getByRole("dialog", { name: "Place 300" })).toBeVisible();

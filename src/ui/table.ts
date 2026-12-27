@@ -34,6 +34,7 @@ import { stopPictures, thumbnail } from "./pictures.ts";
 import { onPanelClosed } from "./panel.ts";
 import { showRow } from "./row-details.ts";
 import { shareMenu } from "./share.ts";
+import { skipLink } from "./skip.ts";
 import type { Typing } from "./steps.ts";
 
 const ROW_HEIGHT = 32;
@@ -51,6 +52,7 @@ const CHARACTER_WIDTH = 7.7;
 const CELL_PADDING = 26;
 /** Room beside a column's name for the arrows that show it is sorted and has a menu. */
 const HEADER_EXTRAS = 58;
+export const TABLE_ID = "table";
 /** When more columns than this hold what was searched for, all but the first go in a menu. */
 const MAX_FOUND_NAMES = 2;
 /** Where ⌘F finds, and Ctrl+F moves along the text being typed. */
@@ -86,6 +88,7 @@ interface TableSettings {
 
 export interface TableHandle {
 	element: HTMLElement;
+	focus: () => void;
 	/** The buttons at the end of the line above the table. A phone has them in a menu instead. */
 	actions: Array<HTMLButtonElement>;
 	receive: (reply: Reply) => void;
@@ -123,6 +126,14 @@ function columnWidth({ name, length }: Column): number {
 		name.length * CHARACTER_WIDTH + HEADER_EXTRAS,
 	);
 	return Math.round(Math.min(Math.max(wanted, MIN_WIDTH), MAX_WIDTH));
+}
+
+function rowId(index: number): string {
+	return `row-${String(index)}`;
+}
+
+function cellId(index: number, column: number): string {
+	return `cell-${String(index)}-${String(column)}`;
 }
 
 /** The same for any two views that show the same rows in the same order. */
@@ -204,6 +215,8 @@ export function createTable({
 	let count = 0;
 	let isReady = false;
 	let activeRow = -1;
+	/** The column of the cell that the arrow keys are on. Without one, they are on the whole row. */
+	let activeColumn: number | undefined;
 	/** Rows are numbered in the order shown, so sorting or filtering forgets this. */
 	let linkedLine = startRow?.line;
 	/** Whether the address asks for that row to be opened, and it hasn't been yet. */
@@ -271,13 +284,20 @@ export function createTable({
 		"div",
 		{
 			class: "scroller",
-			role: "table",
+			id: TABLE_ID,
+			// A table can't have a part that the arrow keys are on, and a grid can.
+			role: "grid",
 			tabindex: 0,
 			"aria-label": "Data",
 		},
 		canvas,
 	);
-	const split = h("div", { class: "split" }, h("div", { class: "rows" }, scroller, empty));
+	const end = h("p", { class: "unseen", id: "after-table", tabindex: -1 }, "End of the table");
+	const skip = skipLink("Skip the table", end.id, () => {
+		end.focus({ preventScroll: true });
+	});
+	const rows = h("div", { class: "rows" }, skip, scroller, empty, end);
+	const split = h("div", { class: "split" }, rows);
 	const element = h(
 		"div",
 		{ class: comparison ? "table is-compared" : "table" },
@@ -312,6 +332,8 @@ export function createTable({
 	const headerCells = new Map<number, HeaderCell>();
 	const drawnRows = new Map<number, HTMLElement>();
 	let drawnColumns = "";
+	/** Every column on show, from left to right. */
+	let ordered: Array<number> = [];
 	let unpinned: Array<number> = [];
 	let lefts: Array<number> = [];
 
@@ -328,6 +350,10 @@ export function createTable({
 		);
 		const pinned = pinnedIndex();
 		unpinned = shown.filter((index) => index !== pinned);
+		ordered = pinned === -1 ? unpinned : [pinned, ...unpinned];
+		if (activeColumn !== undefined && !ordered.includes(activeColumn)) {
+			activeColumn = undefined;
+		}
 		let left = 0;
 		lefts = unpinned.map((index) => {
 			const start = left;
@@ -367,7 +393,7 @@ export function createTable({
 					change({ ...current, map: setting });
 				},
 				pick: (index) => {
-					moveTo(index);
+					moveToCell(index);
 					send({ type: "row", version, index, isForMap: true });
 				},
 				open: (index) => {
@@ -516,7 +542,8 @@ export function createTable({
 			{
 				class: `cell is-${type}${newColumns.has(name) ? " is-new" : ""}`,
 				role: "columnheader",
-				"aria-colindex": index + 2,
+				// Without this, the filter is read out as part of the name of every cell's column.
+				"aria-label": name,
 			},
 			h("div", { class: "heading" }, button),
 			h("div", { class: "chart" }),
@@ -525,6 +552,7 @@ export function createTable({
 
 		const refresh = (): void => {
 			cell.style.width = `${String(widths[index])}px`;
+			cell.setAttribute("aria-colindex", String(ordered.indexOf(index) + 2));
 			const sort = sortOf();
 			const direction = sort?.descending ? "descending" : "ascending";
 			cell.setAttribute("aria-sort", sort ? direction : "none");
@@ -546,12 +574,11 @@ export function createTable({
 	};
 
 	const headerGap = h("div", { class: "gap", role: "presentation" });
-	const corner = h("div", {
-		class: "gutter",
-		role: "columnheader",
-		"aria-label": "Row",
-		"aria-colindex": 1,
-	});
+	const corner = h(
+		"div",
+		{ class: "gutter", role: "columnheader", "aria-colindex": 1 },
+		h("span", { class: "unseen" }, "Row"),
+	);
 	headerRow.append(corner, headerGap);
 
 	/** Adds and removes only what changed, so a filter being typed in keeps its focus. */
@@ -592,13 +619,20 @@ export function createTable({
 				`cell is-${columns[column]?.type ?? "text"}`,
 				...(isPinned ? ["is-pinned"] : []),
 				...(isChanged ? ["is-changed"] : []),
+				...(index === activeRow && column === activeColumn ? ["is-current"] : []),
 			];
 			const cell = h(
 				"div",
-				{ class: names.join(" "), role: "cell", "aria-colindex": column + 2 },
+				{
+					class: names.join(" "),
+					role: "gridcell",
+					id: cellId(index, column),
+					"aria-colindex": ordered.indexOf(column) + 2,
+				},
 				values ? cellContent(values[column], current.search, pictured.has(column)) : "",
 				...(isEmpty(old) ? [] : [" ", h("del", {}, String(old))]),
 			);
+			cell.dataset.column = String(column);
 			cell.style.width = `${String(widths[column])}px`;
 			return cell;
 		};
@@ -606,10 +640,10 @@ export function createTable({
 		spacer.style.width = `${String(gap)}px`;
 		const row = h(
 			"div",
-			{ class: "row", role: "row", id: `row-${String(index)}`, "aria-rowindex": index + 2 },
+			{ class: "row", role: "row", id: rowId(index), "aria-rowindex": index + 2 },
 			h(
 				"div",
-				{ class: "gutter", role: "cell", "aria-colindex": 1 },
+				{ class: "gutter", role: "gridcell", "aria-colindex": 1 },
 				...(change
 					? [h("span", { class: "mark", title: change.kind }, MARKS[change.kind]), " "]
 					: []),
@@ -851,12 +885,31 @@ export function createTable({
 		scroller.setAttribute("aria-rowcount", String(count + 1));
 	};
 
+	/** Tells screen readers which row or cell the arrow keys are on. */
+	const announceActive = (): void => {
+		if (activeRow < 0) {
+			scroller.removeAttribute("aria-activedescendant");
+			return;
+		}
+		const id = activeColumn === undefined ? rowId(activeRow) : cellId(activeRow, activeColumn);
+		scroller.setAttribute("aria-activedescendant", id);
+	};
+
+	/** Shows the same to everyone else. */
+	const markActive = (): void => {
+		for (const [index, row] of drawnRows) {
+			row.classList.toggle("is-active", index === activeRow);
+		}
+		if (activeColumn === undefined) {
+			body.querySelector(".is-current")?.classList.remove("is-current");
+		}
+		announceActive();
+	};
+
 	let clickedColumn: number | undefined;
 	const selectRow = (index: number): void => {
 		activeRow = index;
-		for (const [position, row] of drawnRows) {
-			row.classList.toggle("is-active", position === index);
-		}
+		markActive();
 		map?.select(index);
 	};
 	const openRow = (index: number, column?: number): void => {
@@ -867,7 +920,10 @@ export function createTable({
 	};
 
 	let valueMenu: Menu | undefined;
-	/** Offers to show or hide the rows with the value that was clicked. */
+	/** Where the table was scrolled to when that opened. */
+	let menuScroll = "";
+	const scrollKey = (): string => `${String(scroller.scrollLeft)},${String(scroller.scrollTop)}`;
+	/** Offers to show or hide the rows with the value that was chosen. */
 	const openValueMenu = (cell: HTMLElement, index: number, position: number): void => {
 		const column = columns[position];
 		const row = blocks.get(Math.floor(index / BLOCK))?.rows[index % BLOCK];
@@ -917,6 +973,7 @@ export function createTable({
 			valueMenu = undefined;
 			cell.classList.remove("is-picked");
 		});
+		menuScroll = scrollKey();
 		valueMenu.place(cell.getBoundingClientRect());
 		items[0]?.focus();
 	};
@@ -940,11 +997,30 @@ export function createTable({
 		}
 	};
 
+	/** How much of the width is left for the columns that scroll. */
+	const columnRoom = (): number =>
+		scroller.clientWidth - corner.offsetWidth - (widths[pinnedIndex()] ?? 0);
+
+	/** Scrolls sideways only as far as it takes to see all of a column. */
+	const keepColumnInSight = (column: number): void => {
+		const left = lefts[unpinned.indexOf(column)];
+		if (left === undefined) {
+			// The pinned column always is.
+			return;
+		}
+		const width = widths[column] ?? 0;
+		const room = columnRoom();
+		if (left < scroller.scrollLeft || width > room) {
+			scroller.scrollLeft = left;
+		} else if (left + width > scroller.scrollLeft + room) {
+			scroller.scrollLeft = left + width - room;
+		}
+	};
+
 	/** Brings the first of these columns into view, unless one of them already is. */
 	const scrollToColumn = (wanted: Array<number>): void => {
-		const pinned = pinnedIndex();
 		const from = scroller.scrollLeft;
-		const room = scroller.clientWidth - corner.offsetWidth - (widths[pinned] ?? 0);
+		const room = columnRoom();
 		const spans = wanted.flatMap((column) => {
 			const left = lefts[unpinned.indexOf(column)];
 			return left === undefined ? [] : [{ left, right: left + (widths[column] ?? 0) }];
@@ -981,7 +1057,15 @@ export function createTable({
 		scrollToRow(activeRow, isCentred);
 		clearRows();
 		draw();
-		scroller.setAttribute("aria-activedescendant", `row-${String(activeRow)}`);
+		announceActive();
+	};
+	/** Moves to a cell, or to a whole row when there is no column. */
+	const moveToCell = (index: number, column?: number): void => {
+		activeColumn = column;
+		if (column !== undefined) {
+			keepColumnInSight(column);
+		}
+		moveTo(index);
 	};
 
 	const markLinked = (): void => {
@@ -1009,12 +1093,10 @@ export function createTable({
 			} else {
 				scrollToRow(activeRow, true);
 			}
-			scroller.setAttribute("aria-activedescendant", `row-${String(activeRow)}`);
+			activeColumn = undefined;
 			schedule();
 		}
-		for (const [index, row] of drawnRows) {
-			row.classList.toggle("is-active", index === activeRow);
-		}
+		markActive();
 		markLinked();
 		map?.select(activeRow);
 		if (isToOpen && linkedLine !== undefined && !isMissing && isSettled()) {
@@ -1035,20 +1117,43 @@ export function createTable({
 	scroller.addEventListener(
 		"scroll",
 		() => {
-			valueMenu?.close();
+			// The browser can say that it scrolled after the menu for where it scrolled to has opened.
+			if (scrollKey() !== menuScroll) {
+				valueMenu?.close();
+			}
 			schedule();
 		},
 		{ passive: true },
 	);
 	scroller.addEventListener("keydown", (event) => {
-		if (event.target !== scroller || count === 0) {
+		const { key, target } = event;
+		// With one of these held, an arrow key is for the browser, such as to go back a page.
+		const isForBrowser = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+		if (target !== scroller || count === 0 || isForBrowser) {
 			return;
 		}
-		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+		const at = activeColumn === undefined ? -1 : ordered.indexOf(activeColumn);
+		if (key === "ArrowDown" || key === "ArrowUp") {
 			event.preventDefault();
-			moveTo(activeRow + (event.key === "ArrowDown" ? 1 : -1));
-		} else if (event.key === "Enter" && activeRow >= 0) {
-			openRow(activeRow);
+			moveToCell(activeRow + (key === "ArrowDown" ? 1 : -1), activeColumn);
+		} else if (key === "ArrowRight" || (key === "ArrowLeft" && at !== -1)) {
+			event.preventDefault();
+			// Left of the first cell is the whole row.
+			const next = Math.min(at + (key === "ArrowRight" ? 1 : -1), ordered.length - 1);
+			moveToCell(activeRow, ordered[next]);
+		} else if (key === "Enter" && activeRow >= 0) {
+			// Otherwise the same press would choose the first thing in the menu.
+			event.preventDefault();
+			if (activeColumn === undefined) {
+				openRow(activeRow);
+				return;
+			}
+			// It may have been scrolled out of sight, and only what is in sight is on the page.
+			moveToCell(activeRow, activeColumn);
+			const cell = body.querySelector<HTMLElement>(".is-current");
+			if (cell) {
+				openValueMenu(cell, activeRow, activeColumn);
+			}
 		}
 	});
 	// A click that closes the menu shouldn't open another, so remember whether there was one.
@@ -1063,8 +1168,9 @@ export function createTable({
 		if (row && !target?.closest("a") && !isSelecting && !hadMenu) {
 			const index = Number(row.dataset.index);
 			const cell = target?.closest<HTMLElement>(".cell");
+			activeColumn = undefined;
 			if (cell) {
-				openValueMenu(cell, index, Number(cell.getAttribute("aria-colindex")) - 2);
+				openValueMenu(cell, index, Number(cell.dataset.column));
 			} else {
 				openRow(index);
 			}
@@ -1111,6 +1217,9 @@ export function createTable({
 
 	return {
 		element,
+		focus: () => {
+			scroller.focus();
+		},
 		actions: [shareButton, download],
 		receive: (reply) => {
 			if (!("version" in reply) || reply.version !== version) {
@@ -1121,6 +1230,7 @@ export function createTable({
 				count = newCount;
 				isReady = true;
 				activeRow = -1;
+				announceActive();
 				blocks = new Map();
 				requested.clear();
 				charted.clear();
@@ -1179,6 +1289,7 @@ export function createTable({
 					// The page has to be its full height before it can be scrolled.
 					draw();
 					scrollToColumn(reply.columns);
+					activeColumn = undefined;
 					moveTo(reply.index, true);
 				}
 			} else if (reply.type === "places") {
