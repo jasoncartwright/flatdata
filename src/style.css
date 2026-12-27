@@ -6,6 +6,9 @@
 	--panel: light-dark(#f7f8fa, #1b1e24);
 	--stripe: light-dark(#fafbfc, #171a1f);
 	--hover: light-dark(#eceff4, #2a2f38);
+	/* Behind the two lists at the top of the home page. */
+	--files: light-dark(#f7f6f4, #1c1b1a);
+	--sources: light-dark(#efedea, #262523);
 	--ink: light-dark(#16181d, #e8ebf0);
 	--quiet: light-dark(#5a616e, #a0a8b5);
 	--line: light-dark(#e1e4ea, #2d323b);
@@ -137,25 +140,59 @@ a.button:hover {
 /* Home */
 
 .hero {
-	padding: clamp(32px, 9vh, 96px) max(20px, calc((100vw - 920px) / 2)) 48px;
+	display: grid;
+	grid-template-areas:
+		"intro files sources"
+		"credits files sources"
+		"open open open";
+	grid-template-rows: 1fr auto auto;
+	grid-template-columns: minmax(0, 1fr) repeat(2, clamp(150px, 22vw, 210px));
+	padding: 0 max(20px, calc((100vw - 920px) / 2)) 32px;
 	border-bottom: 1px solid var(--line);
 }
 
+.intro {
+	grid-area: intro;
+	padding: clamp(32px, 5vw, 64px) 32px 24px 0;
+}
+
 .hero h1 {
-	margin-bottom: 14px;
-	font-size: clamp(34px, 6.4vw, 64px);
+	margin-bottom: 16px;
+	font-size: clamp(40px, 5vw, 64px);
 	font-weight: 800;
 	line-height: 1.02;
 	letter-spacing: -0.03em;
 }
 
-.hero p {
-	max-width: 60ch;
-	font-size: 17px;
+.intro p {
+	font-size: 18px;
 }
 
-.hero .credits {
-	margin-top: 12px;
+.supported {
+	grid-area: files;
+	padding: clamp(32px, 5vw, 64px) 24px 32px;
+	background: var(--files);
+}
+
+.supported.is-sources {
+	grid-area: sources;
+	background: var(--sources);
+}
+
+.supported h2 {
+	margin-bottom: 8px;
+	color: var(--quiet);
+	font-size: 14px;
+}
+
+.supported li {
+	padding: 3px 0;
+	font-size: 16px;
+}
+
+.credits {
+	grid-area: credits;
+	padding: 0 32px 32px 0;
 	color: var(--quiet);
 	font-size: 14px;
 }
@@ -164,16 +201,14 @@ a.button:hover {
 	color: inherit;
 }
 
-.hero .tagline {
-	margin-bottom: 10px;
-	font-size: 20px;
-	font-weight: 600;
+.open {
+	grid-area: open;
+	padding-top: 32px;
 }
 
 .address-form {
 	display: flex;
 	align-items: center;
-	margin-top: 28px;
 	padding: 6px 6px 6px 16px;
 	border: 2px solid var(--field-line);
 	border-radius: calc(10px * var(--corner));
@@ -250,6 +285,81 @@ a.button:hover {
 .home footer a:hover {
 	color: var(--link);
 	text-decoration: underline;
+}
+
+/* On a phone the lists run on as text, and the credit goes last, so that the examples aren't far down. */
+@media (width < 760px) {
+	.home {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.hero {
+		display: contents;
+	}
+
+	.intro {
+		padding: 24px 20px 20px;
+	}
+
+	.hero h1 {
+		margin-bottom: 12px;
+	}
+
+	.intro p {
+		font-size: 17px;
+	}
+
+	.open {
+		padding: 0 20px 10px;
+	}
+
+	/* Only hidden from sight, which leaves room for more of the address. */
+	.address-form label {
+		position: absolute;
+		clip-path: inset(50%);
+	}
+
+	.address-form .button {
+		padding-inline: 16px;
+	}
+
+	.address-error:empty {
+		min-height: 0;
+	}
+
+	.supported {
+		padding: 10px 20px;
+	}
+
+	.supported h2,
+	.supported ul,
+	.supported li {
+		display: inline;
+		font-size: 15px;
+	}
+
+	.supported h2 {
+		margin-right: 4px;
+		color: inherit;
+	}
+
+	.supported li:not(:last-child)::after {
+		content: ", ";
+	}
+
+	.examples {
+		padding-block: 24px;
+	}
+
+	.home footer {
+		padding-bottom: 12px;
+	}
+
+	.credits {
+		order: 1;
+		padding: 0 20px 32px;
+	}
 }
 
 .examples h2 {
@@ -2596,18 +2706,5 @@ input[type="checkbox"] {
 	.embed-form {
 		order: -1;
 		border-left: 0;
-	}
-
-	.address-form {
-		flex-wrap: wrap;
-		padding: 10px;
-	}
-
-	.address-form input {
-		flex-basis: 100%;
-	}
-
-	.address-form .button {
-		width: 100%;
 	}
 }
