@@ -69,6 +69,30 @@ export function uniqueNames(names: Array<string>, count: number): Array<string> 
 	});
 }
 
+/** Makes a table from rows that each have only some of the columns. Empty columns are left out. */
+export function tableOf(
+	records: Array<Map<string, Cell>>,
+	first: Array<string>,
+	last: Array<string>,
+): Table {
+	const found = new Set<string>();
+	for (const record of records) {
+		for (const [name, value] of record) {
+			if (value !== null && value !== "") {
+				found.add(name);
+			}
+		}
+	}
+	const isPlaced = new Set([...first, ...last]);
+	const columns = [
+		...first.filter((name) => found.has(name)),
+		...[...found].filter((name) => !isPlaced.has(name)),
+		...last.filter((name) => found.has(name)),
+	];
+	const rows = records.map((record) => columns.map((name) => record.get(name) ?? null));
+	return { columns, rows };
+}
+
 function delimitedTable(text: string, delimiter: string): Table {
 	const [header = [], ...rows] = parseDelimited(text, delimiter);
 	let width = header.length;

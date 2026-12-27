@@ -1,5 +1,6 @@
 /** Downloads a data file and turns it into tables. Runs in the background threads. */
 import { dataFilesIn, formatOf, guessFormat } from "./format.ts";
+import type { TextFormat } from "./format.ts";
 import { gunzip, isGzipped } from "./gunzip.ts";
 import { ChoiceError, codeFor, LoadError } from "./load-error.ts";
 import type { FileRequest, FileSource, LoadErrorCode, Reading, ZipContents } from "./protocol.ts";
@@ -203,6 +204,31 @@ async function openZipped(
 	}
 }
 
+/** Opens a KMZ file, which is a KML file zipped up with its pictures. */
+async function openKmz(buffer: ArrayBuffer, needsAll: boolean): Promise<Opened> {
+	try {
+		const zip = openZip(buffer, MAX_BYTES);
+		const files = zip.files.filter(({ name }) => /\.kml$/iu.test(name));
+		// Any in folders are extra parts of the main one.
+		const main = files.find(({ name }) => !name.includes("/")) ?? files[0];
+		const inside = main && (await zip.unzip(main.name));
+		if (!inside) {
+			throw new LoadError("no_places");
+		}
+		return await open(inside, "", { format: "places" }, needsAll);
+	} catch (error) {
+		throw unreadable(error);
+	}
+}
+
+async function readText(text: string, format: TextFormat | "places"): Promise<Array<Table>> {
+	if (format !== "places") {
+		return readTables(text, format);
+	}
+	const { readPlaceFile } = await import("./place-file.ts");
+	return readPlaceFile(text);
+}
+
 function startsWith(buffer: ArrayBuffer, mark: string): boolean {
 	const start = new Uint8Array(buffer, 0, Math.min(mark.length, buffer.byteLength));
 	return String.fromCodePoint(...start) === mark;
@@ -220,6 +246,9 @@ async function open(
 	const buffer = isGzipped(sent) ? await gunzip(sent, MAX_BYTES) : sent;
 	if ((format === undefined || format === "parquet") && startsWith(buffer, PARQUET_MARK)) {
 		return await openParquet(RangedFile.from(new Uint8Array(buffer)), needsAll);
+	}
+	if (format === "places" && startsWith(buffer, ZIP_MARK)) {
+		return await openKmz(buffer, needsAll);
 	}
 	if (format === undefined || format === "spreadsheet" || format === "zip") {
 		if (startsWith(buffer, ZIP_MARK)) {
@@ -242,7 +271,7 @@ async function open(
 		throw new LoadError("unreadable");
 	}
 	try {
-		const tables = readTables(text, format ?? guessFormat(contentType, text));
+		const tables = await readText(text, format ?? guessFormat(contentType, text));
 		return { unzippedBytes: buffer.byteLength, tables };
 	} catch (error) {
 		throw unreadable(error);
