@@ -2,7 +2,7 @@
 import type { Bar, Summary } from "../data/charts.ts";
 import { exactFilter, MAX_COUNTED, MAX_DISTINCT } from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
-import { formatCount, formatNumber, h } from "./dom.ts";
+import { formatCount, formatNumber, formatShare, h } from "./dom.ts";
 import { closePanel, showPanel } from "./panel.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -137,7 +137,12 @@ export function showSummary(
 ): void {
 	const figures: Array<[string, string]> = [
 		["Rows with a value", formatNumber(filled)],
-		["Empty rows", formatNumber(empty)],
+		[
+			"Empty rows",
+			empty === 0
+				? formatNumber(empty)
+				: `${formatNumber(empty)} · ${formatShare(empty, filled + empty)}`,
+		],
 		["Different values", formatNumber(distinct)],
 	];
 	if (range) {
@@ -159,10 +164,14 @@ export function showSummary(
 			"button",
 			{ type: "button", title: "Show only these rows" },
 			h("span", { class: "common-value" }, value),
-			h("span", {}, formatNumber(count)),
+			h(
+				"span",
+				{ class: "common-count" },
+				`${formatNumber(count)} · ${formatShare(count, filled)}`,
+			),
 		);
 		const share = h("span", { class: "common-bar" });
-		share.style.width = `${String((count / most) * 100)}%`;
+		share.style.setProperty("--share", String(count / filled));
 		button.append(share);
 		button.addEventListener("click", () => {
 			setFilter(exactFilter([value]));

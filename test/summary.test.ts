@@ -12,6 +12,7 @@ import { exportRows } from "../src/data/export.ts";
 import { readTables } from "../src/data/tables.ts";
 import type { Table } from "../src/data/tables.ts";
 import { barFilter } from "../src/ui/column-summary.ts";
+import { formatShare } from "../src/ui/dom.ts";
 import { describeFilter } from "../src/ui/filters.ts";
 
 function table(csv: string): Table {
@@ -150,6 +151,19 @@ describe("charts", () => {
 			mean: 20,
 			median: 20,
 		});
+	});
+});
+
+describe("shares", () => {
+	it("rounds without calling some none, or most all", () => {
+		expect(formatShare(2895, 3416)).toBe("85%");
+		expect(formatShare(116, 3532)).toBe("3%");
+		expect(formatShare(4, 1000)).toBe("0.4%");
+		expect(formatShare(96, 10_000)).toBe("1%");
+		expect(formatShare(1, 100_000)).toBe("<0.1%");
+		expect(formatShare(999, 1000)).toBe(">99%");
+		expect(formatShare(5, 5)).toBe("100%");
+		expect(formatShare(0, 0)).toBe("0%");
 	});
 });
 
