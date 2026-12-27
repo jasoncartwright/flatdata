@@ -1,5 +1,6 @@
 /** The panel at the side of the page, used for a whole row or a summary of a column. */
 import { h } from "./dom.ts";
+import { stopPictures } from "./pictures.ts";
 
 let dialog: HTMLDialogElement | undefined;
 
@@ -11,6 +12,9 @@ function getDialog(): HTMLDialogElement {
 			if (event.target === created) {
 				created.close();
 			}
+		});
+		created.addEventListener("close", () => {
+			stopPictures(created);
 		});
 		document.body.append(created);
 		dialog = created;
@@ -39,6 +43,7 @@ export function showPanel(
 	// Buttons are made again each time, so give the focus back to the one that had it.
 	const focused =
 		document.activeElement instanceof HTMLElement ? document.activeElement.textContent : undefined;
+	stopPictures(panel);
 	panel.replaceChildren(
 		h("header", {}, h("h2", { id: "details-title" }, title), ...actions, close),
 		...content,
