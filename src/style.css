@@ -130,6 +130,10 @@ a.button:hover {
 	font-size: 17px;
 }
 
+.hero p:not(.tagline) + p:not(.address-error) {
+	margin-top: 14px;
+}
+
 .hero .tagline {
 	margin-bottom: 10px;
 	font-size: 20px;
