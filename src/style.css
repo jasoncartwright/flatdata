@@ -2142,7 +2142,88 @@ input[type="checkbox"] {
 	align-self: start;
 }
 
+.icon-button {
+	flex: none;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: calc(6px * var(--corner));
+	background: none;
+	color: var(--quiet);
+}
+
+.icon-button::before {
+	content: "";
+	display: block;
+	width: 18px;
+	height: 18px;
+	margin: auto;
+	background: currentcolor;
+}
+
+.icon-button:is(.is-previous, .is-next)::before {
+	mask: url("/chevron.svg");
+}
+
+.icon-button.is-previous::before {
+	transform: scaleX(-1);
+}
+
+.icon-button.is-cross::before {
+	mask: url("/cross.svg");
+}
+
+.icon-button:hover:enabled {
+	background: var(--hover);
+	color: var(--ink);
+}
+
+.icon-button:disabled {
+	cursor: default;
+}
+
+/* The two arrows share a box. */
+.icon-button:is(.is-previous, .is-next) {
+	width: 37px;
+	border: 1px solid var(--field-line);
+	background: var(--field);
+	color: var(--ink);
+}
+
+.icon-button.is-previous {
+	border-right-color: var(--line);
+	border-radius: calc(6px * var(--corner)) 0 0 calc(6px * var(--corner));
+}
+
+.icon-button.is-next {
+	margin-left: -8px;
+	border-left: 0;
+	border-radius: 0 calc(6px * var(--corner)) calc(6px * var(--corner)) 0;
+}
+
+.icon-button:is(.is-previous, .is-next):hover:enabled {
+	background: var(--hover);
+}
+
+/* Fades only the arrow, so that the box stays whole. */
+.icon-button:disabled::before {
+	opacity: 0.35;
+}
+
+/* Keeps the outline above the other arrow. */
+.icon-button:focus-visible {
+	position: relative;
+	z-index: 1;
+}
+
+/* Lines the cross up with the text below it. */
+.details header .icon-button.is-cross {
+	margin-right: -8px;
+}
+
 .details h2 {
+	padding-top: 3px;
 	min-width: 0;
 	margin-right: auto;
 	overflow-wrap: anywhere;

@@ -7,7 +7,7 @@ import { isLink, isPictureLink } from "../data/links.ts";
 import type { Cell } from "../data/tables.ts";
 import { formatNumber, h, linked } from "./dom.ts";
 import type { RowHistoryRequest } from "./history.ts";
-import { showPanel } from "./panel.ts";
+import { iconButton, showPanel } from "./panel.ts";
 import { picture } from "./pictures.ts";
 
 const NAME = /^(?:properties\.)?(?:full[ _-]?)?(?:name|title|label)$/iu;
@@ -52,8 +52,8 @@ export function titleOf(columns: Array<Column>, row: Array<Cell>): string | unde
 
 export function showRow(details: RowDetails): void {
 	const { columns, row, change, index, count, go, key, showHistory } = details;
-	const step = (label: string, to: number): HTMLButtonElement => {
-		const button = h("button", { type: "button", class: "button" }, label);
+	const step = (icon: string, label: string, key: string, to: number): HTMLButtonElement => {
+		const button = iconButton(icon, label, key);
 		button.disabled = to < 0 || to >= count;
 		button.addEventListener("click", () => {
 			go(to);
@@ -87,7 +87,10 @@ export function showRow(details: RowDetails): void {
 	const about = title === undefined ? "" : `${position} of ${formatNumber(count)}${suffix}`;
 	showPanel(
 		title ?? position + suffix,
-		[step("Previous", index - 1), step("Next", index + 1)],
+		[
+			step("previous", "Previous row", "ArrowLeft", index - 1),
+			step("next", "Next row", "ArrowRight", index + 1),
+		],
 		...(about === "" && historyButton("").length === 0
 			? []
 			: [h("p", { class: "position" }, h("span", {}, about), ...historyButton("link-button"))]),
