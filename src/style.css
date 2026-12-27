@@ -208,6 +208,11 @@ a.button:hover {
 	text-decoration: none;
 }
 
+.home footer .repo-link {
+	gap: 3px;
+	word-spacing: -0.12em;
+}
+
 .home footer a:hover {
 	color: var(--link);
 	text-decoration: underline;
@@ -226,6 +231,25 @@ a.button:hover {
 	gap: 2px 24px;
 	padding: 11px 0;
 	border-bottom: 1px solid var(--line);
+}
+
+.examples li {
+	position: relative;
+	column-gap: 12px;
+	padding-left: 24px;
+}
+
+.examples img {
+	position: absolute;
+	top: 14px;
+	left: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	/* GitHub's icon is nearly black. Its site uses a white one on dark pages too. */
+	.examples img[src$="/github.svg"] {
+		filter: brightness(0) invert(1);
+	}
 }
 
 .examples a,

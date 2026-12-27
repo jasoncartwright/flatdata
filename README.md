@@ -155,6 +155,8 @@ because every version has to be downloaded.
 ### The code
 
 - `home.html`: the home page, as plain HTML. Every other address gets `index.html` (see `public/_redirects`)
+- `public/favicons`: copies of the icons of the sites in the home page's examples, so that showing them asks
+  those sites for nothing
 - `docs.html` and `docs`: the docs pages. `src/docs.ts` marks the section being read
 - `src/sources`: turns addresses into places to read from
 - `src/data`: downloads, parses, compares, sorts and filters in a background thread
