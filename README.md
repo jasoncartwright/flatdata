@@ -123,14 +123,22 @@ several, the page lists them, and `?zipFile=` says which one is open.
 - Zip files are left out of the lists of files in repositories, as most hold something other than data.
 - The 100 MB limit is for the zip file, and for the file opened from it once unzipped.
 
+### CSV files
+
+`src/data/delimited.ts` splits the text up, and `src/data/delimited-table.ts` decides which row is the headings. That
+is the first one, unless it is a comment (`#`) or has fewer than half as many filled cells as most rows. Then the headings
+are looked for below it in the same way as in a spreadsheet, and have to pass two more tests: few of them come up
+again further down, and in tables of one or two columns one of them is a word over numbers. If none do, the first row
+is used after all. `?wholeSheet=true` shows every row.
+
 ### Spreadsheets
 
 Excel's `.xlsx` and OpenDocument's `.ods` files are both zip files of XML. `src/data/excel.ts` and
-`src/data/open-document.ts` read the cells, and `src/data/spreadsheet.ts` finds the table on each sheet, whichever
+`src/data/open-document.ts` read the cells, and `src/data/spreadsheet.ts` opens the first real table, whichever
 kind it is. There is no library.
 
 - The headings are taken to be the first row about as full as most rows, and nearly all words. What is above
-  that, or alone in the last rows, becomes notes. The limits for this are at the top of `src/data/spreadsheet.ts`.
+  that, or alone in the last rows, becomes notes. The limits for this are at the top of `src/data/headings.ts`.
 - Headings that take two rows are joined, such as `2024: Q1`. A value merged down over several rows is
   repeated in each, so that sorting and filtering work.
 - A sheet with no such row is shown as it is, and `?wholeSheet=true` shows any sheet that way.

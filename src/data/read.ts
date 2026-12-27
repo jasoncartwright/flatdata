@@ -221,9 +221,13 @@ async function openKmz(buffer: ArrayBuffer, needsAll: boolean): Promise<Opened> 
 	}
 }
 
-async function readText(text: string, format: TextFormat | "places"): Promise<Array<Table>> {
+async function readText(
+	text: string,
+	format: TextFormat | "places",
+	isWhole = false,
+): Promise<Array<Table>> {
 	if (format !== "places") {
-		return readTables(text, format);
+		return readTables(text, format, isWhole);
 	}
 	const { readPlaceFile } = await import("./place-file.ts");
 	return readPlaceFile(text);
@@ -271,7 +275,11 @@ async function open(
 		throw new LoadError("unreadable");
 	}
 	try {
-		const tables = await readText(text, format ?? guessFormat(contentType, text));
+		const tables = await readText(
+			text,
+			format ?? guessFormat(contentType, text),
+			reading.isWholeSheet,
+		);
 		return { unzippedBytes: buffer.byteLength, tables };
 	} catch (error) {
 		throw unreadable(error);

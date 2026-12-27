@@ -33,6 +33,7 @@ What can be opened:
 - Zip files: one with a single data file in it opens at that file. One with several shows a list to choose from, or `zipFile` says which to open. `.txt` files, such as those in a GTFS timetable, count if there is no other data.
 - Size: up to 100 MB, once unzipped. Parquet files can be bigger than that, but only the first rows of a big one are loaded, from a few thousand to a few hundred thousand. Searches, filters, sorting and maps then only cover those rows, and `compare` doesn't work.
 - Excel and OpenDocument files get a tab for each sheet, and open on the first real table. A title or notes above the table are kept out of its rows, and headings on two rows are joined, such as `2024: Q1`. A sheet that isn't laid out as a table is shown as it is, with columns called `A`, `B`, `C` and so on.
+- CSV and TSV files that start with a title, notes or lines of comments (`#`) open at their headings, and those lines are kept out of the rows.
 - KML files get a row for each place, line or area. The columns are `name`, `folder` if they are in several, any data the file has, `description`, and then `latitude`, `longitude` and `altitude` if they are all points, or `geometry.type` and `geometry.coordinates` if not.
 - GPX files get tabs called `Waypoints`, `Tracks`, `Routes`, `Track points` and `Route points`, for those they have. Points have columns such as `lat`, `lon`, `ele`, `time` and `hr`, named as in the file.
 - Parquet columns of pictures, sound or other binary data are left out.
@@ -61,7 +62,7 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 - `stickyColumnName`: the column that stays in view when scrolling sideways. Unless this is set, it is the first column, or a column of names if the first only holds IDs. Leave the value empty for none.
 - `zipFile`: which file to open, for a zip file that holds several. Give its full name, with any folders it is in and with capitals. Example: `?zipFile=data%2Fstops.csv`
 - `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object. For Excel and OpenDocument files, use the name of the sheet, such as `?tab=Table%201`.
-- `wholeSheet`: `true` shows every row of an Excel or OpenDocument sheet, rather than the table found in it. The columns are then called `A`, `B`, `C` and so on. Example: `?tab=Table%201&wholeSheet=true`
+- `wholeSheet`: `true` shows every row of an Excel or OpenDocument sheet, or of a CSV or TSV file, rather than the table found in it. The columns are then called `A`, `B`, `C` and so on. Example: `?tab=Table%201&wholeSheet=true`
 
 ### Showing pictures
 

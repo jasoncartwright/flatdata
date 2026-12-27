@@ -54,6 +54,24 @@ test("opens an OpenDocument spreadsheet at its table", async ({ page, web }) => 
 	await expectColumn(page, 1, ["Leeds", "York", "Hull"]);
 });
 
+test("finds the headings of a CSV file below its title", async ({ page, web }) => {
+	web.put("https://example.com/x.csv", {
+		body: "Homes in 2024,,\nSource: a survey,,\nTown,Band,Homes\nLeeds,A,10\nYork,B,20\nHull,C,30",
+	});
+	await page.goto("/example.com/x.csv");
+	await expect(summaryOf(page)).toHaveText("3 rows");
+	await expect(heading(page, "Town")).toBeVisible();
+	await expectColumn(page, 1, ["Leeds", "York", "Hull"]);
+	await page.getByRole("button", { name: "Notes" }).click();
+	await expect(page.getByText("Source: a survey")).toBeVisible();
+	await expectNoFaults(page, "a CSV file's notes");
+	await page.getByRole("button", { name: "Show whole file" }).click();
+	await expect(summaryOf(page)).toHaveText("6 rows");
+	await expect(page).toHaveURL(/\?wholeSheet=true$/u);
+	await page.getByRole("button", { name: "Show only the table" }).click();
+	await expect(summaryOf(page)).toHaveText("3 rows");
+});
+
 function markAt(name: string, lng: number): string {
 	return `<Placemark><name>${name}</name><Point><coordinates>${String(lng)},51.5,0</coordinates></Point></Placemark>`;
 }
