@@ -1431,7 +1431,40 @@ del {
 	background: var(--hover);
 }
 
+.menu-item[aria-selected="true"] {
+	background: var(--hover);
+}
+
+.menu-value {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.menu-value strong {
+	font-weight: 650;
+}
+
+.menu hr {
+	margin: 5px 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+
+.menu > p {
+	margin: 0;
+	padding: 3px 8px;
+	color: var(--quiet);
+	font-size: 13px;
+}
+
+.cell.is-picked {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
 .menu-count {
+	white-space: nowrap;
 	margin-left: auto;
 	padding-left: 12px;
 	color: var(--quiet);
@@ -1460,12 +1493,16 @@ input[type="checkbox"] {
 	border-color: var(--field-line);
 }
 
-.filter input:not(:placeholder-shown) {
+.filter input:is(.is-set, :not(:placeholder-shown)) {
 	border-color: var(--accent);
 }
 
 .filter input::placeholder {
 	color: var(--quiet);
+}
+
+.filter input.is-set::placeholder {
+	color: var(--ink);
 }
 
 .no-rows {

@@ -42,6 +42,9 @@ describe("llms.txt", () => {
 		expect(text).toContain(hidden);
 		expect(viewOf(hidden).filters).toEqual({ location: "!=World\nEurope" });
 		expect(viewOf(viewQuery(viewOf(hidden)))).toEqual(viewOf(hidden));
+		const both = "?filters=Year%3D1990,2000%0A!%253D1995";
+		expect(text).toContain(both);
+		expect(viewOf(both).filters).toEqual({ Year: "1990,2000\n!=1995" });
 		expect(viewOf("?filters=location%3D!world").filters).toEqual({ location: "!world" });
 		expect(viewOf("?q=%22baptist%20church%22%20london").search).toBe('"baptist church" london');
 	});

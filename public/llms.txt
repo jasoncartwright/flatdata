@@ -48,7 +48,7 @@ All of them are optional and can be combined. Percent-encode their values. Colum
   - Text columns: some text the value contains. Capitals don't matter. Example: `?filters=address%3Dlondon`
   - Number and date columns: the lowest and highest values wanted, separated by a comma. Either can be left out. `10,20` is from 10 to 20, `10,` is 10 or more, and `,20` is 20 or less. Dates can be a year, a month or a day, such as `2024,2025-06`, and the end date is included in full. Example: `?filters=Year%3D1990,2000`
   - Any column: `=` and then an exact value, with capitals. For a choice of values, put each on a new line (`%0A`). The `=` that starts the filter has to be encoded twice, as `%253D`. Example, for Wales or Scotland: `?filters=country%3D%253DWales%0AScotland`
-  - To hide rows instead: `!` and then any of the filters above. Rows where the column is empty stay, unless the filter hides empty values, as `!=` on its own does. Example, for rows that don't contain "world": `?filters=location%3D!world`. Example, to hide exactly World and Europe: `?filters=location%3D!%253DWorld%0AEurope`
+  - To hide rows instead: `!` and then any of the filters above. Rows where the column is empty stay, unless the filter hides empty values, as `!=` on its own does. Example, for rows that don't contain "world": `?filters=location%3D!world`. Example, to hide exactly World and Europe: `?filters=location%3D!%253DWorld%0AEurope`. To hide values as well as filter in another way, put the other filter first, then a new line, then `!=` and the values, such as `?filters=Year%3D1990,2000%0A!%253D1995` for 1990 to 2000 without 1995
 
 ### Arranging the table
 

@@ -2,20 +2,26 @@
 import {
 	exactFilter,
 	exactValues,
-	hidingFilter,
+	joinHidden,
+	splitHidden,
 	splitHiding,
 	splitRange,
 } from "../data/columns.ts";
-import type { Column } from "../data/columns.ts";
+import type { Column, Suggestions } from "../data/columns.ts";
 import { formatNumber, h } from "./dom.ts";
 import { menuButton } from "./menu.ts";
+import { createSuggester } from "./suggestions.ts";
 
 const TYPING_PAUSE_MS = 200;
+/** More hidden values than this are named together. */
+const MAX_HIDDEN_PARTS = 6;
 
 export interface Filter {
 	element: HTMLElement;
 	/** Shows a filter that was set somewhere else. */
 	show: (value: string) => void;
+	/** Offers values that contain what was typed. */
+	suggest?: (words: string, suggestions: Suggestions) => void;
 }
 
 /** The box that looks in every column. */
@@ -48,13 +54,16 @@ export function createSearch(value: string, apply: (words: string) => void): HTM
 }
 
 /** Boxes to type in: some text, or the two ends of a range. */
-function typedFilter({ name, type }: Column, apply: (value: string) => void): Filter {
+function typedFilter(
+	{ name, type }: Column,
+	apply: (value: string) => void,
+	ask: (words: string, without: Array<string>) => void,
+): Filter {
 	const makeInput = (label: string, placeholder: string): HTMLInputElement =>
 		h("input", {
 			type: "text",
 			"aria-label": `${name}: ${label}`,
 			placeholder,
-			title: type === "text" ? "Start with ! to hide rows, such as !World" : undefined,
 			autocomplete: "off",
 			spellcheck: "false",
 		});
@@ -66,42 +75,88 @@ function typedFilter({ name, type }: Column, apply: (value: string) => void): Fi
 					makeInput(isDate ? "from" : "minimum", isDate ? "From" : "Min"),
 					makeInput(isDate ? "to" : "maximum", isDate ? "To" : "Max"),
 				];
+	/** Values that were hidden some other way. Typing leaves them be. */
+	let hidden: Array<string> = [];
 	const read = (): string => {
 		const values = inputs.map((input) => input.value.trim());
 		// A ! on its own is the start of a filter that hides rows.
-		return values.every((value) => value === "" || value === "!") ? "" : values.join(",");
+		const isBlank = values.every((value) => value === "" || value === "!");
+		return joinHidden(isBlank ? "" : values.join(","), hidden);
 	};
 	let last = "";
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	const [box] = inputs;
+	const suggester =
+		type === "text" && box
+			? createSuggester(box, (words) => {
+					ask(words, hidden);
+				})
+			: undefined;
+	const show = (value: string): void => {
+		if (value === last) {
+			return;
+		}
+		clearTimeout(timer);
+		const { main, hidden: newlyHidden } = splitHidden(value);
+		hidden = newlyHidden;
+		const exact = exactValues(main);
+		if (type === "text" && box) {
+			// What a box can't show in words that could be typed goes in its place.
+			box.value = exact ? "" : main;
+			const note = exact
+				? exact.map(nameOf).join(", ")
+				: hidden.length > 0
+					? `${formatNumber(hidden.length)} hidden`
+					: "";
+			box.placeholder = note || "Filter";
+			box.classList.toggle("is-set", note !== "");
+		} else {
+			// A range can't show an exact value unless there is only one.
+			const range = exact?.length === 1 ? [exact[0] ?? "", exact[0] ?? ""] : splitRange(main);
+			for (const [index, input] of inputs.entries()) {
+				input.value = exact && exact.length > 1 ? "" : (range[index] ?? "");
+			}
+		}
+		last = value;
+	};
 	const applyNow = (): void => {
 		clearTimeout(timer);
-		if (read() !== last) {
-			last = read();
-			apply(last);
+		const value = read();
+		if (value !== last) {
+			last = value;
+			apply(value);
 		}
 	};
 	for (const input of inputs) {
 		input.addEventListener("input", () => {
 			clearTimeout(timer);
-			timer = setTimeout(applyNow, TYPING_PAUSE_MS);
+			timer = setTimeout(() => {
+				applyNow();
+				// This goes second, as an answer about rows no longer shown is thrown away.
+				suggester?.ask();
+			}, TYPING_PAUSE_MS);
 		});
 		input.addEventListener("change", applyNow);
 	}
+	const pick = (value: string): void => {
+		show(value);
+		apply(value);
+	};
 	return {
 		element: h("div", { class: "filter" }, ...inputs),
-		show: (value) => {
-			if (value === last) {
-				return;
-			}
-			clearTimeout(timer);
-			// A range can't show an exact value unless there is only one.
-			const exact = exactValues(value);
-			const range = exact?.length === 1 ? [exact[0] ?? "", exact[0] ?? ""] : splitRange(value);
-			const texts = type === "text" ? [value] : range;
-			for (const [index, input] of inputs.entries()) {
-				input.value = texts[index] ?? "";
-			}
-			last = read();
+		show,
+		suggest: (words, suggestions) => {
+			suggester?.show(words, suggestions, {
+				showOnly: (value) => {
+					pick(exactFilter([value]));
+				},
+				hide: (value) => {
+					pick(joinHidden("", [...hidden, value]));
+				},
+				hideContaining: () => {
+					pick(joinHidden(`!${words}`, hidden));
+				},
+			});
 		},
 	};
 }
@@ -110,9 +165,9 @@ function nameOf(value: string): string {
 	return value === "" ? "(empty)" : value;
 }
 
-/** Puts a column's filter into words, such as "country: Wales". */
-export function describeFilter({ name, type }: Column, whole: string): string {
-	const [isHiding, filter] = splitHiding(whole);
+/** Puts a column's filter into words, such as "country: Wales". Leaves out the values it hides. */
+export function describeFilter({ name, type }: Column, main: string): string {
+	const [isHiding, filter] = splitHiding(main);
 	const start = isHiding ? `${name}: not ` : `${name}: `;
 	const exact = exactValues(filter);
 	if (exact) {
@@ -126,6 +181,42 @@ export function describeFilter({ name, type }: Column, whole: string): string {
 		return start + (low === high ? low : `${low} to ${high}`);
 	}
 	return start + (low === "" ? `up to ${high}` : `from ${low}`);
+}
+
+export interface FilterPart {
+	text: string;
+	/** Names the column too, where the text doesn't. */
+	title: string;
+	/** The filter without this part. */
+	rest: string;
+}
+
+/** Splits a filter into the parts that can be taken off one at a time. */
+export function filterParts(column: Column, filter: string): Array<FilterPart> {
+	const { main, hidden } = splitHidden(filter);
+	const { name, type } = column;
+	const parts: Array<FilterPart> = [];
+	if (main !== "") {
+		const text = describeFilter(column, main);
+		parts.push({ text, title: text, rest: joinHidden("", hidden) });
+	}
+	if (hidden.length > MAX_HIDDEN_PARTS) {
+		const text = `Hiding ${formatNumber(hidden.length)} values in ${name}`;
+		return [...parts, { text, title: `${text}: ${hidden.map(nameOf).join(", ")}`, rest: main }];
+	}
+	for (const value of hidden) {
+		const title = value === "" ? `Hiding empty ${name}` : `Hiding ${value} in ${name}`;
+		parts.push({
+			// Numbers and dates say little without the name of their column.
+			text: type === "text" && value !== "" ? `Hiding ${value}` : title,
+			title,
+			rest: joinHidden(
+				main,
+				hidden.filter((other) => other !== value),
+			),
+		});
+	}
+	return parts;
 }
 
 /** Chooses whether the ticked values are the ones to show or the ones to hide. */
@@ -157,9 +248,9 @@ function choiceFilter(
 	let current = "";
 	const button = h("button", { type: "button", class: "choice" });
 	const refresh = (): void => {
-		const [isHiding, filter] = splitHiding(current);
-		const names = exactValues(filter)?.map(nameOf).join(", ");
-		const text = names === undefined ? current : (isHiding ? "Not " : "") + names;
+		const { main, hidden } = splitHidden(current);
+		const names = (exactValues(main) ?? hidden).map(nameOf).join(", ");
+		const text = names === "" ? main : (hidden.length > 0 ? "Not " : "") + names;
 		button.textContent = text === "" ? "All" : text;
 		button.title = text;
 		button.classList.toggle("is-set", text !== "");
@@ -171,18 +262,16 @@ function choiceFilter(
 		apply(value);
 	};
 	menuButton(button, `Filter ${name}`, () => {
-		const [wasHiding, filter] = splitHiding(current);
-		let isHiding = wasHiding;
-		const chosen = new Set(exactValues(filter));
+		const { main, hidden } = splitHidden(current);
+		let isHiding = hidden.length > 0;
+		const chosen = new Set(exactValues(main) ?? hidden);
 		const known = new Set(values.map(({ value }) => value));
 		// A link can ask for a value that this version of the file doesn't have.
 		const missing = [...chosen].filter((value) => !known.has(value));
 		const options = [...values, ...missing.map((value) => ({ value, count: 0 }))];
 		const applyChosen = (): void => {
-			const wanted = exactFilter(
-				options.flatMap(({ value }) => (chosen.has(value) ? [value] : [])),
-			);
-			set(isHiding ? hidingFilter(wanted) : wanted);
+			const wanted = options.flatMap(({ value }) => (chosen.has(value) ? [value] : []));
+			set(isHiding ? joinHidden("", wanted) : exactFilter(wanted));
 		};
 		const boxes = options.map(({ value }) => {
 			const box = h("input", { type: "checkbox" });
@@ -239,6 +328,13 @@ function choiceFilter(
 	};
 }
 
-export function createFilter(column: Column, apply: (value: string) => void): Filter {
-	return column.values ? choiceFilter(column, column.values, apply) : typedFilter(column, apply);
+export function createFilter(
+	column: Column,
+	apply: (value: string) => void,
+	/** Asks for values to suggest, other than some. The answer goes to the filter's suggest. */
+	ask: (words: string, without: Array<string>) => void,
+): Filter {
+	return column.values
+		? choiceFilter(column, column.values, apply)
+		: typedFilter(column, apply, ask);
 }

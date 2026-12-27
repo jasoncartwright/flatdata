@@ -29,6 +29,9 @@ export const MAX_DISTINCT = 1000;
 /** As far as a column with more than that is counted, once it comes into view. */
 export const MAX_COUNTED = 100_000;
 const MAX_CHOICE_LENGTH = 100;
+/** Values are worth suggesting in columns where each comes up this often, on average. */
+const MIN_REPEATS = 2;
+const MAX_SUGGESTIONS = 3;
 
 const PLAIN_NUMBER = /^-?(?:0|[1-9]\d{0,14})(?:\.\d+)?$/u;
 const NUMBER =
@@ -126,9 +129,7 @@ function describeValues({
 }: Reading): Pick<Column, "distinct" | "values" | "constant"> {
 	const distinct = counts.size;
 	const values = [...counts].map(([value, count]) => ({ value, count }));
-	const isShort = values.every(
-		({ value }) => value.length <= MAX_CHOICE_LENGTH && !value.includes("\n"),
-	);
+	const isShort = values.every(({ value }) => isNameable(value));
 	const [only] = values;
 	if (only && distinct === 1 && empty === 0 && isShort) {
 		return { distinct, constant: only.value };
@@ -154,6 +155,62 @@ export function countDistinct({ rows }: Table, index: number): number {
 		}
 	}
 	return seen.size;
+}
+
+/**
+ * Counts each different value, to suggest while someone types. Gives nothing for columns such as
+ * names and addresses, where few values come up twice.
+ */
+export function countValues({ rows }: Table, index: number): Array<ValueCount> | undefined {
+	const counts = new Map<string, number>();
+	let filled = 0;
+	for (const row of rows) {
+		const cell = row[index];
+		if (!isEmpty(cell)) {
+			const value = String(cell);
+			filled += 1;
+			counts.set(value, (counts.get(value) ?? 0) + 1);
+			if (counts.size > MAX_COUNTED) {
+				return undefined;
+			}
+		}
+	}
+	return filled < counts.size * MIN_REPEATS
+		? undefined
+		: [...counts].map(([value, count]) => ({ value, count })).toSorted(compareCounts);
+}
+
+export interface Suggestions {
+	values: Array<ValueCount>;
+	/** How many more there are. */
+	more: number;
+}
+
+/** Finds values that contain some text. Those that start with it go first, then the most common. */
+export function suggestValues(
+	all: Array<ValueCount>,
+	words: string,
+	without: Array<string>,
+): Suggestions {
+	const wanted = words.toLowerCase();
+	const unwanted = new Set(without);
+	const starting: Array<ValueCount> = [];
+	const others: Array<ValueCount> = [];
+	for (const item of all) {
+		const value = item.value.toLowerCase();
+		if (value.includes(wanted) && !unwanted.has(item.value) && isNameable(item.value)) {
+			if (value === wanted) {
+				starting.unshift(item);
+			} else {
+				(value.startsWith(wanted) ? starting : others).push(item);
+			}
+		}
+	}
+	const found = [...starting, ...others];
+	return {
+		values: found.slice(0, MAX_SUGGESTIONS),
+		more: Math.max(0, found.length - MAX_SUGGESTIONS),
+	};
 }
 
 export function describeColumns({ columns, rows }: Table): Array<Column> {
@@ -216,20 +273,64 @@ export function exactFilter(values: Array<string>): string {
 	return values.length === 0 ? "" : `=${values.join("\n")}`;
 }
 
-/** Any filter can start with ! to hide the rows it finds. This takes the ! off. */
+/** A filter can start with ! to hide the rows it finds. This takes the ! off. */
 export function splitHiding(filter: string): [isHiding: boolean, filter: string] {
 	return filter.startsWith("!") ? [true, filter.slice(1).trimStart()] : [false, filter];
 }
 
-export function hidingFilter(filter: string): string {
-	return filter === "" ? "" : `!${filter}`;
+const HIDDEN = "!=";
+
+/**
+ * Takes the exact values to hide out of a filter. They go last, after != on a line of its own, so
+ * "10,20", a line break and "!=15" is from 10 to 20 but not 15.
+ */
+export function splitHidden(filter: string): { main: string; hidden: Array<string> } {
+	if (filter.startsWith(HIDDEN)) {
+		return { main: "", hidden: filter.slice(HIDDEN.length).split("\n") };
+	}
+	const at = filter.startsWith("=") ? -1 : filter.indexOf(`\n${HIDDEN}`);
+	return at === -1
+		? { main: filter, hidden: [] }
+		: { main: filter.slice(0, at), hidden: filter.slice(at + 1 + HIDDEN.length).split("\n") };
+}
+
+export function joinHidden(filter: string, values: Array<string>): string {
+	const { main, hidden } = splitHidden(filter);
+	const all = [...new Set([...hidden, ...values])];
+	// A list of the only values to show already leaves out the rest.
+	if (all.length === 0 || main.startsWith("=")) {
+		return main;
+	}
+	return `${main === "" ? "" : `${main}\n`}${HIDDEN}${all.join("\n")}`;
+}
+
+/** Hides one more value, whatever the filter does already. */
+export function hideValue(filter: string, value: string): string {
+	const wanted = exactValues(filter);
+	if (!wanted) {
+		return joinHidden(filter, [value]);
+	}
+	const others = wanted.filter((other) => other !== value);
+	return others.length === 0 || others.length === wanted.length
+		? joinHidden("", [value])
+		: exactFilter(others);
+}
+
+/** Whether a value can be named in a filter. */
+export function isNameable(value: string): boolean {
+	return value.length <= MAX_CHOICE_LENGTH && !value.includes("\n");
 }
 
 /** Gives nothing for a filter that is only half typed, as every row is shown until it makes sense. */
-function testFor(type: ColumnType, whole: string): Test | undefined {
-	const [isHiding, filter] = splitHiding(whole);
-	const finds = filter === "" ? undefined : findingTest(type, filter);
-	return finds && isHiding ? (cell) => !finds(cell) : finds;
+function testFor(type: ColumnType, filter: string): Test | undefined {
+	const { main, hidden } = splitHidden(filter);
+	const [isHiding, wanted] = splitHiding(main);
+	const finds = wanted === "" ? undefined : findingTest(type, wanted);
+	if (hidden.length === 0) {
+		return finds && isHiding ? (cell) => !finds(cell) : finds;
+	}
+	const unwanted = new Set(hidden);
+	return (cell) => !unwanted.has(textOf(cell)) && (!finds || finds(cell) !== isHiding);
 }
 
 function findingTest(type: ColumnType, filter: string): Test | undefined {
