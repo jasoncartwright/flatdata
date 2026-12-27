@@ -1,4 +1,5 @@
 date,message,files_changed,lines_added,lines_removed,link
+2026-12-27T11:58:22Z,Wait for rows before scrolling in a browser test,1,2,0,https://github.com/jasoncartwright/flatdata/commit/29abdbf319851cfbdf606b1626357857035b3d42
 2026-12-27T11:55:40Z,"Give Firefox a pretend screen in the checks, so that it can draw maps",2,5,2,https://github.com/jasoncartwright/flatdata/commit/50dab3552af2d46a4f61be949c9e392ebddfa178
 2026-12-27T11:53:50Z,Get the browser tests working in Firefox,4,29,8,https://github.com/jasoncartwright/flatdata/commit/ad8d78c9837998200fd851f3cde70b371bfec0a5
 2026-12-27T11:53:17Z,"Give the commits' dates in full, with their time zone",1,1,1,https://github.com/jasoncartwright/flatdata/commit/c0eb4e2d4794f6803ffbf63fe08e2a4c5e5be776
