@@ -1,6 +1,7 @@
 /** Downloads a data file and turns it into tables. Runs in the background threads. */
 import { guessFormat } from "./format.ts";
 import type { DataFormat } from "./format.ts";
+import { gunzip, isGzipped } from "./gunzip.ts";
 import { codeFor, LoadError } from "./load-error.ts";
 import type { FileRequest, LoadErrorCode } from "./protocol.ts";
 import { measure, openRanged, RangedFile, toSize } from "./ranged-file.ts";
@@ -109,7 +110,10 @@ function decodeText(buffer: ArrayBuffer): string {
 }
 
 interface Contents {
+	/** How much was downloaded. */
 	bytes: number;
+	/** How big that is once unzipped. */
+	unzippedBytes: number;
 	tables: Array<Table>;
 }
 
@@ -117,7 +121,7 @@ async function openParquet(file: RangedFile, needsAll: boolean): Promise<Content
 	const { readParquet } = await import("./parquet.ts");
 	try {
 		const table = await readParquet(file, needsAll);
-		return { bytes: file.bytes, tables: [table] };
+		return { bytes: file.bytes, unzippedBytes: file.bytes, tables: [table] };
 	} catch (error) {
 		if (error instanceof LoadError) {
 			throw error;
@@ -144,9 +148,13 @@ export async function readFile(
 			return await openParquet(file, needsAll);
 		}
 	}
-	const { bytes, buffer, contentType } = await download(files, onProgress);
+	const { bytes, buffer: sent, contentType } = await download(files, onProgress);
+	// Some sites have the browser unzip it on the way, so go by what arrived and not by its name.
+	const buffer = isGzipped(sent) ? await gunzip(sent, MAX_BYTES) : sent;
+	const unzippedBytes = buffer.byteLength;
 	if ((format === undefined || format === "parquet") && isParquet(buffer)) {
-		return await openParquet(RangedFile.from(new Uint8Array(buffer)), needsAll);
+		const contents = await openParquet(RangedFile.from(new Uint8Array(buffer)), needsAll);
+		return { ...contents, bytes };
 	}
 	const text = decodeText(buffer);
 	if (text.startsWith(LFS_POINTER)) {
@@ -159,7 +167,8 @@ export async function readFile(
 		throw new LoadError("unreadable");
 	}
 	try {
-		return { bytes, tables: readTables(text, format ?? guessFormat(contentType, text)) };
+		const tables = readTables(text, format ?? guessFormat(contentType, text));
+		return { bytes, unzippedBytes, tables };
 	} catch (error) {
 		throw new LoadError("unreadable", error instanceof Error ? error.message : "");
 	}

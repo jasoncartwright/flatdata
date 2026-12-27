@@ -183,9 +183,30 @@ function jsonTables(value: Json): Array<Table> {
 	return [{ columns: ["key", "value"], rows: fields.map(([key, cell]) => [key, cell]) }];
 }
 
+/** Reads JSON Lines, which has one item on each line. */
+function parseLines(text: string): Array<Json> {
+	return text.split("\n").flatMap((line) => (line.trim() === "" ? [] : [parseJson<Json>(line)]));
+}
+
+function readJson(text: string): Array<Table> {
+	try {
+		return jsonTables(parseJson<Json>(text));
+	} catch (error) {
+		// JSON Lines files are often named .json.
+		try {
+			return [listTable(parseLines(text))];
+		} catch {
+			throw error;
+		}
+	}
+}
+
 export function readTables(text: string, format: TextFormat): Array<Table> {
 	if (format === "json") {
-		return jsonTables(parseJson<Json>(text));
+		return readJson(text);
+	}
+	if (format === "jsonl") {
+		return [listTable(parseLines(text))];
 	}
 	if (format === "yaml") {
 		return jsonTables(parseYaml(text));

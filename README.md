@@ -2,7 +2,8 @@
 
 See any data file as a table: [flatdata.app](https://flatdata.app)
 
-Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, GeoJSON, TopoJSON, YAML or Parquet file:
+Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML or Parquet
+file. It can be gzipped, such as `data.csv.gz`:
 
 - `flatdata.app/example.com/data.csv`
 - `flatdata.app/github.com/givefood/data/foodbanks.csv`
@@ -93,6 +94,12 @@ asked for, but never the rows. Up to 200,000 rows are drawn.
 A row's panel shows a picture under any address that ends like one. `?pictures=` names columns to show as
 small pictures in the table, whatever their addresses look like. Only the rows on screen are loaded, straight
 from the pictures' own sites, which aren't told what page asked. Those that fail go back to being links.
+
+### Gzipped files
+
+Files are unzipped in the browser by its own `DecompressionStream`, going by their first bytes rather than
+their names (see `src/data/gunzip.ts`). The 100 MB limit is for the unzipped file. Files made of several
+gzipped parts joined together work too.
 
 ### Parquet files
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { arrange, describeColumns } from "../src/data/columns.ts";
 import { parseDelimited, sniffDelimiter } from "../src/data/delimited.ts";
-import { guessFormat, isDataFile } from "../src/data/format.ts";
+import { formatOf, guessFormat, isDataFile } from "../src/data/format.ts";
 import { readTables } from "../src/data/tables.ts";
 import type { Table } from "../src/data/tables.ts";
 
@@ -136,7 +136,43 @@ describe("JSON", () => {
 	});
 });
 
+describe("JSON Lines", () => {
+	const lines = '{"a":1,"b":{"c":2}}\r\n\n{"a":"x\\ny","d":[1]}\n';
+	const table = {
+		columns: ["a", "b.c", "d"],
+		rows: [
+			[1, 2],
+			["x\ny", null, "[1]"],
+		],
+	};
+
+	it("shows a row for each line", () => {
+		expect(readTables(lines, "jsonl")).toEqual([table]);
+		expect(readTables('{"a":[{"b":1}]}', "jsonl")).toEqual([
+			{ columns: ["a"], rows: [['[{"b":1}]']] },
+		]);
+		expect(readTables("", "jsonl")).toEqual([{ columns: [], rows: [] }]);
+	});
+
+	it("reads files that are named .json", () => {
+		expect(readTables(lines, "json")).toEqual([table]);
+	});
+
+	it("doesn't leave out lines it can't read", () => {
+		expect(() => readTables('{"a":1}\n{"a":', "jsonl")).toThrow(SyntaxError);
+		expect(() => readTables('{"a":1}\n{"a":', "json")).toThrow(SyntaxError);
+	});
+});
+
 describe("formats", () => {
+	it("goes by the ends of names", () => {
+		expect(formatOf("a/x.jsonl")).toBe("jsonl");
+		expect(formatOf("x.NDJSON")).toBe("jsonl");
+		expect(formatOf("x.csv.gz")).toBe("csv");
+		expect(formatOf("x.tar.gz")).toBeUndefined();
+		expect(formatOf("x.gz")).toBeUndefined();
+	});
+
 	it("leaves settings files out", () => {
 		expect(isDataFile("data/x.GeoJSON")).toBe(true);
 		expect(isDataFile("web/package.json")).toBe(false);
@@ -146,6 +182,7 @@ describe("formats", () => {
 
 	it("guesses when there is no extension", () => {
 		expect(guessFormat("application/json; charset=utf-8", "")).toBe("json");
+		expect(guessFormat("application/x-ndjson", "")).toBe("jsonl");
 		expect(guessFormat("text/plain", ' [{"a":1}]')).toBe("json");
 		expect(guessFormat("text/csv", "a,b")).toBe("csv");
 	});
