@@ -1,4 +1,4 @@
-/** The filter under each column's heading. */
+/** The filter in each column's menu. */
 import {
 	exactFilter,
 	exactValues,
@@ -9,7 +9,6 @@ import {
 } from "../data/columns.ts";
 import type { Column, Suggestions } from "../data/columns.ts";
 import { formatNumber, h } from "./dom.ts";
-import { menuButton } from "./menu.ts";
 import { createSuggester } from "./suggestions.ts";
 
 const TYPING_PAUSE_MS = 200;
@@ -18,10 +17,16 @@ const MAX_HIDDEN_PARTS = 6;
 
 export interface Filter {
 	element: HTMLElement;
-	/** Shows a filter that was set somewhere else. */
-	show: (value: string) => void;
 	/** Offers values that contain what was typed. */
 	suggest?: (words: string, suggestions: Suggestions) => void;
+}
+
+interface FilterActions {
+	apply: (value: string) => void;
+	/** Asks for values to suggest, other than some. The answer goes to the filter's suggest. */
+	ask: (words: string, without: Array<string>) => void;
+	/** Called when someone has finished, by picking a suggestion or pressing Enter. */
+	done: () => void;
 }
 
 /** The box that looks in every column. */
@@ -56,8 +61,8 @@ export function createSearch(value: string, apply: (words: string) => void): HTM
 /** Boxes to type in: some text, or the two ends of a range. */
 function typedFilter(
 	{ name, type }: Column,
-	apply: (value: string) => void,
-	ask: (words: string, without: Array<string>) => void,
+	filter: string,
+	{ apply, ask, done }: FilterActions,
 ): Filter {
 	const makeInput = (label: string, placeholder: string): HTMLInputElement =>
 		h("input", {
@@ -137,14 +142,24 @@ function typedFilter(
 			}, TYPING_PAUSE_MS);
 		});
 		input.addEventListener("change", applyNow);
+		input.addEventListener("keydown", (event) => {
+			// Enter can also pick a suggestion, or accept a word from an input method.
+			if (event.key === "Enter" && !event.defaultPrevented && !event.isComposing) {
+				// Closing the menu moves the focus to its button, which would take the key as a click.
+				event.preventDefault();
+				applyNow();
+				done();
+			}
+		});
 	}
 	const pick = (value: string): void => {
 		show(value);
 		apply(value);
+		done();
 	};
+	show(filter);
 	return {
 		element: h("div", { class: "filter" }, ...inputs),
-		show,
 		suggest: (words, suggestions) => {
 			suggester?.show(words, suggestions, {
 				showOnly: (value) => {
@@ -241,100 +256,68 @@ function hidingSwitch(isHiding: boolean, choose: (isHiding: boolean) => void): H
 
 /** A list to tick, for columns that hold only a few different values. */
 function choiceFilter(
-	{ name }: Column,
 	values: NonNullable<Column["values"]>,
+	filter: string,
 	apply: (value: string) => void,
 ): Filter {
-	let current = "";
-	const button = h("button", { type: "button", class: "choice" });
-	const refresh = (): void => {
-		const { main, hidden } = splitHidden(current);
-		const names = (exactValues(main) ?? hidden).map(nameOf).join(", ");
-		const text = names === "" ? main : (hidden.length > 0 ? "Not " : "") + names;
-		button.textContent = text === "" ? "All" : text;
-		button.title = text;
-		button.classList.toggle("is-set", text !== "");
-		button.setAttribute("aria-label", `${name}: ${text === "" ? "all values" : text}`);
+	const { main, hidden } = splitHidden(filter);
+	let isHiding = hidden.length > 0;
+	const chosen = new Set(exactValues(main) ?? hidden);
+	const known = new Set(values.map(({ value }) => value));
+	// A link can ask for a value that this version of the file doesn't have.
+	const missing = [...chosen].filter((value) => !known.has(value));
+	const options = [...values, ...missing.map((value) => ({ value, count: 0 }))];
+	const applyChosen = (): void => {
+		const wanted = options.flatMap(({ value }) => (chosen.has(value) ? [value] : []));
+		apply(isHiding ? joinHidden("", wanted) : exactFilter(wanted));
 	};
-	const set = (value: string): void => {
-		current = value;
-		refresh();
-		apply(value);
-	};
-	menuButton(button, `Filter ${name}`, () => {
-		const { main, hidden } = splitHidden(current);
-		let isHiding = hidden.length > 0;
-		const chosen = new Set(exactValues(main) ?? hidden);
-		const known = new Set(values.map(({ value }) => value));
-		// A link can ask for a value that this version of the file doesn't have.
-		const missing = [...chosen].filter((value) => !known.has(value));
-		const options = [...values, ...missing.map((value) => ({ value, count: 0 }))];
-		const applyChosen = (): void => {
-			const wanted = options.flatMap(({ value }) => (chosen.has(value) ? [value] : []));
-			set(isHiding ? joinHidden("", wanted) : exactFilter(wanted));
-		};
-		const boxes = options.map(({ value }) => {
-			const box = h("input", { type: "checkbox" });
-			box.checked = chosen.has(value);
-			box.addEventListener("change", () => {
-				if (box.checked) {
-					chosen.add(value);
-				} else {
-					chosen.delete(value);
-				}
-				applyChosen();
-				clear.hidden = chosen.size === 0;
-			});
-			return box;
-		});
-		const clear = h("button", { type: "button", class: "link-button" }, "Show all");
-		clear.hidden = current === "";
-		clear.addEventListener("click", () => {
-			chosen.clear();
-			for (const box of boxes) {
-				box.checked = false;
+	const clear = h("button", { type: "button", class: "link-button" }, "Show all");
+	clear.hidden = filter === "";
+	const boxes = options.map(({ value }) => {
+		const box = h("input", { type: "checkbox" });
+		box.checked = chosen.has(value);
+		box.addEventListener("change", () => {
+			if (box.checked) {
+				chosen.add(value);
+			} else {
+				chosen.delete(value);
 			}
-			clear.hidden = true;
-			set("");
-			boxes[0]?.focus();
+			applyChosen();
+			clear.hidden = chosen.size === 0;
 		});
-		return [
-			hidingSwitch(isHiding, (hides) => {
-				isHiding = hides;
-				// Nothing changes until something is ticked.
-				if (chosen.size > 0) {
-					applyChosen();
-				}
-			}),
-			...options.map(({ value, count }, index) =>
-				h(
-					"label",
-					{},
-					boxes[index] ?? "",
-					h("span", { class: value === "" ? "is-empty" : "" }, value || "Empty"),
-					h("span", { class: "menu-count" }, formatNumber(count)),
-				),
-			),
-			clear,
-		];
+		return box;
 	});
-	refresh();
-	return {
-		element: h("div", { class: "filter" }, button),
-		show: (value) => {
-			current = value;
-			refresh();
-		},
-	};
+	clear.addEventListener("click", () => {
+		chosen.clear();
+		for (const box of boxes) {
+			box.checked = false;
+		}
+		clear.hidden = true;
+		apply("");
+		boxes[0]?.focus();
+	});
+	const ticks = options.map(({ value, count }, index) =>
+		h(
+			"label",
+			{},
+			boxes[index] ?? "",
+			h("span", { class: value === "" ? "is-empty" : "" }, value || "Empty"),
+			h("span", { class: "menu-count" }, formatNumber(count)),
+		),
+	);
+	const hiding = hidingSwitch(isHiding, (hides) => {
+		isHiding = hides;
+		// Nothing changes until something is ticked.
+		if (chosen.size > 0) {
+			applyChosen();
+		}
+	});
+	return { element: h("div", {}, hiding, h("div", { class: "ticks" }, ...ticks), clear) };
 }
 
-export function createFilter(
-	column: Column,
-	apply: (value: string) => void,
-	/** Asks for values to suggest, other than some. The answer goes to the filter's suggest. */
-	ask: (words: string, without: Array<string>) => void,
-): Filter {
+/** Makes a filter that starts out showing the one in use. */
+export function createFilter(column: Column, filter: string, actions: FilterActions): Filter {
 	return column.values
-		? choiceFilter(column, column.values, apply)
-		: typedFilter(column, apply, ask);
+		? choiceFilter(column.values, filter, actions.apply)
+		: typedFilter(column, filter, actions);
 }

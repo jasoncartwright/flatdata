@@ -108,26 +108,25 @@ export function fillChart(
 	chart.replaceChildren(drawBars(bars, type, choose));
 }
 
-/** Says how varied a column is, where there is no chart to show it. */
-export function fillNote(
-	chart: HTMLElement,
+/** Says how varied a column is. */
+export function describeValues(
 	{ distinct, constant }: Column,
 	rowCount: number,
 	counted?: number,
-): void {
+): string {
 	const count = counted ?? distinct;
 	const limit = counted === undefined ? MAX_DISTINCT : MAX_COUNTED;
-	let text = `${formatNumber(count)} different`;
+	const text = `${formatNumber(count)} different`;
 	if (constant !== undefined) {
-		text = rowCount === 1 ? "" : `Always ${constant}`;
-	} else if (count === 0) {
-		text = "Empty";
-	} else if (count > limit) {
-		text = `${formatNumber(limit)}+ different`;
-	} else if (count === rowCount) {
-		text = `All ${text}`;
+		return rowCount === 1 ? "" : `Always ${constant}`;
 	}
-	chart.replaceChildren(h("span", { title: text }, text));
+	if (count === 0) {
+		return "Empty";
+	}
+	if (count > limit) {
+		return `${formatNumber(limit)}+ different`;
+	}
+	return count === rowCount ? `All ${text}` : text;
 }
 
 /** The percentage goes first, so that counts line up with the other figures. */

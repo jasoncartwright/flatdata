@@ -15,6 +15,8 @@ export function openMenu(
 	attributes: { role: string; "aria-label": string; id?: string },
 	content: Array<Node>,
 	onClose: () => void,
+	/** Where it goes in the page. In another menu, both can be open at once. */
+	parent: Element = document.body,
 ): Menu {
 	const element = h("div", { class: "menu", popover: "auto", ...attributes });
 	element.append(...content);
@@ -30,7 +32,7 @@ export function openMenu(
 			element.remove();
 		}
 	});
-	document.body.append(element);
+	parent.append(element);
 	element.showPopover();
 	return {
 		element,
@@ -39,7 +41,10 @@ export function openMenu(
 			const left = Math.max(EDGE, Math.min(beside.left, innerWidth - width - EDGE));
 			const isBelow = beside.bottom + height + EDGE <= innerHeight || beside.top < height + EDGE;
 			element.style.left = `${String(left)}px`;
-			element.style.top = `${String(isBelow ? beside.bottom + 4 : beside.top - height - 4)}px`;
+			// A long menu on a short screen covers its button, rather than running off the bottom.
+			const lowest = Math.max(EDGE, innerHeight - height - EDGE);
+			const top = isBelow ? Math.min(beside.bottom + 4, lowest) : beside.top - height - 4;
+			element.style.top = `${String(top)}px`;
 		},
 		close: () => {
 			if (isOpen) {
@@ -52,7 +57,8 @@ export function openMenu(
 export function menuButton(
 	button: HTMLButtonElement,
 	label: string,
-	fill: (close: () => void) => Array<Node>,
+	/** Is also given a way to put the menu back beside the button, if that has moved. */
+	fill: (close: () => void, place: () => void) => Array<Node>,
 ): HTMLButtonElement {
 	let menu: Menu | undefined;
 	button.setAttribute("aria-haspopup", "dialog");
@@ -60,14 +66,20 @@ export function menuButton(
 	const close = (): void => {
 		menu?.close();
 	};
+	const place = (): void => {
+		menu?.place(button.getBoundingClientRect());
+	};
 	const open = (): void => {
-		menu = openMenu({ role: "dialog", "aria-label": label }, fill(close), () => {
+		menu = openMenu({ role: "dialog", "aria-label": label }, fill(close, place), () => {
 			menu = undefined;
 			button.setAttribute("aria-expanded", "false");
 		});
 		button.setAttribute("aria-expanded", "true");
-		menu.place(button.getBoundingClientRect());
-		menu.element.querySelector<HTMLElement>("input, button, a")?.focus();
+		place();
+		// On a phone, going straight to a box to type in would cover half the page with a keyboard.
+		const isTouch = matchMedia("(hover: none)").matches;
+		const wanted = isTouch ? "button:not([hidden]), a" : "input, button, a";
+		menu.element.querySelector<HTMLElement>(wanted)?.focus();
 	};
 	// A click on the button also closes the menu, so remember whether it was open beforehand.
 	let wasOpen = false;
