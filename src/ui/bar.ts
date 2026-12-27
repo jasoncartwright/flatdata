@@ -30,6 +30,8 @@ export interface Bar {
 	setCompareDate: (date: string) => void;
 	/** Shows better names than the address gave. */
 	setNames: (title: string, path: string) => void;
+	/** Adds which file is open in a zip file, with a menu of the others. */
+	setZipped: (name: string, files: Array<DataFile>) => void;
 }
 
 const SHORT_ID = 7;
@@ -44,6 +46,15 @@ export function sortFiles(files: Array<DataFile>): Array<DataFile> {
 		const depth = a.path.split("/").length - b.path.split("/").length;
 		return depth || collator.compare(a.path, b.path);
 	});
+}
+
+/** Lists files in a menu. */
+function fileOptions(files: Array<DataFile>): Page["options"] {
+	return files.map(({ address, path, size }) => ({
+		id: address,
+		label: path,
+		detail: size === undefined ? "" : formatBytes(size),
+	}));
 }
 
 /** Words that are left out where there isn't room. */
@@ -76,11 +87,7 @@ function filePart(
 	const load = async (): Promise<Page> => {
 		const { files, isPartial, isOrdered = false } = await listFiles();
 		return {
-			options: (isOrdered ? files : sortFiles(files)).map((file) => ({
-				id: file.address,
-				label: file.path,
-				detail: file.size === undefined ? "" : formatBytes(file.size),
-			})),
+			options: fileOptions(isOrdered ? files : sortFiles(files)),
 			note: isPartial ? PARTIAL_LIST : "",
 		};
 	};
@@ -216,6 +223,10 @@ function brand(): HTMLElement {
 	return h("a", { class: "brand", href: "/" }, "Flat Data");
 }
 
+function slash(): HTMLElement {
+	return h("span", { class: "slash", "aria-hidden": "true" }, "/");
+}
+
 function sourceLink(href: string, site: string): HTMLElement {
 	return h("a", { class: "source", href }, wide("View on "), site);
 }
@@ -248,7 +259,7 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 	const file = path === undefined ? undefined : filePart(place, settings.go);
 	const owner = [
 		h("a", home, name, h("span", { class: "narrow", "aria-hidden": "true" }, "…")),
-		h("span", { class: "slash", "aria-hidden": "true" }, "/"),
+		slash(),
 	];
 	const crumbs =
 		file === undefined ? [h("a", home, title)] : [...(place.file ? [] : owner), file.element];
@@ -276,11 +287,12 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 						href === undefined ? undefined : { href, label: `View on ${site}` },
 					),
 				];
+	const trail = h("div", { class: "crumbs" }, ...crumbs);
 	const element = h(
 		"header",
 		{ class: more.length === 0 ? "bar" : "bar has-more" },
 		brand(),
-		h("div", { class: "crumbs" }, ...crumbs),
+		trail,
 		...(tools.length === 0 ? [] : [h("div", { class: "tools" }, ...tools)]),
 		...(access && getToken(access.host) !== undefined ? [accessButton] : []),
 		...(href === undefined ? [] : [sourceLink(href, site)]),
@@ -297,6 +309,22 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 		setNames: (newTitle, newPath) => {
 			name.textContent = newTitle;
 			file?.setCurrent(h("strong", {}, newPath));
+		},
+		setZipped: (zipped, files) => {
+			const picker = createPicker({
+				site,
+				name: "File in the zip file",
+				current: pathParts(zipped),
+				list: {
+					name: "Files in the zip file",
+					currentId: files.find((item) => item.path === zipped)?.address,
+					searchLabel: "Find a file",
+					moreLabel: "Load more",
+					load: async () => await Promise.resolve({ options: fileOptions(files) }),
+					choose: settings.go,
+				},
+			});
+			trail.append(slash(), picker.element);
 		},
 	};
 }

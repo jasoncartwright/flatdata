@@ -1,6 +1,6 @@
 export type TextFormat = "csv" | "tsv" | "json" | "jsonl" | "yaml";
-/** The last is an Excel file whose sheets are shown just as they are, without looking for tables. */
-export type DataFormat = TextFormat | "parquet" | "xlsx" | "xlsx-whole";
+/** A zip file can hold files in any of the other formats. */
+export type DataFormat = TextFormat | "parquet" | "spreadsheet" | "zip";
 
 const EXTENSIONS = new Map<string, DataFormat>([
 	["csv", "csv"],
@@ -13,31 +13,51 @@ const EXTENSIONS = new Map<string, DataFormat>([
 	["yaml", "yaml"],
 	["yml", "yaml"],
 	["parquet", "parquet"],
-	["xlsx", "xlsx"],
-	["xlsm", "xlsx"],
+	["xlsx", "spreadsheet"],
+	["xlsm", "spreadsheet"],
+	["ods", "spreadsheet"],
+	["zip", "zip"],
 ]);
 
-/** The ends of the names of files that can be opened. */
-export const DATA_EXTENSIONS: ReadonlyArray<string> = [...EXTENSIONS.keys()];
+/** The ends of the names of files that can be opened, apart from zip files. */
+export const DATA_EXTENSIONS: ReadonlyArray<string> = [...EXTENSIONS.keys()].filter(
+	(extension) => extension !== "zip",
+);
 
 /** Settings for tools rather than data, so they are left out of file lists. */
 const SETTINGS =
 	/(?:^|\/)(?:(?:package|package-lock|tsconfig|composer)\.json|(?:docker-compose|compose|mkdocs|pnpm-lock|pnpm-workspace|codecov|appveyor|_config|action)\.ya?ml)$|(?:^|\/)\./u;
 
-const ZIPPED = /\.gz$/iu;
+const GZIPPED = /\.gz$/iu;
 
 /** Gzipped files, such as data.csv.gz, have the format of the file inside. */
 export function formatOf(path: string): DataFormat | undefined {
-	const name = path.replace(ZIPPED, "");
+	const name = path.replace(GZIPPED, "");
 	return EXTENSIONS.get(name.slice(name.lastIndexOf(".") + 1).toLowerCase());
 }
 
 /** What the page says it can open. */
 export const FORMAT_NAMES =
-	"CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet and Excel";
+	"CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet, Excel and OpenDocument";
 
+/** Zip files are left out, as nobody can say what is in them without loading them. */
 export function isDataFile(path: string): boolean {
-	return formatOf(path) !== undefined && !SETTINGS.test(path);
+	const format = formatOf(path);
+	return format !== undefined && format !== "zip" && !SETTINGS.test(path);
+}
+
+/** Plain text can be data too, as timetables are. These are usually about the data instead. */
+const ABOUT = /(?:^|[/_. -])(?:read_?me|licen[cs]e|copying|notice|terms|about|changelog)\b/iu;
+
+/** Picks out the files in a zip file that can be opened. Text files count if there is nothing else. */
+export function dataFilesIn<T extends { name: string }>(files: ReadonlyArray<T>): Array<T> {
+	const data = files.filter(({ name }) => isDataFile(name));
+	return data.length > 0
+		? data
+		: files.filter(
+				({ name }) =>
+					/\.(?:txt|tab|dat)$/iu.test(name) && !SETTINGS.test(name) && !ABOUT.test(name),
+			);
 }
 
 /** For addresses with no file extension, such as an API or an export link. */

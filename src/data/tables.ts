@@ -6,7 +6,7 @@ import { parseYaml } from "./yaml.ts";
 
 export type Cell = string | number | boolean | null;
 
-/** How a sheet of an Excel file is shown. */
+/** How a sheet of a spreadsheet is shown. */
 export interface SheetInfo {
 	/**
 	 * Whether a table was found in it, it doesn't look like one, or someone asked to see it all. The
@@ -28,7 +28,7 @@ export interface Table {
 	totalRows?: number;
 	/** Columns that aren't here, as they hold pictures or the like. */
 	leftOut?: Array<string>;
-	/** Set for a sheet of an Excel file. */
+	/** Set for a sheet of a spreadsheet. */
 	sheet?: SheetInfo;
 }
 

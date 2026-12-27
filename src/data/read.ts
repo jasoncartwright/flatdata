@@ -1,13 +1,14 @@
 /** Downloads a data file and turns it into tables. Runs in the background threads. */
-import { guessFormat } from "./format.ts";
-import type { DataFormat } from "./format.ts";
+import { dataFilesIn, formatOf, guessFormat } from "./format.ts";
 import { gunzip, isGzipped } from "./gunzip.ts";
-import { codeFor, LoadError } from "./load-error.ts";
-import type { FileRequest, FileSource, LoadErrorCode } from "./protocol.ts";
+import { ChoiceError, codeFor, LoadError } from "./load-error.ts";
+import type { FileRequest, FileSource, LoadErrorCode, Reading, ZipContents } from "./protocol.ts";
 import { measure, openRanged, RangedFile, toSize } from "./ranged-file.ts";
 import type { OnProgress } from "./ranged-file.ts";
 import { readTables } from "./tables.ts";
 import type { Table } from "./tables.ts";
+import { openZip } from "./zip.ts";
+import type { Zip } from "./zip.ts";
 
 const MAX_BYTES = 100 * 1024 * 1024;
 const MEASURE_AFTER_MS = 300;
@@ -16,9 +17,11 @@ const WEB_PAGE = /^\s*<(?:!doctype html|html)\b/iu;
 const PARQUET_MARK = "PAR1";
 /** As much of the end of a file as hyparquet starts by asking for. */
 const PARQUET_TAIL = 512 * 1024;
-/** How Excel files start, as they are zip files, and how older or locked ones do. */
+/** How zip files start, which spreadsheets are too, and how older or locked Excel ones do. */
 const ZIP_MARK = "PK\u0003\u0004";
 const OLD_EXCEL_MARK = "\u00D0\u00CF\u0011\u00E0";
+/** Files that are only in the zip files that spreadsheets and other documents are. */
+const DOCUMENT_MARKS = ["_rels/.rels", "xl/workbook.xml", "META-INF/manifest.xml"];
 const LFS_POINTER = "version https://git-lfs.github.com/spec/";
 
 interface Download {
@@ -134,6 +137,17 @@ interface Contents {
 	/** How big that is once unzipped. */
 	unzippedBytes: number;
 	tables: Array<Table>;
+	/** Set when it came out of a zip file. */
+	zip?: ZipContents;
+}
+
+/** What is known about a file once it has arrived. */
+type Opened = Omit<Contents, "bytes">;
+
+function unreadable(error: unknown): LoadError {
+	return error instanceof LoadError
+		? error
+		: new LoadError("unreadable", error instanceof Error ? error.message : "");
 }
 
 async function openParquet(file: RangedFile, needsAll: boolean): Promise<Contents> {
@@ -142,22 +156,50 @@ async function openParquet(file: RangedFile, needsAll: boolean): Promise<Content
 		const table = await readParquet(file, needsAll);
 		return { bytes: file.bytes, unzippedBytes: file.bytes, tables: [table] };
 	} catch (error) {
-		if (error instanceof LoadError) {
-			throw error;
-		}
-		throw new LoadError("unreadable", error instanceof Error ? error.message : "");
+		throw unreadable(error);
 	}
 }
 
-async function openExcel(buffer: ArrayBuffer, isWhole: boolean): Promise<Omit<Contents, "bytes">> {
-	const { readExcel } = await import("./excel.ts");
+async function openSpreadsheet(zip: Zip, isWhole: boolean): Promise<Opened> {
+	const { readSpreadsheet } = await import("./spreadsheet.ts");
+	const tables = await readSpreadsheet(zip, isWhole);
+	return { unzippedBytes: zip.unzippedBytes(), tables };
+}
+
+/** Opens the file that was asked for, or the only one there is. */
+async function openInside(
+	zip: Zip,
+	buffer: ArrayBuffer,
+	{ zipFile, isWholeSheet }: Reading,
+	needsAll: boolean,
+): Promise<Opened> {
+	const files = dataFilesIn(zip.files);
+	const name = zipFile ?? (files.length === 1 ? files[0]?.name : undefined);
+	if (files.length === 0 && name === undefined) {
+		throw new LoadError("nothing_in_zip");
+	}
+	const inside = zip.files.some((file) => file.name === name)
+		? await zip.unzip(name ?? "")
+		: undefined;
+	if (name === undefined || !inside) {
+		throw new ChoiceError({ files, buffer });
+	}
+	const reading = { format: formatOf(name), isWholeSheet };
+	return { ...(await open(inside, "", reading, needsAll)), zip: { files, name, buffer } };
+}
+
+async function openZipped(
+	buffer: ArrayBuffer,
+	reading: Reading,
+	needsAll: boolean,
+): Promise<Opened> {
 	try {
-		return await readExcel(buffer, MAX_BYTES, isWhole);
+		const zip = openZip(buffer, MAX_BYTES);
+		return reading.format === "spreadsheet" || DOCUMENT_MARKS.some(zip.has)
+			? await openSpreadsheet(zip, reading.isWholeSheet ?? false)
+			: await openInside(zip, buffer, reading, needsAll);
 	} catch (error) {
-		if (error instanceof LoadError) {
-			throw error;
-		}
-		throw new LoadError("unreadable", error instanceof Error ? error.message : "");
+		throw unreadable(error);
 	}
 }
 
@@ -166,35 +208,22 @@ function startsWith(buffer: ArrayBuffer, mark: string): boolean {
 	return String.fromCodePoint(...start) === mark;
 }
 
-/** Big Parquet files are read in part, unless all of it is needed. */
-export async function readFile(
-	files: FileSource,
-	format?: DataFormat,
-	onProgress?: OnProgress,
-	needsAll = false,
-): Promise<Contents> {
-	if (format === "parquet") {
-		const file = await openRanged(files, PARQUET_MARK, PARQUET_TAIL, onProgress);
-		if (file) {
-			return await openParquet(file, needsAll);
-		}
-	}
-	const {
-		bytes,
-		buffer: sent,
-		contentType,
-	} = await (files instanceof File ? readLocal(files, onProgress) : download(files, onProgress));
+/** Works out what has arrived, and reads it. */
+async function open(
+	sent: ArrayBuffer,
+	contentType: string,
+	reading: Reading,
+	needsAll: boolean,
+): Promise<Opened> {
+	const { format } = reading;
 	// Some sites have the browser unzip it on the way, so go by what arrived and not by its name.
 	const buffer = isGzipped(sent) ? await gunzip(sent, MAX_BYTES) : sent;
-	const unzippedBytes = buffer.byteLength;
 	if ((format === undefined || format === "parquet") && startsWith(buffer, PARQUET_MARK)) {
-		const contents = await openParquet(RangedFile.from(new Uint8Array(buffer)), needsAll);
-		return { ...contents, bytes };
+		return await openParquet(RangedFile.from(new Uint8Array(buffer)), needsAll);
 	}
-	const isExcel = format === "xlsx" || format === "xlsx-whole";
-	if (format === undefined || isExcel) {
+	if (format === undefined || format === "spreadsheet" || format === "zip") {
 		if (startsWith(buffer, ZIP_MARK)) {
-			return { bytes, ...(await openExcel(buffer, format === "xlsx-whole")) };
+			return await openZipped(buffer, reading, needsAll);
 		}
 		if (startsWith(buffer, OLD_EXCEL_MARK)) {
 			throw new LoadError("old_excel");
@@ -209,13 +238,32 @@ export async function readFile(
 	}
 	// Text has no zeros in it, so this is a picture, a PDF or the like.
 	const isBinary = format === undefined && text.includes("\0");
-	if (format === "parquet" || isExcel || isBinary) {
+	if (format === "parquet" || format === "spreadsheet" || format === "zip" || isBinary) {
 		throw new LoadError("unreadable");
 	}
 	try {
 		const tables = readTables(text, format ?? guessFormat(contentType, text));
-		return { bytes, unzippedBytes, tables };
+		return { unzippedBytes: buffer.byteLength, tables };
 	} catch (error) {
-		throw new LoadError("unreadable", error instanceof Error ? error.message : "");
+		throw unreadable(error);
 	}
+}
+
+/** Big Parquet files are read in part, unless all of it is needed. */
+export async function readFile(
+	files: FileSource,
+	reading: Reading = {},
+	onProgress?: OnProgress,
+	needsAll = false,
+): Promise<Contents> {
+	if (reading.format === "parquet") {
+		const file = await openRanged(files, PARQUET_MARK, PARQUET_TAIL, onProgress);
+		if (file) {
+			return await openParquet(file, needsAll);
+		}
+	}
+	const { bytes, buffer, contentType } = await (files instanceof File
+		? readLocal(files, onProgress)
+		: download(files, onProgress));
+	return { ...(await open(buffer, contentType, reading, needsAll)), bytes };
 }

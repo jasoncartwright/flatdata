@@ -16,12 +16,21 @@ import type { Column, ValueCount } from "./columns.ts";
 import { compareTables, ownKey } from "./compare.ts";
 import type { RowChange } from "./compare.ts";
 import { exportRows } from "./export.ts";
-import type { DataFormat } from "./format.ts";
 import { findPlaces, placesFrom } from "./places.ts";
 import type { Places } from "./places.ts";
-import type { Arrangement, FileSource, Reply, Request, RowPlace, TabInfo } from "./protocol.ts";
+import type {
+	Arrangement,
+	FileSource,
+	OpenedZip,
+	Reading,
+	Reply,
+	Request,
+	RowPlace,
+	TabInfo,
+	ZipContents,
+} from "./protocol.ts";
 import type { RowKey } from "./history.ts";
-import { LoadError } from "./load-error.ts";
+import { ChoiceError, LoadError } from "./load-error.ts";
 import { readFile } from "./read.ts";
 import { columnsWith, rowSearch } from "./search.ts";
 import type { Cell, Table } from "./tables.ts";
@@ -50,7 +59,7 @@ interface Sheet {
 const sheets: Array<Sheet> = [];
 let compared: { tab: number; sheet: Sheet } | undefined;
 let earlier: { url: string; tables: Array<Table> } | undefined;
-let fileFormat: DataFormat | undefined;
+let reading: Reading = {};
 let shown: { version: number; sheet: Sheet; order: Array<number> } | undefined;
 
 function send(reply: Reply): void {
@@ -75,12 +84,23 @@ function describeSheet({ table, columns, places }: Sheet): TabInfo {
 	return { name, rowCount: rows.length, columns, hasPlaces, totalRows, leftOut, sheet };
 }
 
+/** Hands back the zip file itself if it was downloaded and has another file to open. */
+function toOpened({ files, name, buffer }: ZipContents, source: FileSource): OpenedZip {
+	const isDone = source instanceof File || (files.length === 1 && files[0]?.name === name);
+	return { files, name, file: isDone ? undefined : new File([buffer], "") };
+}
+
 async function load(files: FileSource): Promise<void> {
-	const { bytes, tables } = await readFile(files, fileFormat, (soFar, total) => {
+	const { bytes, tables, zip } = await readFile(files, reading, (soFar, total) => {
 		send({ type: "progress", bytes: soFar, total });
 	});
 	sheets.push(...tables.map((table) => toSheet(table)));
-	send({ type: "loaded", bytes, tabs: sheets.map(describeSheet) });
+	send({
+		type: "loaded",
+		bytes,
+		tabs: sheets.map(describeSheet),
+		zip: zip && toOpened(zip, files),
+	});
 }
 
 /** Leaves room for the old value beside the new one. */
@@ -103,7 +123,7 @@ async function compare({ files, tab, matchBy }: Extract<Request, { type: "compar
 	}
 	const url = files[0]?.url ?? "";
 	if (earlier?.url !== url) {
-		const { tables } = await readFile(files, fileFormat, undefined, true);
+		const { tables } = await readFile(files, reading, undefined, true);
 		earlier = { url, tables };
 	}
 	const after = sheets[tab]?.table;
@@ -288,8 +308,12 @@ function answer(
 self.addEventListener("message", (event: MessageEvent<Request>) => {
 	const message = event.data;
 	if (message.type === "load") {
-		fileFormat = message.format;
+		({ reading } = message);
 		load(message.files).catch((error: unknown) => {
+			if (error instanceof ChoiceError) {
+				send({ type: "choose", zip: toOpened(error.zip, message.files) });
+				return;
+			}
 			const isKnown = error instanceof LoadError;
 			send({
 				type: "failed",

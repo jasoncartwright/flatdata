@@ -1,4 +1,4 @@
-/** What is said above a sheet of an Excel file, and the menu of sheets that aren't tables. */
+/** What is said above a sheet of a spreadsheet, and the menu of sheets that aren't tables. */
 import type { TabInfo } from "../data/protocol.ts";
 import { formatCount, h } from "./dom.ts";
 import { menuButton } from "./menu.ts";
@@ -17,14 +17,14 @@ export function sheetStrips({ sheet }: TabInfo, showWhole: ShowWhole): Array<HTM
 		return [];
 	}
 	if (sheet.shows === "no_table") {
-		const text = "This sheet isn't laid out as a table, so it's shown as it is in Excel.";
+		const text = "This sheet isn't laid out as a table, so it's shown as it is.";
 		return [h("p", { class: "strip" }, text)];
 	}
 	if (sheet.shows === "whole") {
 		const back = linkButton("Show only the table", () => {
 			showWhole(false);
 		});
-		const text = h("span", {}, "This is the whole sheet, as it is in Excel.");
+		const text = h("span", {}, "This is the whole sheet, just as it is.");
 		return [h("div", { class: "strip" }, text, h("span", { class: "strip-end" }, back))];
 	}
 	const [title, ...others] = sheet.notes;

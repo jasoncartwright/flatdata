@@ -89,9 +89,17 @@
 						<td><code>showColumns=name,phone</code></td>
 					</tr>
 					<tr>
+						<th scope="row"><code>zipFile</code></th>
+						<td>
+							Opens one of the files in <a href="/docs/opening-files#zip">a zip file</a>, by its
+							name and any folders it's in.
+						</td>
+						<td><code>zipFile=data/stops.csv</code></td>
+					</tr>
+					<tr>
 						<th scope="row"><code>tab</code></th>
 						<td>
-							Opens one of the lists in a JSON or YAML file, or a sheet of an Excel file, by the
+							Opens one of the lists in a JSON or YAML file, or a sheet of a spreadsheet, by the
 							name on its tab.
 						</td>
 						<td><code>tab=scotland.events</code></td>
@@ -100,8 +108,8 @@
 						<th scope="row"><code>wholeSheet</code></th>
 						<td>
 							With <code>true</code>, shows every row of an
-							<a href="/docs/using-the-table#sheets">Excel sheet</a>, rather than the table found in
-							it. The columns are then called A, B, C and so on.
+							<a href="/docs/using-the-table#sheets">Excel or OpenDocument sheet</a>, rather than
+							the table found in it. The columns are then called A, B, C and so on.
 						</td>
 						<td><code>wholeSheet=true</code></td>
 					</tr>

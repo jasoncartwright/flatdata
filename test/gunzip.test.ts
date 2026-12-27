@@ -17,7 +17,7 @@ async function zip(data: string | Uint8Array<ArrayBuffer>): Promise<Uint8Array<A
 
 async function read(bytes: Uint8Array<ArrayBuffer>, format?: DataFormat) {
 	vi.stubGlobal("fetch", async () => await Promise.resolve(new Response(bytes)));
-	return await readFile([{ url: "https://x.org/y" }], format);
+	return await readFile([{ url: "https://x.org/y" }], { format });
 }
 
 afterEach(() => {
