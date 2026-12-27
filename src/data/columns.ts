@@ -216,7 +216,23 @@ export function exactFilter(values: Array<string>): string {
 	return values.length === 0 ? "" : `=${values.join("\n")}`;
 }
 
-function testFor(type: ColumnType, filter: string): Test {
+/** Any filter can start with ! to hide the rows it finds. This takes the ! off. */
+export function splitHiding(filter: string): [isHiding: boolean, filter: string] {
+	return filter.startsWith("!") ? [true, filter.slice(1).trimStart()] : [false, filter];
+}
+
+export function hidingFilter(filter: string): string {
+	return filter === "" ? "" : `!${filter}`;
+}
+
+/** Gives nothing for a filter that is only half typed, as every row is shown until it makes sense. */
+function testFor(type: ColumnType, whole: string): Test | undefined {
+	const [isHiding, filter] = splitHiding(whole);
+	const finds = filter === "" ? undefined : findingTest(type, filter);
+	return finds && isHiding ? (cell) => !finds(cell) : finds;
+}
+
+function findingTest(type: ColumnType, filter: string): Test | undefined {
 	const exact = exactValues(filter);
 	if (exact) {
 		const wanted = new Set(exact);
@@ -229,13 +245,13 @@ function testFor(type: ColumnType, filter: string): Test {
 	const [low, high] = splitRange(filter);
 	const toBound = (text: string, isUpper: boolean): number =>
 		type === "date" ? dateBound(text, isUpper) : toNumber(text);
-	// A half-typed bound such as "-" is ignored until it makes sense.
+	// A half-typed bound such as "-" is ignored.
 	const from = toBound(low, false);
 	const to = toBound(high, true);
 	const min = Number.isNaN(from) ? -Infinity : from;
 	const max = Number.isNaN(to) ? Infinity : to;
 	if (min === -Infinity && max === Infinity) {
-		return () => true;
+		return undefined;
 	}
 	return (cell) => {
 		if (isEmpty(cell)) {
@@ -294,7 +310,8 @@ export function arrange(
 ): Array<number> {
 	const tests = columns.flatMap(({ name, type }, index) => {
 		const filter = Object.hasOwn(filters, name) ? filters[name] : undefined;
-		return filter ? [{ index, test: testFor(type, filter) }] : [];
+		const test = filter ? testFor(type, filter) : undefined;
+		return test ? [{ index, test }] : [];
 	});
 	const order: Array<number> = [];
 	for (const [position, row] of rows.entries()) {

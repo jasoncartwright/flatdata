@@ -38,6 +38,11 @@ describe("llms.txt", () => {
 		expect(viewOf(viewQuery(viewOf(exact)))).toEqual(viewOf(exact));
 		expect(viewOf("?filters=address%3Dlondon").filters).toEqual({ address: "london" });
 		expect(viewOf("?filters=Year%3D1990,2000").filters).toEqual({ Year: "1990,2000" });
+		const hidden = "?filters=location%3D!%253DWorld%0AEurope";
+		expect(text).toContain(hidden);
+		expect(viewOf(hidden).filters).toEqual({ location: "!=World\nEurope" });
+		expect(viewOf(viewQuery(viewOf(hidden)))).toEqual(viewOf(hidden));
+		expect(viewOf("?filters=location%3D!world").filters).toEqual({ location: "!world" });
 		expect(viewOf("?q=%22baptist%20church%22%20london").search).toBe('"baptist church" london');
 	});
 
