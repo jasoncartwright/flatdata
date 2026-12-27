@@ -130,8 +130,14 @@ a.button:hover {
 	font-size: 17px;
 }
 
-.hero p:not(.tagline) + p:not(.address-error) {
-	margin-top: 14px;
+.hero .credits {
+	margin-top: 12px;
+	color: var(--quiet);
+	font-size: 14px;
+}
+
+.credits a {
+	color: inherit;
 }
 
 .hero .tagline {
