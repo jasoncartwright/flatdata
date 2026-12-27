@@ -154,6 +154,14 @@
 						<td><code>filters=country%3D%253DWales%0AScotland</code></td>
 					</tr>
 					<tr>
+						<th scope="row">Anything that doesn't contain "world"</th>
+						<td><code>filters=location%3D!world</code></td>
+					</tr>
+					<tr>
+						<th scope="row">Anything but exactly "World" or "Europe"</th>
+						<td><code>filters=location%3D!%253DWorld%0AEurope</code></td>
+					</tr>
+					<tr>
 						<th scope="row">Two columns at once</th>
 						<td><code>filters=address%3Dlondon%26name%3Dbaptist</code></td>
 					</tr>
@@ -163,6 +171,10 @@
 				An exact value starts with an <code>=</code> of its own, which is encoded twice, as
 				<code>%253D</code>. Exact values have to match capitals, and <code>%0A</code> goes between
 				them.
+			</p>
+			<p>
+				Any filter can start with <code>!</code> to hide the rows it finds. Rows where the column is
+				empty stay. To hide those, use <code>!%253D</code> on its own.
 			</p>
 
 			<h2 id="row-links">Links to a row</h2>

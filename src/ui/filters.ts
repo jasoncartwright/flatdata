@@ -1,5 +1,11 @@
 /** The filter under each column's heading. */
-import { exactFilter, exactValues, splitRange } from "../data/columns.ts";
+import {
+	exactFilter,
+	exactValues,
+	hidingFilter,
+	splitHiding,
+	splitRange,
+} from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
 import { formatNumber, h } from "./dom.ts";
 import { menuButton } from "./menu.ts";
@@ -48,6 +54,7 @@ function typedFilter({ name, type }: Column, apply: (value: string) => void): Fi
 			type: "text",
 			"aria-label": `${name}: ${label}`,
 			placeholder,
+			title: type === "text" ? "Start with ! to hide rows, such as !World" : undefined,
 			autocomplete: "off",
 			spellcheck: "false",
 		});
@@ -61,7 +68,8 @@ function typedFilter({ name, type }: Column, apply: (value: string) => void): Fi
 				];
 	const read = (): string => {
 		const values = inputs.map((input) => input.value.trim());
-		return values.every((value) => value === "") ? "" : values.join(",");
+		// A ! on its own is the start of a filter that hides rows.
+		return values.every((value) => value === "" || value === "!") ? "" : values.join(",");
 	};
 	let last = "";
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -103,19 +111,41 @@ function nameOf(value: string): string {
 }
 
 /** Puts a column's filter into words, such as "country: Wales". */
-export function describeFilter({ name, type }: Column, filter: string): string {
+export function describeFilter({ name, type }: Column, whole: string): string {
+	const [isHiding, filter] = splitHiding(whole);
+	const start = isHiding ? `${name}: not ` : `${name}: `;
 	const exact = exactValues(filter);
 	if (exact) {
-		return `${name}: ${exact.map(nameOf).join(", ")}`;
+		return start + exact.map(nameOf).join(", ");
 	}
 	if (type === "text") {
-		return `${name} contains “${filter}”`;
+		return `${name} ${isHiding ? "doesn’t contain" : "contains"} “${filter}”`;
 	}
 	const [low, high] = splitRange(filter);
 	if (low !== "" && high !== "") {
-		return `${name}: ${low === high ? low : `${low} to ${high}`}`;
+		return start + (low === high ? low : `${low} to ${high}`);
 	}
-	return low === "" ? `${name}: up to ${high}` : `${name}: from ${low}`;
+	return start + (low === "" ? `up to ${high}` : `from ${low}`);
+}
+
+/** Chooses whether the ticked values are the ones to show or the ones to hide. */
+function hidingSwitch(isHiding: boolean, choose: (isHiding: boolean) => void): HTMLElement {
+	const options = [
+		{ label: "Show ticked", hides: false },
+		{ label: "Hide ticked", hides: true },
+	].map(({ label, hides }) => {
+		const input = h("input", { type: "radio", name: "hiding" });
+		input.checked = hides === isHiding;
+		input.addEventListener("change", () => {
+			choose(hides);
+		});
+		return h("label", {}, input, h("span", {}, label));
+	});
+	return h(
+		"div",
+		{ class: "segments", role: "radiogroup", "aria-label": "What to do with ticked values" },
+		...options,
+	);
 }
 
 /** A list to tick, for columns that hold only a few different values. */
@@ -127,8 +157,9 @@ function choiceFilter(
 	let current = "";
 	const button = h("button", { type: "button", class: "choice" });
 	const refresh = (): void => {
-		const chosen = exactValues(current);
-		const text = chosen ? chosen.map(nameOf).join(", ") : current;
+		const [isHiding, filter] = splitHiding(current);
+		const names = exactValues(filter)?.map(nameOf).join(", ");
+		const text = names === undefined ? current : (isHiding ? "Not " : "") + names;
 		button.textContent = text === "" ? "All" : text;
 		button.title = text;
 		button.classList.toggle("is-set", text !== "");
@@ -140,11 +171,19 @@ function choiceFilter(
 		apply(value);
 	};
 	menuButton(button, `Filter ${name}`, () => {
+		const [wasHiding, filter] = splitHiding(current);
+		let isHiding = wasHiding;
+		const chosen = new Set(exactValues(filter));
 		const known = new Set(values.map(({ value }) => value));
 		// A link can ask for a value that this version of the file doesn't have.
-		const missing = (exactValues(current) ?? []).filter((value) => !known.has(value));
+		const missing = [...chosen].filter((value) => !known.has(value));
 		const options = [...values, ...missing.map((value) => ({ value, count: 0 }))];
-		const chosen = new Set(exactValues(current));
+		const applyChosen = (): void => {
+			const wanted = exactFilter(
+				options.flatMap(({ value }) => (chosen.has(value) ? [value] : [])),
+			);
+			set(isHiding ? hidingFilter(wanted) : wanted);
+		};
 		const boxes = options.map(({ value }) => {
 			const box = h("input", { type: "checkbox" });
 			box.checked = chosen.has(value);
@@ -154,11 +193,7 @@ function choiceFilter(
 				} else {
 					chosen.delete(value);
 				}
-				set(
-					exactFilter(
-						options.flatMap((option) => (chosen.has(option.value) ? [option.value] : [])),
-					),
-				);
+				applyChosen();
 				clear.hidden = chosen.size === 0;
 			});
 			return box;
@@ -175,6 +210,13 @@ function choiceFilter(
 			boxes[0]?.focus();
 		});
 		return [
+			hidingSwitch(isHiding, (hides) => {
+				isHiding = hides;
+				// Nothing changes until something is ticked.
+				if (chosen.size > 0) {
+					applyChosen();
+				}
+			}),
 			...options.map(({ value, count }, index) =>
 				h(
 					"label",

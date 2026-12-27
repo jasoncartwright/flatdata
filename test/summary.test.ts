@@ -6,6 +6,7 @@ import {
 	countDistinct,
 	describeColumns,
 	exactFilter,
+	hidingFilter,
 	MAX_CHOICES,
 } from "../src/data/columns.ts";
 import { exportRows } from "../src/data/export.ts";
@@ -59,6 +60,25 @@ describe("choices", () => {
 		expect(show({ people: exactFilter(["10"]) })).toEqual([0]);
 		expect(show({ nation: exactFilter([]) })).toEqual([0, 1, 2, 3]);
 	});
+
+	it("hides rows with a filter that starts with !", () => {
+		const data = table("place,n\nWorld,1\nWorld Bank,5\nWales,9\n,");
+		const columns = describeColumns(data);
+		const show = (filters: Record<string, string>): Array<number> =>
+			arrange(data, columns, { filters });
+		expect(show({ place: "!world" })).toEqual([2, 3]);
+		expect(show({ place: "! world" })).toEqual([2, 3]);
+		expect(show({ place: "!=World" })).toEqual([1, 2, 3]);
+		expect(show({ place: hidingFilter(exactFilter(["World", "Wales"])) })).toEqual([1, 3]);
+		expect(show({ place: "!=" })).toEqual([0, 1, 2]);
+		expect(show({ n: "!4,6" })).toEqual([0, 2, 3]);
+		expect(show({ n: "!=5" })).toEqual([0, 2, 3]);
+		for (const halfTyped of ["!", "!,", "!-"]) {
+			expect(show({ n: halfTyped })).toEqual([0, 1, 2, 3]);
+		}
+		expect(show({ place: "!" })).toEqual([0, 1, 2, 3]);
+		expect(hidingFilter(exactFilter([]))).toBe("");
+	});
 });
 
 describe("column notes", () => {
@@ -78,6 +98,9 @@ describe("column notes", () => {
 			column && describeFilter(column, filter);
 		expect(say("=Wales\n", nation)).toBe("nation: Wales, (empty)");
 		expect(say("wal", nation)).toBe("nation contains “wal”");
+		expect(say("!=Wales\n", nation)).toBe("nation: not Wales, (empty)");
+		expect(say("!wal", nation)).toBe("nation doesn’t contain “wal”");
+		expect(say("!5,9")).toBe("people: not 5 to 9");
 		expect([say("5,"), say(",5"), say("5,5"), say("5,9")]).toEqual([
 			"people: from 5",
 			"people: up to 5",
