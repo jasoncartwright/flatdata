@@ -1,6 +1,6 @@
 export type TextFormat = "csv" | "tsv" | "json" | "jsonl" | "yaml";
 /** A zip file can hold files in any of the other formats. */
-export type DataFormat = TextFormat | "parquet" | "spreadsheet" | "zip";
+export type DataFormat = TextFormat | "places" | "parquet" | "spreadsheet" | "zip";
 
 const EXTENSIONS = new Map<string, DataFormat>([
 	["csv", "csv"],
@@ -16,6 +16,9 @@ const EXTENSIONS = new Map<string, DataFormat>([
 	["xlsx", "spreadsheet"],
 	["xlsm", "spreadsheet"],
 	["ods", "spreadsheet"],
+	["kml", "places"],
+	["kmz", "places"],
+	["gpx", "places"],
 	["zip", "zip"],
 ]);
 
@@ -38,7 +41,7 @@ export function formatOf(path: string): DataFormat | undefined {
 
 /** What the page says it can open. */
 export const FORMAT_NAMES =
-	"CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet, Excel and OpenDocument";
+	"CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet, Excel, OpenDocument, KML and GPX";
 
 /** Zip files are left out, as nobody can say what is in them without loading them. */
 export function isDataFile(path: string): boolean {
@@ -60,8 +63,13 @@ export function dataFilesIn<T extends { name: string }>(files: ReadonlyArray<T>)
 			);
 }
 
+const PLACES_START = /^\s*(?:<\?[^>]*>\s*|<!--[\s\S]*?-->\s*)*<(?:\w+:)?(?:kml|gpx)[\s>]/u;
+
 /** For addresses with no file extension, such as an API or an export link. */
-export function guessFormat(contentType: string, text: string): TextFormat {
+export function guessFormat(contentType: string, text: string): TextFormat | "places" {
+	if (/\b(?:kml|gpx)\b/iu.test(contentType) || PLACES_START.test(text)) {
+		return "places";
+	}
 	if (/\b(?:ndjson|jsonl|jsonlines)\b/iu.test(contentType)) {
 		return "jsonl";
 	}

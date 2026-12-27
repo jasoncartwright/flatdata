@@ -98,6 +98,10 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 			title: "No data files in this zip file",
 			text: `It has no ${FORMAT_NAMES} files.`,
 		},
+		no_places: {
+			title: "No places in this file",
+			text: "It has no places, routes or areas. Some KML files only hold pictures or a link to another file, which Flat Data can't show.",
+		},
 		several_files: {
 			title: "This zip file holds several files",
 			text: "One of them has to be chosen.",

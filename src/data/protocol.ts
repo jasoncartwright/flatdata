@@ -109,6 +109,7 @@ export type LoadErrorCode =
 	| "old_excel"
 	| "locked"
 	| "nothing_in_zip"
+	| "no_places"
 	| "several_files"
 	| "gone";
 
