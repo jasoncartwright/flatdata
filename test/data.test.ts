@@ -77,7 +77,7 @@ describe("CSV", () => {
 	it("works out the delimiter", () => {
 		expect(sniffDelimiter("a;b;c\n1,5;2;3\n")).toBe(";");
 		expect(sniffDelimiter("a\tb\n1\t2\n")).toBe("\t");
-		expect(sniffDelimiter("name\nx\n")).toBe(",");
+		expect(sniffDelimiter("name\nx\n")).toBeUndefined();
 	});
 
 	it("copes with uneven rows and repeated names", () => {

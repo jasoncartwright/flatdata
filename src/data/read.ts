@@ -242,7 +242,7 @@ async function open(
 		throw new LoadError("unreadable");
 	}
 	try {
-		const tables = readTables(text, format ?? guessFormat(contentType, text));
+		const tables = readTables(text, format ?? guessFormat(contentType, text), reading.isWholeSheet);
 		return { unzippedBytes: buffer.byteLength, tables };
 	} catch (error) {
 		throw unreadable(error);

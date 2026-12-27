@@ -1,12 +1,13 @@
 /** Turns a file's text into one or more tables. */
 import { parseJson } from "../json.ts";
-import { parseDelimited, sniffDelimiter } from "./delimited.ts";
+import { readDelimited } from "./delimited-table.ts";
 import type { TextFormat } from "./format.ts";
+import { uniqueNames } from "./headings.ts";
 import { parseYaml } from "./yaml.ts";
 
 export type Cell = string | number | boolean | null;
 
-/** How a sheet of a spreadsheet is shown. */
+/** How a sheet of a spreadsheet is shown, or a CSV file with more than a table in it. */
 export interface SheetInfo {
 	/**
 	 * Whether a table was found in it, it doesn't look like one, or someone asked to see it all. The
@@ -28,7 +29,7 @@ export interface Table {
 	totalRows?: number;
 	/** Columns that aren't here, as they hold pictures or the like. */
 	leftOut?: Array<string>;
-	/** Set for a sheet of a spreadsheet. */
+	/** Set for a sheet of a spreadsheet, and for a CSV file with lines above its headings. */
 	sheet?: SheetInfo;
 }
 
@@ -54,28 +55,6 @@ function toCell(value: Json | undefined): Cell {
 		return value;
 	}
 	return JSON.stringify(value);
-}
-
-export function uniqueNames(names: Array<string>, count: number): Array<string> {
-	const seen = new Set<string>();
-	return Array.from({ length: count }, (_, index) => {
-		const name = names[index]?.trim() || `Column ${String(index + 1)}`;
-		let unique = name;
-		for (let copy = 2; seen.has(unique); copy += 1) {
-			unique = `${name} (${String(copy)})`;
-		}
-		seen.add(unique);
-		return unique;
-	});
-}
-
-function delimitedTable(text: string, delimiter: string): Table {
-	const [header = [], ...rows] = parseDelimited(text, delimiter);
-	let width = header.length;
-	for (const row of rows) {
-		width = Math.max(width, row.length);
-	}
-	return { columns: uniqueNames(header, width), rows };
 }
 
 /** Lays nested objects out as columns such as address.town, down to a fixed depth. */
@@ -216,7 +195,7 @@ function readJson(text: string): Array<Table> {
 	}
 }
 
-export function readTables(text: string, format: TextFormat): Array<Table> {
+export function readTables(text: string, format: TextFormat, isWhole = false): Array<Table> {
 	if (format === "json") {
 		return readJson(text);
 	}
@@ -226,5 +205,5 @@ export function readTables(text: string, format: TextFormat): Array<Table> {
 	if (format === "yaml") {
 		return jsonTables(parseYaml(text));
 	}
-	return [delimitedTable(text, format === "tsv" ? "\t" : sniffDelimiter(text))];
+	return [readDelimited(text, format === "tsv" ? "\t" : undefined, isWhole)];
 }

@@ -1,4 +1,4 @@
-/** What is said above a sheet of a spreadsheet, and the menu of sheets that aren't tables. */
+/** What is said above a table that was found in a sheet or a CSV file, and the menu of sheets that aren't tables. */
 import type { TabInfo } from "../data/protocol.ts";
 import { formatCount, h } from "./dom.ts";
 import { menuButton } from "./menu.ts";
@@ -12,10 +12,12 @@ function linkButton(text: string, onClick: () => void): HTMLButtonElement {
 	return button;
 }
 
-export function sheetStrips({ sheet }: TabInfo, showWhole: ShowWhole): Array<HTMLElement> {
+export function sheetStrips({ name, sheet }: TabInfo, showWhole: ShowWhole): Array<HTMLElement> {
 	if (!sheet) {
 		return [];
 	}
+	// Sheets always have a name, and CSV files are never in tabs.
+	const whole = name === undefined ? "whole file" : "whole sheet";
 	if (sheet.shows === "no_table") {
 		const text = "This sheet isn't laid out as a table, so it's shown as it is.";
 		return [h("p", { class: "strip" }, text)];
@@ -24,7 +26,7 @@ export function sheetStrips({ sheet }: TabInfo, showWhole: ShowWhole): Array<HTM
 		const back = linkButton("Show only the table", () => {
 			showWhole(false);
 		});
-		const text = h("span", {}, "This is the whole sheet, just as it is.");
+		const text = h("span", {}, `This is the ${whole}, just as it is.`);
 		return [h("div", { class: "strip" }, text, h("span", { class: "strip-end" }, back))];
 	}
 	const [title, ...others] = sheet.notes;
@@ -43,7 +45,7 @@ export function sheetStrips({ sheet }: TabInfo, showWhole: ShowWhole): Array<HTM
 		toggle.setAttribute("aria-expanded", String(!notes.hidden));
 	});
 	toggle.setAttribute("aria-expanded", "false");
-	const whole = linkButton("Show whole sheet", () => {
+	const showAll = linkButton(`Show ${whole}`, () => {
 		showWhole(true);
 	});
 	return [
@@ -51,7 +53,7 @@ export function sheetStrips({ sheet }: TabInfo, showWhole: ShowWhole): Array<HTM
 			"div",
 			{ class: "strip sheet-about" },
 			h("span", { class: "sheet-title", title }, title),
-			h("span", { class: "strip-end" }, toggle, whole),
+			h("span", { class: "strip-end" }, toggle, showAll),
 		),
 		notes,
 	];

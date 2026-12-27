@@ -21,7 +21,7 @@ import { LoadError } from "./load-error.ts";
 import { converterFor, isOurs, isUnknown, nestedConverter, parsers } from "./parquet-values.ts";
 import type { ByteRange, RangedFile } from "./ranged-file.ts";
 import type { Cell, Table } from "./tables.ts";
-import { uniqueNames } from "./tables.ts";
+import { uniqueNames } from "./headings.ts";
 
 interface Size {
 	/** As downloaded. */

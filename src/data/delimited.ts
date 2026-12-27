@@ -1,7 +1,7 @@
 /** Parses CSV and TSV text (RFC 4180, forgiving about the ways real files break it). */
 
-const CANDIDATES = [",", ";", "\t", "|"];
-const SNIFF_LENGTH = 20_000;
+export const DELIMITERS = [",", ";", "\t", "|"];
+export const SNIFF_LENGTH = 20_000;
 const SNIFF_ROWS = 10;
 
 export function parseDelimited(text: string, delimiter: string): Array<Array<string>> {
@@ -58,12 +58,15 @@ export function parseDelimited(text: string, delimiter: string): Array<Array<str
 	return rows;
 }
 
-/** Picks the delimiter that splits the first few rows into the most columns, evenly. */
-export function sniffDelimiter(text: string): string {
+/**
+ * Picks the delimiter that splits the first few rows into the most columns, evenly. None does if the file has one
+ * column, or starts with something other than its table.
+ */
+export function sniffDelimiter(text: string): string | undefined {
 	const sample = text.slice(0, SNIFF_LENGTH);
-	let best = ",";
+	let best: string | undefined;
 	let bestScore = 1;
-	for (const candidate of CANDIDATES) {
+	for (const candidate of DELIMITERS) {
 		const rows = parseDelimited(sample, candidate).slice(0, SNIFF_ROWS);
 		const widths = rows.map((row) => row.length);
 		const header = widths[0] ?? 0;

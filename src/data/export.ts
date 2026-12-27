@@ -2,7 +2,7 @@
 import type { Column } from "./columns.ts";
 import { CONVERT, isEmpty } from "./columns.ts";
 import type { RowChange } from "./compare.ts";
-import { uniqueNames } from "./tables.ts";
+import { uniqueNames } from "./headings.ts";
 import type { Cell } from "./tables.ts";
 
 export type ExportFormat = "csv" | "json";
