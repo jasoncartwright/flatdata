@@ -31,7 +31,9 @@ export default defineConfig({
 			name: "firefox",
 			use: {
 				...devices["Desktop Firefox"],
-				// Maps need WebGL, which Firefox leaves off where there is no graphics card.
+				// Maps need WebGL. Without a graphics card, Firefox only has it when told to, and with a
+				// window. The checks on GitHub give it a pretend screen to open one on.
+				headless: !process.env.CI,
 				launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true } },
 			},
 		},
