@@ -1290,6 +1290,8 @@ del {
 	border-width: 0 1.5px 1.5px 0;
 	opacity: 0;
 	transform: rotate(45deg);
+	/* It is drawn over the button, so clicks have to go through it. */
+	pointer-events: none;
 }
 
 .cell:hover > .heading::after,
