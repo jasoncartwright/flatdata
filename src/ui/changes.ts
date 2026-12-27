@@ -8,7 +8,7 @@ interface ChangesSettings {
 	comparison: ComparisonSummary;
 	columns: Array<Column>;
 	/** Says which version it was compared with. */
-	since: string;
+	since: Node | string;
 	getView: () => View;
 	setOnly: (only?: ChangeKind) => void;
 	setMatchBy: (column?: string) => void;
@@ -121,7 +121,7 @@ export function changesStrip({
 	const element = h(
 		"section",
 		{ class: "strip changes", "aria-label": "Changes" },
-		h("span", {}, isSame ? `Nothing changed since ${since}.` : `Since ${since}:`),
+		h("span", {}, isSame ? "Nothing changed since " : "Since ", since, isSame ? "." : ":"),
 		...(total === 0
 			? []
 			: [

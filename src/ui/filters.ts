@@ -297,8 +297,9 @@ function hidingSwitch(isHiding: boolean, choose: (isHiding: boolean) => void): H
 		return h("label", {}, input, h("span", {}, label));
 	});
 	return h(
-		"div",
-		{ class: "segments", role: "radiogroup", "aria-label": "What to do with ticked values" },
+		"fieldset",
+		{ class: "segments" },
+		h("legend", {}, "What to do with ticked values"),
 		...options,
 	);
 }

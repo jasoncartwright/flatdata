@@ -1,6 +1,6 @@
 /** A list to choose one thing from: a file, a version or a branch. It can be searched. */
 import type { ChangeKind } from "../data/compare.ts";
-import { formatNumber, formatTime, h } from "./dom.ts";
+import { dayTag, formatNumber, formatTime, h, timeTag } from "./dom.ts";
 import { listMessage } from "./messages.ts";
 
 export interface Option {
@@ -8,6 +8,8 @@ export interface Option {
 	label: string;
 	/** Shown at the far end of the line. */
 	detail?: string;
+	/** When it is from. For versions, the label gives the time of this and the heading gives the day. */
+	date?: string;
 	/** Goes over the first of the options that share it. */
 	heading?: string;
 	/** Goes on a line of its own, underneath. */
@@ -232,7 +234,7 @@ export function createList(settings: ListSettings, site: string, closePicker: ()
 		id === settings.currentId || (version !== undefined && version === settings.currentId);
 
 	const drawOption = (option: Option, index: number, isSelected: boolean): HTMLElement => {
-		const { label, detail, message, version, isShortcut } = option;
+		const { label, date, detail, message, version, isShortcut } = option;
 		const kinds = [isShortcut && "is-shortcut", version !== undefined && "is-version"];
 		const known = version === undefined ? undefined : noteTexts.get(version);
 		const item = h(
@@ -243,7 +245,7 @@ export function createList(settings: ListSettings, site: string, closePicker: ()
 				class: kinds.filter(Boolean).join(" ") || undefined,
 				"aria-selected": isSelected ? "true" : "false",
 			},
-			h("span", { class: "option-label" }, label),
+			h("span", { class: "option-label" }, date === undefined ? label : timeTag(date, label)),
 			...(version === undefined
 				? []
 				: [h("span", { class: "option-note" }, ...(known ? noteParts(known) : []))]),
@@ -268,10 +270,17 @@ export function createList(settings: ListSettings, site: string, closePicker: ()
 		items = shown.map((option, index) => drawOption(option, index, index === selected));
 		list.replaceChildren(
 			...items.flatMap((item, index) => {
-				const heading = shown[index]?.heading;
+				const { heading, date } = shown[index] ?? {};
 				return heading === undefined || heading === shown[index - 1]?.heading
 					? [item]
-					: [h("li", { role: "presentation", class: "option-heading" }, heading), item];
+					: [
+							h(
+								"li",
+								{ role: "presentation", class: "option-heading" },
+								date === undefined ? heading : dayTag(date, heading),
+							),
+							item,
+						];
 			}),
 		);
 		watcher.disconnect();

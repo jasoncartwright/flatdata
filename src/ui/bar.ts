@@ -7,7 +7,7 @@ import { PREVIOUS, viewAddress } from "../view.ts";
 import type { View } from "../view.ts";
 import { getToken } from "../sources/tokens.ts";
 import { showAccess } from "./access.ts";
-import { formatBytes, formatShortDate, h } from "./dom.ts";
+import { formatBytes, formatShortDate, h, timeTag } from "./dom.ts";
 import { createPicker } from "./picker.ts";
 import type { Picker } from "./picker.ts";
 import type { ListSettings, Notes, Page } from "./picker-list.ts";
@@ -265,10 +265,10 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 	return {
 		element,
 		setVersionDate: (date) => {
-			version?.setCurrent(formatShortDate(date));
+			version?.setCurrent(timeTag(date, formatShortDate(date)));
 		},
 		setCompareDate: (date) => {
-			compare?.setCurrent(`Compared with ${formatShortDate(date)}`);
+			compare?.setCurrent("Compared with ", timeTag(date, formatShortDate(date)));
 		},
 		setNames: (newTitle, newPath) => {
 			name.textContent = newTitle;
