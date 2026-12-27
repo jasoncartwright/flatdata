@@ -88,6 +88,12 @@ rows make sense before the page offers a map. `?map=` opens it, and can name the
 The background map is the Bright style from maptiles.opencommons.uk. That site sees which tiles are
 asked for, but never the rows. Up to 200,000 rows are drawn.
 
+### Pictures
+
+A row's panel shows a picture under any address that ends like one. `?pictures=` names columns to show as
+small pictures in the table, whatever their addresses look like. Only the rows on screen are loaded, straight
+from the pictures' own sites, which aren't told what page asked. Those that fail go back to being links.
+
 ### Parquet files
 
 Parquet files can be far bigger than a CSV, but they list their parts at the end. So the page asks for

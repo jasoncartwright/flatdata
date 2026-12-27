@@ -56,6 +56,10 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 - `stickyColumnName`: the column that stays in view when scrolling sideways. It is the first column unless this is set. Leave the value empty for none.
 - `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object.
 
+### Showing pictures
+
+- `pictures`: the names of columns that hold web addresses of pictures, separated by commas, to show the pictures in the table instead of the addresses. Write a comma inside a name as `%252C`. Addresses that don't lead to a picture stay as links. Without it, pictures are only shown when someone opens a whole row. Example: `?pictures=image_url`
+
 ### Showing a map
 
 - `map`: shows a map beside the table, with the rows that match the search and filters. Leave the value empty (`?map=`) to have the columns worked out. That finds pairs such as `lat` and `lng`, one column that holds both numbers, well-known text such as `POINT(-0.12 51.5)`, and GeoJSON shapes. To choose them, give the latitude column, a comma and the longitude column (`?map=lat,lng`), or one column that holds both (`?map=location`). After a single column, `,lat` or `,lng` says which number comes first. Postcodes and addresses can't be mapped. Example: `https://flatdata.app/github.com/givefood/data/foodbanks.csv?q=cornwall&map=`

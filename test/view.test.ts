@@ -10,6 +10,7 @@ describe("view", () => {
 			sort: { column: "Price, GBP", descending: true },
 			pinned: "naïve=yes",
 			map: "lat, north,lng",
+			pictures: ["image", "Logo, 50%"],
 			filters: { "50% & up": "a=b&c", count: "10,", kind: "=a,b\nc=d\n" },
 			compare: "previous",
 			matchBy: "",

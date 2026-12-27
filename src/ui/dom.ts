@@ -1,8 +1,8 @@
+import { isLink } from "../data/links.ts";
 import { splitMatches } from "../data/search.ts";
 
 type Attributes = Record<string, string | number | boolean | undefined>;
 
-const LINK = /^https?:\/\/\S+$/iu;
 const MAX_BEFORE_MATCH = 30;
 const KEPT_BEFORE_MATCH = 16;
 const EMAIL = /^[\w.+-]+@[a-z\d-]+(?:\.[a-z\d-]+)+$/iu;
@@ -26,7 +26,7 @@ export function linked(
 	if (EMAIL.test(text)) {
 		return h("a", { href: `mailto:${text}` }, ...parts);
 	}
-	if (LINK.test(text)) {
+	if (isLink(text)) {
 		const attributes = { href: text, target: "_blank", rel: "noopener noreferrer nofollow" };
 		return h("a", attributes, ...parts);
 	}
