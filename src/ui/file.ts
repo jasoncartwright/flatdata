@@ -17,7 +17,10 @@ import { createHistory } from "./history.ts";
 import { createLoading } from "./loading.ts";
 import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
+import { closeMenus } from "./menu.ts";
 import { closePanel } from "./panel.ts";
+import { createSteps } from "./steps.ts";
+import type { Typing } from "./steps.ts";
 import { createTable } from "./table.ts";
 import type { TableHandle } from "./table.ts";
 import { versionListsOf } from "./version-lists.ts";
@@ -122,9 +125,11 @@ export function renderFile(
 	const about = h("div", {});
 	const changes = h("div", {});
 
-	const saveView = (next: View, line?: number): void => {
+	const steps = createSteps();
+	const saveView = (next: View, line?: number, typing?: Typing): void => {
 		view = next;
-		navigation.replace(viewAddress(address, view) + lineHash(line));
+		const save = steps.isNew(typing) ? navigation.step : navigation.replace;
+		save(viewAddress(address, view) + lineHash(line));
 		refreshChanges?.();
 	};
 
@@ -195,6 +200,13 @@ export function renderFile(
 			next.element,
 		);
 	};
+
+	/** The list that the address names, or the first. */
+	const namedTab = (): number =>
+		Math.max(
+			0,
+			tabs.findIndex(({ name }) => name !== undefined && name === view.tab),
+		);
 
 	const showTab = (index: number): void => {
 		const info = tabs[index];
@@ -274,8 +286,7 @@ export function renderFile(
 			loading.update(reply.bytes, reply.total);
 		} else if (reply.type === "loaded") {
 			({ tabs, bytes: size } = reply);
-			const named = tabs.findIndex(({ name }) => name !== undefined && name === view.tab);
-			showTab(Math.max(0, named));
+			showTab(namedTab());
 		} else if (reply.type === "failed") {
 			void fail(reply.code, reply.detail);
 		} else if (reply.type === "compared") {
@@ -348,5 +359,27 @@ export function renderFile(
 	const goToLine = (line?: number): void => {
 		table?.goToLine(line);
 	};
-	return { element, goToLine, close };
+	const restore = (next: View, line?: number): boolean => {
+		if (next.version !== view.version || next.compare !== view.compare) {
+			// These need another version of the file.
+			return false;
+		}
+		const isSameMatch = next.matchBy === view.matchBy;
+		view = next;
+		steps.end();
+		// They may be about rows or choices that are no longer there.
+		closeMenus();
+		closePanel();
+		if (namedTab() !== current) {
+			showTab(namedTab());
+			return true;
+		}
+		table?.setView(view, line);
+		refreshChanges?.();
+		if (!isSameMatch) {
+			requestComparison();
+		}
+		return true;
+	};
+	return { element, goToLine, restore, close };
 }

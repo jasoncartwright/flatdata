@@ -10,6 +10,7 @@ import {
 import type { Column, Suggestions } from "../data/columns.ts";
 import { formatNumber, h } from "./dom.ts";
 import { menuButton } from "./menu.ts";
+import type { Typing } from "./steps.ts";
 import { createSuggester } from "./suggestions.ts";
 
 const TYPING_PAUSE_MS = 200;
@@ -24,8 +25,17 @@ export interface Filter {
 	suggest?: (words: string, suggestions: Suggestions) => void;
 }
 
+/** Called with a filter to use, and how it was typed, if it was. */
+type Apply = (value: string, typing?: Typing) => void;
+
+export interface Search {
+	element: HTMLInputElement;
+	/** Shows a search that was set somewhere else. */
+	show: (words: string) => void;
+}
+
 /** The box that looks in every column. */
-export function createSearch(value: string, apply: (words: string) => void): HTMLInputElement {
+export function createSearch(value: string, apply: Apply): Search {
 	const input = h("input", {
 		type: "search",
 		class: "search",
@@ -42,7 +52,7 @@ export function createSearch(value: string, apply: (words: string) => void): HTM
 		const words = input.value.trim();
 		if (words !== last) {
 			last = words;
-			apply(words);
+			apply(words, { box: "search", isEmptied: words === "" });
 		}
 	};
 	input.addEventListener("input", () => {
@@ -50,13 +60,20 @@ export function createSearch(value: string, apply: (words: string) => void): HTM
 		timer = setTimeout(applyNow, TYPING_PAUSE_MS);
 	});
 	input.addEventListener("change", applyNow);
-	return input;
+	return {
+		element: input,
+		show: (words) => {
+			clearTimeout(timer);
+			last = words;
+			input.value = words;
+		},
+	};
 }
 
 /** Boxes to type in: some text, or the two ends of a range. */
 function typedFilter(
 	{ name, type }: Column,
-	apply: (value: string) => void,
+	apply: Apply,
 	ask: (words: string, without: Array<string>) => void,
 ): Filter {
 	const makeInput = (label: string, placeholder: string): HTMLInputElement =>
@@ -77,11 +94,11 @@ function typedFilter(
 				];
 	/** Values that were hidden some other way. Typing leaves them be. */
 	let hidden: Array<string> = [];
-	const read = (): string => {
+	const read = (): { value: string; isEmptied: boolean } => {
 		const values = inputs.map((input) => input.value.trim());
 		// A ! on its own is the start of a filter that hides rows.
-		const isBlank = values.every((value) => value === "" || value === "!");
-		return joinHidden(isBlank ? "" : values.join(","), hidden);
+		const isEmptied = values.every((value) => value === "" || value === "!");
+		return { value: joinHidden(isEmptied ? "" : values.join(","), hidden), isEmptied };
 	};
 	let last = "";
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -114,10 +131,10 @@ function typedFilter(
 	};
 	const applyNow = (): void => {
 		clearTimeout(timer);
-		const value = read();
+		const { value, isEmptied } = read();
 		if (value !== last) {
 			last = value;
-			apply(value);
+			apply(value, { box: `filter ${name}`, isEmptied });
 		}
 	};
 	for (const input of inputs) {
@@ -330,7 +347,7 @@ function choiceFilter(
 
 export function createFilter(
 	column: Column,
-	apply: (value: string) => void,
+	apply: Apply,
 	/** Asks for values to suggest, other than some. The answer goes to the filter's suggest. */
 	ask: (words: string, without: Array<string>) => void,
 ): Filter {
