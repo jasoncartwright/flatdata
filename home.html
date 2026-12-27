@@ -17,37 +17,68 @@
 		<div id="app">
 			<main class="home">
 				<section class="hero">
-					<h1>Flat Data</h1>
-					<p class="tagline">See any data file as a table</p>
-					<p>
-						Paste the address of a CSV, JSON, YAML, Excel or Parquet file or public Google Sheet, or
-						put flatdata.app/ in front of it. Browse files and compare versions on GitHub, GitLab,
-						Codeberg, Bitbucket and Hugging Face. <a href="/docs">Read the documentation</a>.
-					</p>
+					<div class="intro">
+						<h1>Flat Data</h1>
+						<p>
+							See any data file as a table you can sort, filter and share. Paste its address, or put
+							flatdata.app/ in front of it. <a href="/docs">Read the docs</a>.
+						</p>
+					</div>
+					<div class="open">
+						<form class="address-form">
+							<label for="address">flatdata.app/</label>
+							<input
+								type="text"
+								id="address"
+								name="address"
+								placeholder="example.com/data.csv"
+								autocomplete="off"
+								autocapitalize="off"
+								spellcheck="false"
+								aria-describedby="address-error"
+							/>
+							<button type="submit" class="button is-primary">Open</button>
+						</form>
+						<p id="address-error" class="address-error" role="alert"></p>
+						<noscript>
+							<p>Files open in your browser, so you need JavaScript switched on to see one.</p>
+						</noscript>
+					</div>
+					<div class="supported">
+						<h2>Files</h2>
+						<ul>
+							<li>CSV</li>
+							<li>TSV</li>
+							<li>Excel</li>
+							<li>JSON</li>
+							<li>JSON Lines</li>
+							<li>GeoJSON</li>
+							<li>TopoJSON</li>
+							<li>YAML</li>
+							<li>Parquet</li>
+							<li>Gzipped files</li>
+						</ul>
+					</div>
+					<div class="supported is-sources">
+						<h2>Sources</h2>
+						<ul>
+							<li>Any URL</li>
+							<li>GitHub</li>
+							<li>GitHub Gist</li>
+							<li>GitLab</li>
+							<li>Codeberg</li>
+							<li>Gitea</li>
+							<li>Bitbucket</li>
+							<li>Hugging Face</li>
+							<li>Google Sheets</li>
+						</ul>
+					</div>
 					<p class="credits">
 						Spiritual successor to
 						<a href="https://github.com/githubocto/flat-viewer">FlatGitHub</a> and inspired by Simon
 						Willison’s
 						<a href="https://simonwillison.net/2020/Oct/9/git-scraping/">git scraping</a>.
 					</p>
-					<form class="address-form">
-						<label for="address">flatdata.app/</label>
-						<input
-							type="text"
-							id="address"
-							name="address"
-							placeholder="example.com/data.csv"
-							autocomplete="off"
-							autocapitalize="off"
-							spellcheck="false"
-							aria-describedby="address-error"
-						/>
-						<button type="submit" class="button is-primary">Open</button>
-					</form>
-					<p id="address-error" class="address-error" role="alert"></p>
-					<noscript>
-						<p>Files open in your browser, so you need JavaScript switched on to see one.</p>
-					</noscript>
 				</section>
 				<section class="examples">
 					<h2 id="examples">Try one</h2>
