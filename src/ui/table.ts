@@ -17,7 +17,7 @@ import type { ExportFormat } from "../data/export.ts";
 import type { Arrangement, Reply, Request, TabInfo } from "../data/protocol.ts";
 import type { Cell } from "../data/tables.ts";
 import type { EmbedChoice } from "../embed.ts";
-import type { Sort, View } from "../view.ts";
+import type { RowLink, Sort, View } from "../view.ts";
 import { columnMenu } from "./column-menu.ts";
 import { describeValues, fillChart, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
@@ -28,6 +28,7 @@ import type { MapPane } from "./map.ts";
 import { menuButton, openMenu } from "./menu.ts";
 import type { Menu } from "./menu.ts";
 import { stopPictures, thumbnail } from "./pictures.ts";
+import { onPanelClosed } from "./panel.ts";
 import { showRow } from "./row-details.ts";
 import type { Typing } from "./steps.ts";
 
@@ -51,8 +52,8 @@ interface TableSettings {
 	tab: number;
 	info: TabInfo;
 	view: View;
-	/** The row the address points to, counting from 1. */
-	line?: number;
+	/** The row the address points to. */
+	row?: RowLink;
 	/** Set when the rows are a comparison of two versions. */
 	comparison?: ComparisonSummary;
 	/** What to call a downloaded file, without its extension. */
@@ -70,16 +71,19 @@ interface TableSettings {
 	 * change was typed, if it was.
 	 */
 	onChange: (view: View, line?: number, typing?: Typing) => void;
+	/** Called when a whole row is shown, and when the visitor closes it. Counts from 1. */
+	onOpenRow?: (line: number) => void;
+	onCloseRow?: (line: number) => void;
 }
 
 export interface TableHandle {
 	element: HTMLElement;
 	receive: (reply: Reply) => void;
 	/** Shows the rows in a way that was set somewhere else, without calling onChange. */
-	setView: (view: View, line?: number) => void;
+	setView: (view: View, link?: RowLink) => void;
 	/** Shows only rows that changed in one way, or every row. */
 	setOnly: (only?: ChangeKind) => void;
-	goToLine: (line?: number) => void;
+	goToRow: (link?: RowLink) => void;
 	/** Moves to the next or previous changed row. */
 	step: (step: 1 | -1) => void;
 	close: () => void;
@@ -153,7 +157,7 @@ export function createTable({
 	tab,
 	info,
 	view,
-	line,
+	row: startRow,
 	comparison,
 	getFileName,
 	send,
@@ -161,6 +165,8 @@ export function createTable({
 	showEmbed,
 	embed,
 	onChange,
+	onOpenRow,
+	onCloseRow,
 }: TableSettings): TableHandle {
 	const { columns, rowCount, hasPlaces } = info;
 	let widths: Array<number> = [];
@@ -181,10 +187,16 @@ export function createTable({
 	let isReady = false;
 	let activeRow = -1;
 	/** Rows are numbered in the order shown, so sorting or filtering forgets this. */
-	let linkedLine = line;
+	let linkedLine = startRow?.line;
+	/** Whether the address asks for that row to be opened, and it hasn't been yet. */
+	let isToOpen = startRow?.isOpen === true;
+	/** The row that was asked for, to be shown whole when it arrives. */
+	let opening: number | undefined;
+	/** A comparison on its way can add rows, which changes their numbers. */
+	const isSettled = (): boolean => comparison !== undefined || current.compare === undefined;
 	const { added = 0, removed = 0, changed = 0 } = comparison?.counts ?? {};
 	/** A comparison opens at its first change, which may be a long way down. */
-	let isFindingChange = line === undefined && added + removed + changed > 0;
+	let isFindingChange = startRow === undefined && added + removed + changed > 0;
 	let blocks = new Map<number, Block>();
 	const requested = new Set<number>();
 
@@ -368,6 +380,8 @@ export function createTable({
 			}
 		} else {
 			linkedLine = undefined;
+			isToOpen = false;
+			opening = undefined;
 			arrange();
 		}
 		return !isSameRows;
@@ -733,6 +747,7 @@ export function createTable({
 	const openRow = (index: number, column?: number): void => {
 		clickedColumn = column;
 		selectRow(index);
+		opening = index;
 		send({ type: "row", version, index });
 	};
 
@@ -835,18 +850,22 @@ export function createTable({
 		scroller.setAttribute("aria-activedescendant", `row-${String(activeRow)}`);
 	};
 
+	const markLinked = (): void => {
+		for (const [index, row] of drawnRows) {
+			row.classList.toggle("is-linked", index + 1 === linkedLine);
+		}
+	};
+
 	/** Goes to the row the address points to, or says why it can't. */
 	const showLine = (isArriving: boolean): void => {
 		const isMissing = linkedLine !== undefined && linkedLine > count;
-		// A comparison on its way can add rows.
-		const isSettled = comparison !== undefined || current.compare === undefined;
 		const isPartial =
 			Object.keys(current.filters).length > 0 ||
 			current.search !== undefined ||
 			current.only !== undefined;
 		const where = isPartial ? "among the rows that match" : "in this file";
 		lineNotice.textContent =
-			isMissing && isSettled ? `There's no row ${formatNumber(linkedLine ?? 0)} ${where}.` : "";
+			isMissing && isSettled() ? `There's no row ${formatNumber(linkedLine ?? 0)} ${where}.` : "";
 		if (linkedLine !== undefined && !isMissing) {
 			activeRow = linkedLine - 1;
 			// The page has to be its full height before it can be scrolled.
@@ -861,13 +880,19 @@ export function createTable({
 		}
 		for (const [index, row] of drawnRows) {
 			row.classList.toggle("is-active", index === activeRow);
-			row.classList.toggle("is-linked", index + 1 === linkedLine);
 		}
+		markLinked();
 		map?.select(activeRow);
+		if (isToOpen && linkedLine !== undefined && !isMissing && isSettled()) {
+			isToOpen = false;
+			openRow(linkedLine - 1);
+		}
 	};
 
-	const goToLine = (next?: number): void => {
-		linkedLine = next;
+	const goToRow = (link?: RowLink): void => {
+		linkedLine = link?.line;
+		isToOpen = link?.isOpen === true;
+		opening = undefined;
 		if (isReady) {
 			showLine(false);
 		}
@@ -1004,7 +1029,8 @@ export function createTable({
 				map?.describe(reply.index, pickShown(reply.row));
 			} else if (reply.type === "exported") {
 				saveFile(reply.blob, `${getFileName()}.${reply.format}`);
-			} else {
+			} else if (reply.index === opening) {
+				opening = undefined;
 				showRow({
 					columns: shownColumns,
 					row: pickShown(reply.row),
@@ -1021,9 +1047,16 @@ export function createTable({
 						openRow(index, clickedColumn);
 					},
 				});
+				if (onOpenRow && isSettled()) {
+					const line = reply.index + 1;
+					linkedLine = line;
+					markLinked();
+					onOpenRow(line);
+					onPanelClosed(() => onCloseRow?.(line));
+				}
 			}
 		},
-		setView: (next, nextLine) => {
+		setView: (next, link) => {
 			const isSorted = JSON.stringify(next.sort) !== JSON.stringify(current.sort);
 			search.show(next.search ?? "");
 			const isRearranged = apply(next);
@@ -1032,15 +1065,16 @@ export function createTable({
 			}
 			if (isRearranged) {
 				// The row is found once the rows arrive.
-				linkedLine = nextLine;
-			} else if (nextLine !== linkedLine) {
-				goToLine(nextLine);
+				linkedLine = link?.line;
+				isToOpen = link?.isOpen === true;
+			} else if (link?.isOpen || link?.line !== linkedLine) {
+				goToRow(link);
 			}
 		},
 		setOnly: (only) => {
 			change({ ...current, only });
 		},
-		goToLine,
+		goToRow,
 		step: (step) => {
 			send({ type: "step", version, from: activeRow, step });
 		},

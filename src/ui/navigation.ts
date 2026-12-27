@@ -1,4 +1,4 @@
-import type { View } from "../view.ts";
+import type { RowLink, View } from "../view.ts";
 
 export interface Navigation {
 	/** Opens an address on this site as a new page. */
@@ -7,16 +7,20 @@ export interface Navigation {
 	replace: (address: string) => void;
 	/** Changes how the current page is being looked at, in a way that the Back button undoes. */
 	step: (address: string) => void;
+	/** Puts an open row in the address. The Back button closes it, however many rows were looked at. */
+	openRow: (line: number) => void;
+	/** Takes the open row out of the address again. */
+	closeRow: (line: number) => void;
 }
 
 export interface Screen {
 	element: HTMLElement;
-	/** Goes to a row, counting from 1. Called when only the end of the address changes. */
-	goToLine?: (line?: number) => void;
+	/** Goes to a row. Called when only the end of the address changes. */
+	goToRow?: (link?: RowLink) => void;
 	/**
 	 * Shows the same page as it was, or will be, after the Back or Forward button. Returns false if it
 	 * has to be opened again for that.
 	 */
-	restore?: (view: View, line?: number) => boolean;
+	restore?: (view: View, link?: RowLink) => boolean;
 	close: () => void;
 }

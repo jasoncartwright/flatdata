@@ -21,8 +21,8 @@ export function countView(pathname: string): void {
  * Adds to the Back button's list without counting another view. The script counts every address that
  * goes through history.pushState, which it replaces with its own, so this calls the browser's.
  */
-export function pushUncounted(address: string): void {
-	History.prototype.pushState.call(history, null, "", address);
+export function pushUncounted(address: string, state: unknown = null): void {
+	History.prototype.pushState.call(history, state, "", address);
 }
 
 export function countVisits(): void {

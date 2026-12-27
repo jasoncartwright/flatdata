@@ -3,6 +3,7 @@ import { h } from "./dom.ts";
 import { stopPictures } from "./pictures.ts";
 
 let dialog: HTMLDialogElement | undefined;
+let whenClosed: (() => void) | undefined;
 
 /** Presses the button in the panel that a key stands for. */
 function pressKey(event: KeyboardEvent): void {
@@ -28,7 +29,14 @@ function getDialog(): HTMLDialogElement {
 			}
 		});
 		created.addEventListener("close", () => {
+			if (created.open) {
+				// It was opened again before the browser said that it had closed.
+				return;
+			}
 			stopPictures(created);
+			const run = whenClosed;
+			whenClosed = undefined;
+			run?.();
 		});
 		// A click in the panel leaves the focus on the page, so keys are listened for there. Adding the
 		// same listener again does nothing.
@@ -39,7 +47,14 @@ function getDialog(): HTMLDialogElement {
 	return dialog;
 }
 
+/** Sets what to do when the visitor closes the panel, even if it shows something else by then. */
+export function onPanelClosed(run: () => void): void {
+	whenClosed = run;
+}
+
+/** Closes the panel because the page is moving on, so without calling what onPanelClosed set. */
 export function closePanel(): void {
+	whenClosed = undefined;
 	dialog?.close();
 }
 
@@ -69,7 +84,9 @@ export function showPanel(
 ): void {
 	const panel = getDialog();
 	const close = iconButton("cross", "Close");
-	close.addEventListener("click", closePanel);
+	close.addEventListener("click", () => {
+		panel.close();
+	});
 
 	// Buttons are made again each time, so give the focus back to the one that had it.
 	const focused = document.activeElement ? nameOf(document.activeElement) : undefined;

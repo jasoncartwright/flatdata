@@ -5,8 +5,8 @@ import type { ComparisonSummary } from "../data/compare.ts";
 import { FORMAT_NAMES, formatOf } from "../data/format.ts";
 import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
-import { lineHash, parseLine, PREVIOUS, viewAddress } from "../view.ts";
-import type { View } from "../view.ts";
+import { parseRowLink, PREVIOUS, rowHash, viewAddress } from "../view.ts";
+import type { RowLink, View } from "../view.ts";
 import { getToken } from "../sources/tokens.ts";
 import { accessButton } from "./access.ts";
 import { topBar } from "./bar.ts";
@@ -129,7 +129,7 @@ export function renderFile(
 	const saveView = (next: View, line?: number, typing?: Typing): void => {
 		view = next;
 		const save = steps.isNew(typing) ? navigation.step : navigation.replace;
-		save(viewAddress(address, view) + lineHash(line));
+		save(viewAddress(address, view) + rowHash(line));
 		refreshChanges?.();
 	};
 
@@ -171,7 +171,7 @@ export function renderFile(
 			tab: current,
 			info,
 			view,
-			line: parseLine(location.hash),
+			row: parseRowLink(location.hash),
 			comparison,
 			getFileName: () => fileName,
 			send: (request) => {
@@ -190,6 +190,8 @@ export function renderFile(
 				});
 			},
 			onChange: saveView,
+			onOpenRow: navigation.openRow,
+			onCloseRow: navigation.closeRow,
 		});
 		table = next;
 		content.replaceChildren(
@@ -359,10 +361,13 @@ export function renderFile(
 	};
 	void load();
 
-	const goToLine = (line?: number): void => {
-		table?.goToLine(line);
+	const goToRow = (link?: RowLink): void => {
+		if (!link?.isOpen) {
+			closePanel();
+		}
+		table?.goToRow(link);
 	};
-	const restore = (next: View, line?: number): boolean => {
+	const restore = (next: View, link?: RowLink): boolean => {
 		if (next.version !== view.version || next.compare !== view.compare) {
 			// These need another version of the file.
 			return false;
@@ -377,12 +382,12 @@ export function renderFile(
 			showTab(namedTab());
 			return true;
 		}
-		table?.setView(view, line);
+		table?.setView(view, link);
 		refreshChanges?.();
 		if (!isSameMatch) {
 			requestComparison();
 		}
 		return true;
 	};
-	return { element, goToLine, restore, close };
+	return { element, goToRow, restore, close };
 }
