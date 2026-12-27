@@ -68,6 +68,8 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 
 End the address with `#L` and a row number to scroll to that row and highlight it, such as `#L19` for row 19. It goes after any parameters. Rows are numbered from 1 in the order shown, after searching, filtering and sorting, and the heading row isn't counted. Example: `https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc#L19`
 
+Add `-open` to open that row in a panel that shows every value in full, such as `#L19-open`. Row numbers can change when the file does, so to link to one particular row, filter by a value only it has and open row 1. Example: `https://flatdata.app/github.com/givefood/data/foodbanks.csv?filters=slug%3D%253Dhackney#L1-open`
+
 ### Versions and changes
 
 These work on GitHub, GitLab, Codeberg and other Forgejo or Gitea servers, Bitbucket, Hugging Face and GitHub Gist. They do nothing for Google Sheets or files on other sites, which have no list of versions.

@@ -3,6 +3,7 @@ import { h } from "./dom.ts";
 import { stopPictures } from "./pictures.ts";
 
 let dialog: HTMLDialogElement | undefined;
+let whenClosed: (() => void) | undefined;
 
 function getDialog(): HTMLDialogElement {
 	if (!dialog?.isConnected) {
@@ -14,7 +15,14 @@ function getDialog(): HTMLDialogElement {
 			}
 		});
 		created.addEventListener("close", () => {
+			if (created.open) {
+				// It was opened again before the browser said that it had closed.
+				return;
+			}
 			stopPictures(created);
+			const run = whenClosed;
+			whenClosed = undefined;
+			run?.();
 		});
 		document.body.append(created);
 		dialog = created;
@@ -22,7 +30,14 @@ function getDialog(): HTMLDialogElement {
 	return dialog;
 }
 
+/** Sets what to do when the visitor closes the panel, even if it shows something else by then. */
+export function onPanelClosed(run: () => void): void {
+	whenClosed = run;
+}
+
+/** Closes the panel because the page is moving on, so without calling what onPanelClosed set. */
 export function closePanel(): void {
+	whenClosed = undefined;
 	dialog?.close();
 }
 
@@ -38,7 +53,9 @@ export function showPanel(
 ): void {
 	const panel = getDialog();
 	const close = h("button", { type: "button", class: "button" }, "Close");
-	close.addEventListener("click", closePanel);
+	close.addEventListener("click", () => {
+		panel.close();
+	});
 
 	// Buttons are made again each time, so give the focus back to the one that had it.
 	const focused =

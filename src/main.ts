@@ -12,7 +12,7 @@ import { startHome } from "./ui/home.ts";
 import { renderOwner } from "./ui/owner.ts";
 import { messagePanel } from "./ui/messages.ts";
 import type { Navigation, Screen } from "./ui/navigation.ts";
-import { parseLine, parseView } from "./view.ts";
+import { parseRowLink, parseView, rowHash } from "./view.ts";
 import "./style.css";
 
 const app = document.querySelector("#app");
@@ -28,6 +28,9 @@ function isSamePlace(before: URL | Location, after: URL | Location): boolean {
 	const [from, to] = [before, after].map(({ pathname, search }) => findPlace(pathname, search));
 	return typeof from === "object" && typeof to === "object" && from.address === to.address;
 }
+
+/** Marks an address that was added by opening a row, so the one before it is the same table. */
+const OPENED_HERE = "row";
 
 const navigation: Navigation = {
 	go: (address) => {
@@ -48,6 +51,25 @@ const navigation: Navigation = {
 		if (new URL(address, location.origin).href !== location.href) {
 			pushUncounted(address);
 			shown = location.pathname + location.search;
+		}
+	},
+	openRow: (line) => {
+		const hash = rowHash(line, true);
+		if (parseRowLink(location.hash)?.isOpen) {
+			history.replaceState(history.state, "", hash);
+		} else {
+			pushUncounted(hash, OPENED_HERE);
+		}
+	},
+	closeRow: (line) => {
+		if (!parseRowLink(location.hash)?.isOpen) {
+			return;
+		}
+		if (history.state === OPENED_HERE) {
+			history.back();
+		} else {
+			// The visit began with this row open, so there is nothing here to go back to.
+			history.replaceState(null, "", rowHash(line));
 		}
 	},
 };
@@ -125,13 +147,13 @@ function startSite(): void {
 		}
 	});
 	addEventListener("popstate", (event) => {
-		const line = parseLine(location.hash);
+		const link = parseRowLink(location.hash);
 		const address = location.pathname + location.search;
 		if (address === shown) {
-			screen?.goToLine?.(line);
+			screen?.goToRow?.(link);
 		} else if (
 			isSamePlace(new URL(shown, location.origin), location) &&
-			screen?.restore?.(parseView(location.search, location.pathname), line)
+			screen?.restore?.(parseView(location.search, location.pathname), link)
 		) {
 			shown = address;
 		} else {

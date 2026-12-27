@@ -110,13 +110,15 @@ file have all of it downloaded, up to 100 MB.
 
 ### Links
 
-Add `#L19` to go to row 19. Rows are numbered in the order shown, so sorting or filtering takes it off
+Add `#L19` to go to row 19, or `#L19-open` to open the whole row, which is also what the address becomes when
+someone opens one. Embeds only mark the row. Rows are numbered in the order shown, so sorting or filtering takes it off
 the address.
 
 ### Back and Forward
 
 Each change to the table adds to the browser's history, so Back undoes it without loading the file again.
-Typing in a box counts as one change until there is a pause (see `src/ui/steps.ts`). These steps aren't
+Typing in a box counts as one change until there is a pause (see `src/ui/steps.ts`). An open row is one
+step too, however many rows are looked at before it is closed. These steps aren't
 counted as visits. Embeds never add to the history, as Back would then undo things in the embed instead of
 leaving the page around it.
 

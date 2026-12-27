@@ -181,14 +181,22 @@ export function viewQuery(view: View): string {
 	return query === "" ? "" : `?${query}`;
 }
 
-/** Reads which row an address points to: 19 for #L19. */
-export function parseLine(hash: string): number | undefined {
-	const line = Number(/^#L(?<line>\d{1,9})$/iu.exec(hash)?.groups?.line);
-	return line > 0 ? line : undefined;
+/** The row that the end of an address points to. */
+export interface RowLink {
+	/** Counts from 1, in the order shown. */
+	line: number;
+	/** Whether the whole row is open, rather than only marked in the table. */
+	isOpen: boolean;
 }
 
-export function lineHash(line?: number): string {
-	return line === undefined ? "" : `#L${String(line)}`;
+/** Reads which row an address points to: #L19 marks row 19, and #L19-open opens it. */
+export function parseRowLink(hash: string): RowLink | undefined {
+	const { line, open } = /^#L(?<line>\d{1,9})(?<open>-open)?$/iu.exec(hash)?.groups ?? {};
+	return Number(line) > 0 ? { line: Number(line), isOpen: open !== undefined } : undefined;
+}
+
+export function rowHash(line?: number, isOpen = false): string {
+	return line === undefined ? "" : `#L${String(line)}${isOpen ? "-open" : ""}`;
 }
 
 /** The address of a file as it is being looked at. */

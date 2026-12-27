@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseView, viewQuery, lineHash, parseLine } from "../src/view.ts";
+import { parseView, viewQuery, parseRowLink, rowHash } from "../src/view.ts";
 
 describe("view", () => {
 	it("survives a round trip", () => {
@@ -48,11 +48,13 @@ describe("view", () => {
 	});
 
 	it("reads and writes the row an address points to", () => {
-		expect(parseLine("#L19")).toBe(19);
-		expect(parseLine(lineHash(1048))).toBe(1048);
-		expect(["", "#", "#L", "#L0", "#L-1", "#L1.5", "#19", "#xL1"].map(parseLine)).toEqual(
-			Array.from({ length: 8 }),
-		);
-		expect(lineHash()).toBe("");
+		expect(parseRowLink("#L19")).toEqual({ line: 19, isOpen: false });
+		expect(parseRowLink("#L19-open")).toEqual({ line: 19, isOpen: true });
+		expect(parseRowLink(rowHash(1048))).toEqual({ line: 1048, isOpen: false });
+		expect(parseRowLink(rowHash(1048, true))).toEqual({ line: 1048, isOpen: true });
+		expect(
+			["", "#", "#L", "#L0", "#L-1", "#L1.5", "#19", "#xL1", "#L0-open", "#L1-"].map(parseRowLink),
+		).toEqual(Array.from({ length: 10 }));
+		expect(rowHash()).toBe("");
 	});
 });
