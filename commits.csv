@@ -1,4 +1,5 @@
 date,message,files_changed,lines_added,lines_removed,link
+2026-12-27T12:59:15Z,Make the table easier to use without a mouse or without seeing it,17,635,72,https://github.com/jasoncartwright/flatdata/commit/6b4486647b8f48b3e81fdf2b3fe1b0a27bdc4ddf
 2026-12-27T12:49:45Z,Lighten the colours in the docs' table of sources,2,3,5,https://github.com/jasoncartwright/flatdata/commit/5bec88f161b6c673b92348aef84f0530495e5716
 2026-12-27T12:48:25Z,Colour the docs' table of sources,3,44,25,https://github.com/jasoncartwright/flatdata/commit/9e33350ceeb872fe78a9e9523c54fa0b477107c6
 2026-12-27T12:47:32Z,Make the table easier to find your way around,33,1085,122,https://github.com/jasoncartwright/flatdata/commit/535ae5bf0f9f4856bf02a7d8de6096951ba32c68
