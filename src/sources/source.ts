@@ -89,10 +89,12 @@ export interface Place {
 	blockedHelp?: string;
 	/** True when each file opened counts towards the site's hourly limit, as lists do. */
 	limitsFiles?: boolean;
+	/** The file itself, when it is on the visitor's own computer. */
+	file?: File;
 	/** Where the file's contents can be downloaded from, in the order to try them. */
 	fileRequests: (version?: string) => Array<FileRequest>;
-	/** The page to visit for this place on its own site. */
-	webUrl: (version?: string) => string;
+	/** The page to visit for this place on its own site, if it has one. */
+	webUrl?: (version?: string) => string;
 	listFiles?: () => Promise<FileList>;
 	/** Finds better names than the address gives. */
 	readNames?: () => Promise<{ title: string; path?: string }>;

@@ -5,6 +5,7 @@ import type { ComparisonSummary } from "../data/compare.ts";
 import { FORMAT_NAMES, formatOf } from "../data/format.ts";
 import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
 import type { Neighbours, Place, Version } from "../sources/source.ts";
+import { readAddress } from "../sources/local.ts";
 import { formatFor, parseRowLink, PREVIOUS, rowHash, viewAddress } from "../view.ts";
 import type { RowLink, View } from "../view.ts";
 import { getToken } from "../sources/tokens.ts";
@@ -18,6 +19,7 @@ import { createLoading } from "./loading.ts";
 import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
 import { closeMenus } from "./menu.ts";
+import { chooseButton } from "./own-file.ts";
 import { closePanel } from "./panel.ts";
 import { asideMenu, sheetStrips } from "./sheets.ts";
 import { createSteps } from "./steps.ts";
@@ -93,7 +95,7 @@ export function renderFile(
 	const content = h("main", { class: "content is-table" });
 	const bar = topBar(place, { getView: () => view, go: navigation.go, notes: history?.notes });
 	const element = h("div", { class: "page" }, bar.element, content);
-	const visit = h("a", { class: "button", href: place.webUrl(view.version) }, `View on ${site}`);
+	const visit = h("a", { class: "button", href: place.webUrl?.(view.version) }, `View on ${site}`);
 	const close = (): void => {
 		isOpen = false;
 		table?.close();
@@ -172,7 +174,7 @@ export function renderFile(
 			tab: current,
 			info,
 			view,
-			row: parseRowLink(location.hash),
+			row: parseRowLink(readAddress(location.href).hash),
 			comparison,
 			getFileName: () => fileName,
 			send: (request) => {
@@ -180,16 +182,19 @@ export function renderFile(
 			},
 			// Following a row needs all of the file.
 			showHistory: info.totalRows === undefined ? history?.showRow : undefined,
-			showEmbed: () => {
-				showEmbed({
-					address,
-					view,
-					name: path.split("/").at(-1) ?? path,
-					columns: tabs[current]?.columns ?? [],
-					hasPlaces: tabs[current]?.hasPlaces ?? false,
-					hasToken: access !== undefined && getToken(access.host) !== undefined,
-				});
-			},
+			// Nobody else can open a file that is on the visitor's own computer.
+			showEmbed: place.file
+				? undefined
+				: () => {
+						showEmbed({
+							address,
+							view,
+							name: path.split("/").at(-1) ?? path,
+							columns: tabs[current]?.columns ?? [],
+							hasPlaces: tabs[current]?.hasPlaces ?? false,
+							hasToken: access !== undefined && getToken(access.host) !== undefined,
+						});
+					},
 			onChange: saveView,
 			onOpenRow: navigation.openRow,
 			onCloseRow: navigation.closeRow,
@@ -292,6 +297,14 @@ export function renderFile(
 				mayBePrivate = true;
 			}
 		}
+		if (place.file) {
+			const isWrongKind = code === "web_page" || (code === "unreadable" && !format);
+			const text = isWrongKind ? `Flat Data opens ${FORMAT_NAMES} files.` : message.text;
+			content.replaceChildren(
+				messagePanel({ title: message.title, text }, chooseButton(navigation.useFile)),
+			);
+			return;
+		}
 		const text = detail ? `${message.text} The error was: ${detail}` : message.text;
 		const token = access && mayBePrivate ? [accessButton(access, site)] : [];
 		content.replaceChildren(
@@ -372,7 +385,7 @@ export function renderFile(
 			}
 		}
 		if (isOpen) {
-			client = openData(place.fileRequests(shown), format, receive);
+			client = openData(place.file ?? place.fileRequests(shown), format, receive);
 		}
 	};
 	void load();

@@ -2,6 +2,7 @@
 import type { ChangeKind } from "./data/compare.ts";
 import { formatOf } from "./data/format.ts";
 import type { DataFormat } from "./data/format.ts";
+import { isLocal } from "./sources/local.ts";
 
 export interface Sort {
 	column: string;
@@ -67,7 +68,11 @@ const OWN_QUERY = "%3F";
  * as example.com/search?q=bread, keeps it unless the page has marked where the file's query ends.
  */
 export function isPageSearch(pathname: string): boolean {
-	return formatOf(pathname) !== undefined || pathname.toUpperCase().includes(OWN_QUERY);
+	return (
+		isLocal(pathname) ||
+		formatOf(pathname) !== undefined ||
+		pathname.toUpperCase().includes(OWN_QUERY)
+	);
 }
 
 function decode(text: string): string {

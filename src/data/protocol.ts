@@ -36,6 +36,9 @@ export interface FileRequest {
 	headers?: Record<string, string>;
 }
 
+/** Where to read a file from: places to download it, or a file on the visitor's own computer. */
+export type FileSource = Array<FileRequest> | File;
+
 export interface Arrangement {
 	tab: number;
 	sort?: Sort;
@@ -48,7 +51,7 @@ export interface Arrangement {
 }
 
 export type Request =
-	| { type: "load"; files: Array<FileRequest>; format?: DataFormat }
+	| { type: "load"; files: FileSource; format?: DataFormat }
 	/** The files are an earlier version of the one that is loaded. */
 	| { type: "compare"; files: Array<FileRequest>; tab: number; matchBy?: string }
 	| { type: "arrange"; version: number; arrangement: Arrangement }
@@ -75,7 +78,8 @@ export type LoadErrorCode =
 	| "unreadable"
 	| "web_page"
 	| "stored_elsewhere"
-	| "old_excel";
+	| "old_excel"
+	| "gone";
 
 export type Reply =
 	/** The total is absent until it is known, and is reached when only opening the file is left. */

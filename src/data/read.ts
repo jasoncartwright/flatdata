@@ -3,7 +3,7 @@ import { guessFormat } from "./format.ts";
 import type { DataFormat } from "./format.ts";
 import { gunzip, isGzipped } from "./gunzip.ts";
 import { codeFor, LoadError } from "./load-error.ts";
-import type { FileRequest, LoadErrorCode } from "./protocol.ts";
+import type { FileRequest, FileSource, LoadErrorCode } from "./protocol.ts";
 import { measure, openRanged, RangedFile, toSize } from "./ranged-file.ts";
 import type { OnProgress } from "./ranged-file.ts";
 import { readTables } from "./tables.ts";
@@ -99,6 +99,22 @@ async function download(files: Array<FileRequest>, onProgress?: OnProgress): Pro
 	};
 }
 
+/** Reads a file on the visitor's own computer. */
+async function readLocal(file: File, onProgress?: OnProgress): Promise<Download> {
+	const { size: bytes, type: contentType } = file;
+	if (bytes > MAX_BYTES) {
+		throw new LoadError("too_large");
+	}
+	try {
+		const buffer = await file.arrayBuffer();
+		onProgress?.(bytes, bytes);
+		return { bytes, buffer, contentType };
+	} catch {
+		// Browsers refuse to read folders, and files that have changed since they were chosen.
+		throw new LoadError("gone");
+	}
+}
+
 function decodeText(buffer: ArrayBuffer): string {
 	const [first, second] = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
 	if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff)) {
@@ -152,7 +168,7 @@ function startsWith(buffer: ArrayBuffer, mark: string): boolean {
 
 /** Big Parquet files are read in part, unless all of it is needed. */
 export async function readFile(
-	files: Array<FileRequest>,
+	files: FileSource,
 	format?: DataFormat,
 	onProgress?: OnProgress,
 	needsAll = false,
@@ -163,7 +179,11 @@ export async function readFile(
 			return await openParquet(file, needsAll);
 		}
 	}
-	const { bytes, buffer: sent, contentType } = await download(files, onProgress);
+	const {
+		bytes,
+		buffer: sent,
+		contentType,
+	} = await (files instanceof File ? readLocal(files, onProgress) : download(files, onProgress));
 	// Some sites have the browser unzip it on the way, so go by what arrived and not by its name.
 	const buffer = isGzipped(sent) ? await gunzip(sent, MAX_BYTES) : sent;
 	const unzippedBytes = buffer.byteLength;
@@ -187,7 +207,9 @@ export async function readFile(
 	if (WEB_PAGE.test(text)) {
 		throw new LoadError("web_page");
 	}
-	if (format === "parquet" || isExcel) {
+	// Text has no zeros in it, so this is a picture, a PDF or the like.
+	const isBinary = format === undefined && text.includes("\0");
+	if (format === "parquet" || isExcel || isBinary) {
 		throw new LoadError("unreadable");
 	}
 	try {

@@ -61,7 +61,7 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		},
 		blocked: {
 			title: `Couldn't read the file from ${site}`,
-			text: `Either ${site} didn't answer, or it doesn't let other websites read its files. Flat Data runs in your browser, so it can only open files from sites that allow it.`,
+			text: `Either ${site} didn't answer, or it doesn't let other websites read its files. Flat Data runs in your browser, so it can only open files from sites that allow it. If you can download the file, you can open it from your device on the home page.`,
 		},
 		refused: {
 			title: `${site} refused the request`,
@@ -88,6 +88,10 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		old_excel: {
 			title: "This kind of Excel file can't be opened",
 			text: "It's either locked with a password or in the older .xls format. Saving it as .xlsx without a password would let it open here.",
+		},
+		gone: {
+			title: "File couldn't be read",
+			text: "It may have been changed, moved or deleted since you chose it, or it may be a folder.",
 		},
 	};
 	return messages[code];

@@ -51,7 +51,7 @@ describe("the page to visit on a file's own site", () => {
 		],
 		["/example.com/x.csv", undefined, "https://example.com/x.csv"],
 	])("for %s (%s) is %s", (address, version, url) => {
-		expect(place(address).webUrl(version)).toBe(url);
+		expect(place(address).webUrl?.(version)).toBe(url);
 	});
 });
 

@@ -35,6 +35,17 @@ only libraries are [MapLibre](https://github.com/maplibre/maplibre-gl-js), which
 That means a file only opens if its site lets other sites read it (with an
 `Access-Control-Allow-Origin` header). Every source below and many open data sites do.
 
+### Files from the visitor's computer
+
+Someone can choose a file on the home page, or drop one on any page. It is handed to the background
+thread as it is, and never uploaded. See `src/sources/local.ts`.
+
+- Its address is `/your_file/` and some random characters, without its name. The page only remembers
+  which file that was until it is reloaded, then asks for it again.
+- Sorting, filters and searches go after a `#`, as browsers never send that part of an address to
+  Cloudflare. fivebar is only told that a file was opened.
+- Embeds and versions are left out, as nobody else can open the file.
+
 ### Sources
 
 Any address works. Some platforms add more, and each one is a file in `src/sources`:

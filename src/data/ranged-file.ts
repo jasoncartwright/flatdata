@@ -1,6 +1,6 @@
 /** A file that is downloaded in pieces, so that only the parts that are needed are fetched. */
 import { codeFor, LoadError } from "./load-error.ts";
-import type { FileRequest } from "./protocol.ts";
+import type { FileRequest, FileSource } from "./protocol.ts";
 
 /** Says how much has arrived, and how much there is once that is known. */
 export type OnProgress = (bytes: number, total?: number) => void;
@@ -88,17 +88,26 @@ async function fetchPiece(
 	return { start, end, data };
 }
 
+/** Reads part of a file on the visitor's own computer. */
+async function readPiece(file: File, { start, end }: ByteRange): Promise<Piece> {
+	try {
+		return { start, end, data: new Uint8Array(await file.slice(start, end).arrayBuffer()) };
+	} catch {
+		throw new LoadError("gone");
+	}
+}
+
 /** Works as an AsyncBuffer, which is what hyparquet reads from. */
 export class RangedFile {
 	readonly byteLength: number;
 	/** How much has been downloaded so far. */
 	bytes = 0;
-	private readonly source: FileRequest | undefined;
+	private readonly source: FileRequest | File | undefined;
 	private readonly pieces: Array<Piece> = [];
 	private total: number | undefined;
 	private readonly onProgress: OnProgress | undefined;
 
-	constructor(byteLength: number, source?: FileRequest, onProgress?: OnProgress) {
+	constructor(byteLength: number, source?: FileRequest | File, onProgress?: OnProgress) {
 		this.byteLength = byteLength;
 		this.source = source;
 		this.onProgress = onProgress;
@@ -141,10 +150,16 @@ export class RangedFile {
 		if (!this.source) {
 			throw new LoadError("unreadable", "The file ends too soon.");
 		}
-		return await fetchPiece(this.source, range, (bytes) => {
+		const onArrival = (bytes: number): void => {
 			this.bytes += bytes;
 			this.onProgress?.(this.bytes, this.total);
-		});
+		};
+		if (this.source instanceof File) {
+			const piece = await readPiece(this.source, range);
+			onArrival(piece.data.byteLength);
+			return piece;
+		}
+		return await fetchPiece(this.source, range, onArrival);
 	}
 }
 
@@ -153,13 +168,13 @@ export class RangedFile {
  * of a file, or when that isn't how it ends.
  */
 export async function openRanged(
-	files: Array<FileRequest>,
+	files: FileSource,
 	ending: string,
 	tail: number,
 	onProgress?: OnProgress,
 ): Promise<RangedFile | undefined> {
-	for (const source of files) {
-		const size = await measure(source);
+	for (const source of files instanceof File ? [files] : files) {
+		const size = source instanceof File ? source.size : await measure(source);
 		if (size !== undefined) {
 			const file = new RangedFile(size, source, onProgress);
 			try {
