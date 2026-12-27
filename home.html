@@ -50,14 +50,22 @@
 					</noscript>
 				</section>
 				<section class="examples">
-					<h2>Try one</h2>
-					<ul>
+					<h2 id="examples">Try one</h2>
+					<div class="categories" role="radiogroup" aria-labelledby="examples">
+						<label><input type="radio" name="category" checked />UK</label>
+						<label><input type="radio" name="category" />World</label>
+						<label><input type="radio" name="category" />Science</label>
+						<label><input type="radio" name="category" />Sport and games</label>
+						<label><input type="radio" name="category" />Arts</label>
+						<label><input type="radio" name="category" />Technology</label>
+					</div>
+					<ul aria-label="UK">
 						<li>
 							<img src="/favicons/github.svg" alt="" width="16" height="16" />
 							<a href="/github.com/givefood/data/foodbanks.csv"
 								>github.com/givefood/data/foodbanks.csv</a
 							>
-							<span>UK food banks, updated through the day</span>
+							<span>Food banks, updated through the day</span>
 						</li>
 						<li>
 							<img src="/favicons/github.svg" alt="" width="16" height="16" />
@@ -67,25 +75,75 @@
 							<span>What the last update to that file changed</span>
 						</li>
 						<li>
-							<img src="/favicons/usgs.png" alt="" width="16" height="16" />
-							<a href="/earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.csv"
-								>earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.csv</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/davwheat/uk-railway-stations/stations.json?map="
+								>github.com/davwheat/uk-railway-stations/stations.json?map=</a
 							>
-							<span>Magnitude 4.5+ earthquakes, last 30 days</span>
+							<span>Railway stations on a map</span>
+						</li>
+						<li>
+							<img src="/favicons/carbonintensity.png" alt="" width="16" height="16" />
+							<a href="/api.carbonintensity.org.uk/generation"
+								>api.carbonintensity.org.uk/generation</a
+							>
+							<span>How Britain’s electricity is being made now</span>
+						</li>
+						<li>
+							<img src="/favicons/govuk.svg" alt="" width="16" height="16" />
+							<a href="/www.gov.uk/bank-holidays.json">www.gov.uk/bank-holidays.json</a>
+							<span>Bank holidays</span>
+						</li>
+					</ul>
+					<ul aria-label="World">
+						<li>
+							<img src="/favicons/ourworldindata.svg" alt="" width="16" height="16" />
+							<a href="/ourworldindata.org/grapher/life-expectancy.csv"
+								>ourworldindata.org/grapher/life-expectancy.csv</a
+							>
+							<span>Life expectancy by country since 1950</span>
+						</li>
+						<li>
+							<img src="/favicons/ourworldindata.svg" alt="" width="16" height="16" />
+							<a href="/ourworldindata.org/grapher/co2-emissions-per-capita.csv?sort=Year,desc"
+								>ourworldindata.org/grapher/co2-emissions-per-capita.csv?sort=Year,desc</a
+							>
+							<span>CO₂ emissions per person</span>
 						</li>
 						<li>
 							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/github.com/martj42/international_results/results.csv"
-								>github.com/martj42/international_results/results.csv</a
+							<a
+								href="/github.com/davidmegginson/ourairports-data/airports.csv?q=large_airport&amp;map="
+								>github.com/davidmegginson/ourairports-data/airports.csv?q=large_airport&amp;map=</a
 							>
-							<span>International football results since 1872</span>
+							<span>Large airports on a map</span>
 						</li>
 						<li>
-							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" />
-							<a href="/huggingface.co/datasets/osanseviero/top-hits-spotify/songs_normalize.csv"
-								>huggingface.co/datasets/osanseviero/top-hits-spotify/songs_normalize.csv</a
+							<img src="/favicons/nobelprize.png" alt="" width="16" height="16" />
+							<a href="/api.nobelprize.org/v1/laureate.csv">api.nobelprize.org/v1/laureate.csv</a>
+							<span>Everyone who has won a Nobel Prize</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/lukes/ISO-3166-Countries-with-Regional-Codes/all/all.csv"
+								>github.com/lukes/ISO-3166-Countries-with-Regional-Codes/all/all.csv</a
 							>
-							<span>Hit songs from 2000 to 2019</span>
+							<span>Countries, their codes and regions</span>
+						</li>
+					</ul>
+					<ul aria-label="Science">
+						<li>
+							<img src="/favicons/usgs.png" alt="" width="16" height="16" />
+							<a href="/earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.csv?map="
+								>earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.csv?map=</a
+							>
+							<span>Magnitude 4.5+ earthquakes on a map</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/Bowserinator/Periodic-Table-JSON/PeriodicTableCSV.csv"
+								>github.com/Bowserinator/Periodic-Table-JSON/PeriodicTableCSV.csv</a
+							>
+							<span>The chemical elements</span>
 						</li>
 						<li>
 							<img src="/favicons/gitlab.png" alt="" width="16" height="16" />
@@ -95,11 +153,64 @@
 							<span>Retracted scientific papers</span>
 						</li>
 						<li>
-							<img src="/favicons/google-sheets.png" alt="" width="16" height="16" />
-							<a href="/docs.google.com/spreadsheets/d/1i0oIJJMRG-7t1GT-mr4smaTTU7988yXVz8nPlwaJ8Xk"
-								>docs.google.com/spreadsheets/d/1i0oIJJMRG-7t1GT-mr4smaTTU7988yXVz8nPlwaJ8Xk</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/allisonhorst/palmerpenguins/inst/extdata/penguins.csv"
+								>github.com/allisonhorst/palmerpenguins/inst/extdata/penguins.csv</a
 							>
-							<span>The world’s biggest data breaches</span>
+							<span>Penguins measured in Antarctica</span>
+						</li>
+						<li>
+							<img src="/favicons/codeberg.svg" alt="" width="16" height="16" />
+							<a href="/codeberg.org/abuseki/alpaca/alpaca.csv"
+								>codeberg.org/abuseki/alpaca/alpaca.csv</a
+							>
+							<span>The ages of rocks in Austria</span>
+						</li>
+					</ul>
+					<ul aria-label="Sport and games">
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/martj42/international_results/results.csv"
+								>github.com/martj42/international_results/results.csv</a
+							>
+							<span>International football results since 1872</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/martj42/international_results/shootouts.csv?sort=date,desc"
+								>github.com/martj42/international_results/shootouts.csv?sort=date,desc</a
+							>
+							<span>Penalty shoot-outs, latest first</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/jfjelstul/worldcup/data-csv/goals.csv"
+								>github.com/jfjelstul/worldcup/data-csv/goals.csv</a
+							>
+							<span>Every goal at a World Cup</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/gist.github.com/armgilles/194bcff35001e7eb53a2a8b441e8b2c6/pokemon.csv"
+								>gist.github.com/armgilles/194bcff35001e7eb53a2a8b441e8b2c6/pokemon.csv</a
+							>
+							<span>Pokémon and their strengths</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/lichess-org/chess-openings/a.tsv"
+								>github.com/lichess-org/chess-openings/a.tsv</a
+							>
+							<span>Chess openings and their moves</span>
+						</li>
+					</ul>
+					<ul aria-label="Arts">
+						<li>
+							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" />
+							<a href="/huggingface.co/datasets/osanseviero/top-hits-spotify/songs_normalize.csv"
+								>huggingface.co/datasets/osanseviero/top-hits-spotify/songs_normalize.csv</a
+							>
+							<span>Hit songs from 2000 to 2019</span>
 						</li>
 						<li>
 							<img src="/favicons/github.svg" alt="" width="16" height="16" />
@@ -110,29 +221,62 @@
 						</li>
 						<li>
 							<img src="/favicons/github.svg" alt="" width="16" height="16" />
-							<a href="/gist.github.com/armgilles/194bcff35001e7eb53a2a8b441e8b2c6/pokemon.csv"
-								>gist.github.com/armgilles/194bcff35001e7eb53a2a8b441e8b2c6/pokemon.csv</a
+							<a href="/github.com/DLu/oscar_data/oscars.csv"
+								>github.com/DLu/oscar_data/oscars.csv</a
 							>
-							<span>Pokémon and their strengths</span>
+							<span>Oscar nominees and winners</span>
 						</li>
 						<li>
-							<img src="/favicons/ourworldindata.svg" alt="" width="16" height="16" />
-							<a href="/ourworldindata.org/grapher/life-expectancy.csv"
-								>ourworldindata.org/grapher/life-expectancy.csv</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/fivethirtyeight/data/bob-ross/elements-by-episode.csv"
+								>github.com/fivethirtyeight/data/bob-ross/elements-by-episode.csv</a
 							>
-							<span>Life expectancy by country since 1950</span>
+							<span>What Bob Ross painted in each episode</span>
 						</li>
 						<li>
-							<img src="/favicons/codeberg.svg" alt="" width="16" height="16" />
-							<a href="/codeberg.org/abuseki/alpaca/alpaca.csv"
-								>codeberg.org/abuseki/alpaca/alpaca.csv</a
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a
+								href="/github.com/rfordatascience/tidytuesday/data/2021/2021-04-20/netflix_titles.csv"
+								>github.com/rfordatascience/tidytuesday/data/2021/2021-04-20/netflix_titles.csv</a
 							>
-							<span>The ages of rocks in Austria</span>
+							<span>What was on Netflix in 2021</span>
+						</li>
+					</ul>
+					<ul aria-label="Technology">
+						<li>
+							<img src="/favicons/google-sheets.png" alt="" width="16" height="16" />
+							<a href="/docs.google.com/spreadsheets/d/1i0oIJJMRG-7t1GT-mr4smaTTU7988yXVz8nPlwaJ8Xk"
+								>docs.google.com/spreadsheets/d/1i0oIJJMRG-7t1GT-mr4smaTTU7988yXVz8nPlwaJ8Xk</a
+							>
+							<span>The world’s biggest data breaches</span>
 						</li>
 						<li>
-							<img src="/favicons/govuk.svg" alt="" width="16" height="16" />
-							<a href="/www.gov.uk/bank-holidays.json">www.gov.uk/bank-holidays.json</a>
-							<span>UK bank holidays</span>
+							<img src="/favicons/haveibeenpwned.png" alt="" width="16" height="16" />
+							<a href="/haveibeenpwned.com/api/v3/breaches?sort=PwnCount,desc"
+								>haveibeenpwned.com/api/v3/breaches?sort=PwnCount,desc</a
+							>
+							<span>Websites whose users’ details leaked, biggest first</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/github-linguist/linguist/lib/linguist/languages.yml"
+								>github.com/github-linguist/linguist/lib/linguist/languages.yml</a
+							>
+							<span>Programming languages GitHub recognises</span>
+						</li>
+						<li>
+							<img src="/favicons/huggingface.svg" alt="" width="16" height="16" />
+							<a href="/huggingface.co/datasets/fka/prompts.chat/prompts.csv"
+								>huggingface.co/datasets/fka/prompts.chat/prompts.csv</a
+							>
+							<span>Prompts for AI assistants</span>
+						</li>
+						<li>
+							<img src="/favicons/github.svg" alt="" width="16" height="16" />
+							<a href="/github.com/github/gemoji/db/emoji.json"
+								>github.com/github/gemoji/db/emoji.json</a
+							>
+							<span>Emoji and their names</span>
 						</li>
 					</ul>
 				</section>
