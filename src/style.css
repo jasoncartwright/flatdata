@@ -2082,6 +2082,18 @@ input[type="checkbox"] {
 	flex-shrink: 0;
 }
 
+.share {
+	color: var(--quiet);
+	font-size: 0.85em;
+}
+
+.share-count {
+	display: inline-block;
+	min-width: var(--count-width);
+	margin-left: 10px;
+	text-align: right;
+}
+
 .common-bar {
 	position: absolute;
 	bottom: 4px;
