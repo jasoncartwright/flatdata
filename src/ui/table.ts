@@ -2,8 +2,15 @@
  * The table. Only the rows and columns on screen exist in the page, and rows are fetched from
  * the background thread in blocks as they come into view.
  */
-import { isEmpty, MAX_DISTINCT } from "../data/columns.ts";
-import type { Column } from "../data/columns.ts";
+import {
+	exactFilter,
+	hideValue,
+	isEmpty,
+	isNameable,
+	MAX_DISTINCT,
+	textOf,
+} from "../data/columns.ts";
+import type { Column, Suggestions } from "../data/columns.ts";
 import type { ChangeKind, ComparisonSummary, RowChange } from "../data/compare.ts";
 import type { ExportFormat } from "../data/export.ts";
 import type { Arrangement, Reply, Request, TabInfo } from "../data/protocol.ts";
@@ -12,11 +19,12 @@ import type { EmbedChoice } from "../embed.ts";
 import type { View } from "../view.ts";
 import { fillChart, fillNote, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
-import { createFilter, createSearch, describeFilter } from "./filters.ts";
+import { createFilter, createSearch, filterParts } from "./filters.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { createMap } from "./map.ts";
 import type { MapPane } from "./map.ts";
-import { menuButton } from "./menu.ts";
+import { menuButton, openMenu } from "./menu.ts";
+import type { Menu } from "./menu.ts";
 import { showRow } from "./row-details.ts";
 
 const ROW_HEIGHT = 32;
@@ -68,6 +76,7 @@ export interface TableHandle {
 interface HeaderCell {
 	element: HTMLElement;
 	refresh: () => void;
+	suggest?: (words: string, suggestions: Suggestions) => void;
 }
 
 interface Block {
@@ -324,6 +333,9 @@ export function createTable({
 		change({ ...current, filters: value === "" ? others : { ...others, [name]: value } });
 	};
 
+	const filterOf = (name: string): string =>
+		Object.hasOwn(current.filters, name) ? (current.filters[name] ?? "") : "";
+
 	/** Filters by a bar in a chart, or stops if that is the filter already. */
 	const chooseBar = (name: string, value: string): void => {
 		setFilter(name, current.filters[name] === value ? "" : value);
@@ -345,9 +357,15 @@ export function createTable({
 		summaryButton.addEventListener("click", () => {
 			send({ type: "summary", version, column: index });
 		});
-		const filter = createFilter(column, (value) => {
-			setFilter(name, value);
-		});
+		const filter = createFilter(
+			column,
+			(value) => {
+				setFilter(name, value);
+			},
+			(words, without) => {
+				send({ type: "suggest", version, column: index, words, without });
+			},
+		);
 		const cell = h(
 			"div",
 			{
@@ -370,7 +388,7 @@ export function createTable({
 			pinButton.setAttribute("aria-pressed", String(isPinned));
 			pinButton.title = isPinned ? "Unpin column" : "Pin column";
 			pinButton.setAttribute("aria-label", `Pin ${name}`);
-			filter.show(Object.hasOwn(current.filters, name) ? (current.filters[name] ?? "") : "");
+			filter.show(filterOf(name));
 		};
 		sortButton.addEventListener("click", () => {
 			const { sort } = current;
@@ -393,7 +411,7 @@ export function createTable({
 			pinButton.focus();
 		});
 		refresh();
-		return { element: cell, refresh };
+		return { element: cell, refresh, suggest: filter.suggest };
 	};
 
 	const headerCell = (index: number): HeaderCell => {
@@ -578,30 +596,26 @@ export function createTable({
 	}
 
 	const drawFilterChips = (): number => {
-		const chips = columns.flatMap((column) => {
-			const { name } = column;
-			const value = Object.hasOwn(current.filters, name) ? current.filters[name] : undefined;
-			if (!value) {
-				return [];
-			}
-			const text = describeFilter(column, value);
-			const chip = h(
-				"button",
-				{
-					type: "button",
-					class: "chip is-filter",
-					title: text,
-					"aria-label": `Remove filter: ${text}`,
-				},
-				h("span", {}, text),
-				" ✕",
-			);
-			chip.addEventListener("click", () => {
-				setFilter(name, "");
-				scroller.focus();
-			});
-			return [chip];
-		});
+		const chips = columns.flatMap((column) =>
+			filterParts(column, filterOf(column.name)).map(({ text, title, rest }) => {
+				const chip = h(
+					"button",
+					{
+						type: "button",
+						class: "chip is-filter",
+						title,
+						"aria-label": `Remove filter: ${title}`,
+					},
+					h("span", {}, text),
+					" ✕",
+				);
+				chip.addEventListener("click", () => {
+					setFilter(column.name, rest);
+					scroller.focus();
+				});
+				return chip;
+			}),
+		);
 		filterChips.replaceChildren(...chips);
 		filterChips.hidden = chips.length === 0;
 		return chips.length;
@@ -623,14 +637,72 @@ export function createTable({
 	};
 
 	let clickedColumn: number | undefined;
-	const openRow = (index: number, column?: number): void => {
+	const selectRow = (index: number): void => {
 		activeRow = index;
-		clickedColumn = column;
 		for (const [position, row] of drawnRows) {
 			row.classList.toggle("is-active", position === index);
 		}
 		map?.select(index);
+	};
+	const openRow = (index: number, column?: number): void => {
+		clickedColumn = column;
+		selectRow(index);
 		send({ type: "row", version, index });
+	};
+
+	let valueMenu: Menu | undefined;
+	/** Offers to show or hide the rows with the value that was clicked. */
+	const openValueMenu = (cell: HTMLElement, index: number, position: number): void => {
+		const column = columns[position];
+		const row = blocks.get(Math.floor(index / BLOCK))?.rows[index % BLOCK];
+		const value = textOf(row?.[position]);
+		// In an embed there is nowhere to see what is hidden and bring it back.
+		if (!column || !row || embed || !isNameable(value)) {
+			openRow(index, position);
+			return;
+		}
+		selectRow(index);
+		const { name } = column;
+		const what = value === "" ? `empty ${name}` : value;
+		const item = (choose: () => void, ...label: Array<Node | string>): HTMLButtonElement => {
+			const button = h(
+				"button",
+				{ type: "button", class: "menu-item" },
+				h("span", { class: "menu-value" }, ...label),
+			);
+			button.addEventListener("click", () => {
+				valueMenu?.close();
+				choose();
+			});
+			return button;
+		};
+		const items = [
+			item(
+				() => {
+					setFilter(name, exactFilter([value]));
+				},
+				"Only show ",
+				h("strong", {}, what),
+			),
+			item(
+				() => {
+					setFilter(name, hideValue(filterOf(name), value));
+				},
+				"Hide ",
+				h("strong", {}, what),
+			),
+			h("hr", {}),
+			item(() => {
+				openRow(index, position);
+			}, "See the whole row"),
+		];
+		cell.classList.add("is-picked");
+		valueMenu = openMenu({ role: "dialog", "aria-label": `${name}: ${what}` }, items, () => {
+			valueMenu = undefined;
+			cell.classList.remove("is-picked");
+		});
+		valueMenu.place(cell.getBoundingClientRect());
+		items[0]?.focus();
 	};
 
 	const centreRow = (index: number): void => {
@@ -708,7 +780,14 @@ export function createTable({
 		map?.select(activeRow);
 	};
 
-	scroller.addEventListener("scroll", schedule, { passive: true });
+	scroller.addEventListener(
+		"scroll",
+		() => {
+			valueMenu?.close();
+			schedule();
+		},
+		{ passive: true },
+	);
 	scroller.addEventListener("keydown", (event) => {
 		if (event.target !== scroller || count === 0) {
 			return;
@@ -720,15 +799,25 @@ export function createTable({
 			openRow(activeRow);
 		}
 	});
+	// A click that closes the menu shouldn't open another, so remember whether there was one.
+	let hadMenu = false;
+	body.addEventListener("pointerdown", () => {
+		hadMenu = valueMenu !== undefined;
+	});
 	body.addEventListener("click", (event) => {
 		const target = event.target instanceof Element ? event.target : null;
 		const row = target?.closest<HTMLElement>(".row");
 		const isSelecting = getSelection()?.isCollapsed === false;
-		if (row && !target?.closest("a") && !isSelecting) {
-			const cell = target?.closest(".cell");
-			const position = Number(cell?.getAttribute("aria-colindex") ?? 1);
-			openRow(Number(row.dataset.index), position > 1 ? position - 2 : undefined);
+		if (row && !target?.closest("a") && !isSelecting && !hadMenu) {
+			const index = Number(row.dataset.index);
+			const cell = target?.closest<HTMLElement>(".cell");
+			if (cell) {
+				openValueMenu(cell, index, Number(cell.getAttribute("aria-colindex")) - 2);
+			} else {
+				openRow(index);
+			}
 		}
+		hadMenu = false;
 	});
 	body.addEventListener("pointerover", (event) => {
 		const row = event.target instanceof Element ? event.target.closest<HTMLElement>(".row") : null;
@@ -804,6 +893,8 @@ export function createTable({
 						setFilter(column.name, value);
 					});
 				}
+			} else if (reply.type === "suggested") {
+				headerCells.get(reply.column)?.suggest?.(reply.words, reply.suggestions);
 			} else if (reply.type === "step") {
 				if (reply.index !== undefined) {
 					// The page has to be its full height before it can be scrolled.
@@ -851,6 +942,7 @@ export function createTable({
 			send({ type: "step", version, from: activeRow, step });
 		},
 		close: () => {
+			valueMenu?.close();
 			resize.disconnect();
 			map?.close();
 			cancelAnimationFrame(frame);

@@ -3,49 +3,76 @@ import { h } from "./dom.ts";
 
 const EDGE = 8;
 
+export interface Menu {
+	element: HTMLElement;
+	/** Puts it beside something, under it if there is room. */
+	place: (beside: DOMRect) => void;
+	close: () => void;
+}
+
+/** Opens a panel that closes with a click elsewhere or Escape. It leaves the focus where it was. */
+export function openMenu(
+	attributes: { role: string; "aria-label": string; id?: string },
+	content: Array<Node>,
+	onClose: () => void,
+): Menu {
+	const element = h("div", { class: "menu", popover: "auto", ...attributes });
+	element.append(...content);
+	let isOpen = true;
+	element.addEventListener("beforetoggle", (event) => {
+		if (event.newState === "closed" && isOpen) {
+			isOpen = false;
+			onClose();
+		}
+	});
+	element.addEventListener("toggle", (event) => {
+		if (event.newState === "closed") {
+			element.remove();
+		}
+	});
+	document.body.append(element);
+	element.showPopover();
+	return {
+		element,
+		place: (beside) => {
+			const { width, height } = element.getBoundingClientRect();
+			const left = Math.max(EDGE, Math.min(beside.left, innerWidth - width - EDGE));
+			const isBelow = beside.bottom + height + EDGE <= innerHeight || beside.top < height + EDGE;
+			element.style.left = `${String(left)}px`;
+			element.style.top = `${String(isBelow ? beside.bottom + 4 : beside.top - height - 4)}px`;
+		},
+		close: () => {
+			if (isOpen) {
+				element.hidePopover();
+			}
+		},
+	};
+}
+
 export function menuButton(
 	button: HTMLButtonElement,
 	label: string,
 	fill: (close: () => void) => Array<Node>,
 ): HTMLButtonElement {
-	let panel: HTMLElement | undefined;
+	let menu: Menu | undefined;
 	button.setAttribute("aria-haspopup", "dialog");
 	button.setAttribute("aria-expanded", "false");
 	const close = (): void => {
-		panel?.hidePopover();
+		menu?.close();
 	};
 	const open = (): void => {
-		const opened = h("div", {
-			class: "menu",
-			popover: "auto",
-			role: "dialog",
-			"aria-label": label,
+		menu = openMenu({ role: "dialog", "aria-label": label }, fill(close), () => {
+			menu = undefined;
+			button.setAttribute("aria-expanded", "false");
 		});
-		opened.append(...fill(close));
-		opened.addEventListener("toggle", (event) => {
-			if (event.newState === "closed") {
-				panel = undefined;
-				opened.remove();
-				button.setAttribute("aria-expanded", "false");
-			}
-		});
-		document.body.append(opened);
-		panel = opened;
-		opened.showPopover();
 		button.setAttribute("aria-expanded", "true");
-
-		const from = button.getBoundingClientRect();
-		const { width, height } = opened.getBoundingClientRect();
-		const left = Math.max(EDGE, Math.min(from.left, innerWidth - width - EDGE));
-		const isBelow = from.bottom + height + EDGE <= innerHeight || from.top < height + EDGE;
-		opened.style.left = `${String(left)}px`;
-		opened.style.top = `${String(isBelow ? from.bottom + 4 : from.top - height - 4)}px`;
-		opened.querySelector<HTMLElement>("input, button, a")?.focus();
+		menu.place(button.getBoundingClientRect());
+		menu.element.querySelector<HTMLElement>("input, button, a")?.focus();
 	};
 	// A click on the button also closes the menu, so remember whether it was open beforehand.
 	let wasOpen = false;
 	button.addEventListener("pointerdown", () => {
-		wasOpen = panel !== undefined;
+		wasOpen = menu !== undefined;
 	});
 	button.addEventListener("click", () => {
 		if (!wasOpen) {

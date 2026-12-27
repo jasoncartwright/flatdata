@@ -4,8 +4,15 @@
  */
 import { countShown, drawChart, summarise } from "./charts.ts";
 import type { Chart } from "./charts.ts";
-import { arrange, countDistinct, describeColumns, textOf } from "./columns.ts";
-import type { Column } from "./columns.ts";
+import {
+	arrange,
+	countDistinct,
+	countValues,
+	describeColumns,
+	suggestValues,
+	textOf,
+} from "./columns.ts";
+import type { Column, ValueCount } from "./columns.ts";
 import { compareTables, ownKey } from "./compare.ts";
 import type { RowChange } from "./compare.ts";
 import { exportRows } from "./export.ts";
@@ -30,6 +37,8 @@ interface Sheet {
 	changes?: Array<RowChange | undefined>;
 	charts: Map<number, Chart | undefined>;
 	counts: Map<number, number>;
+	/** Each value in the columns that have been typed in, or nothing if they rarely repeat. */
+	values: Map<number, Array<ValueCount> | undefined>;
 	/** The columns that tell rows apart, or none. Worked out when first needed. */
 	key?: Array<string>;
 	/** Where the rows seem to be. */
@@ -53,6 +62,7 @@ function toSheet(table: Table, changes?: Sheet["changes"]): Sheet {
 		changes,
 		charts: new Map(),
 		counts: new Map(),
+		values: new Map(),
 		places: findPlaces(table),
 	};
 }
@@ -181,6 +191,13 @@ function countFor({ table, counts }: Sheet, index: number): number {
 	return count;
 }
 
+function valuesFor({ table, values }: Sheet, index: number): Array<ValueCount> {
+	if (!values.has(index)) {
+		values.set(index, countValues(table, index));
+	}
+	return values.get(index) ?? [];
+}
+
 function sendPlaces(version: number, setting: string, sheet: Sheet, order: Array<number>): void {
 	const { table, changes } = sheet;
 	const found = (setting === "" ? undefined : placesFrom(table, setting)) ?? sheet.places;
@@ -244,6 +261,10 @@ function answer(
 			const summary = summarise(table, column, request.column, order);
 			send({ type: "summary", version, column: request.column, summary });
 		}
+	} else if (request.type === "suggest") {
+		const { column, words, without } = request;
+		const suggestions = suggestValues(valuesFor(sheet, column), words, without);
+		send({ type: "suggested", version, column, words, suggestions });
 	} else if (request.type === "export") {
 		const rows = order.map((position) => ({ cells: rowAt(position), change: changes?.[position] }));
 		const blob = exportRows(request.format, columns, rows, changes !== undefined);

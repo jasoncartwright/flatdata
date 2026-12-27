@@ -6,7 +6,11 @@ import {
 	countDistinct,
 	describeColumns,
 	exactFilter,
-	hidingFilter,
+	countValues,
+	hideValue,
+	splitHidden,
+	suggestValues,
+	joinHidden,
 	MAX_CHOICES,
 } from "../src/data/columns.ts";
 import { exportRows } from "../src/data/export.ts";
@@ -14,7 +18,7 @@ import { readTables } from "../src/data/tables.ts";
 import type { Table } from "../src/data/tables.ts";
 import { barFilter } from "../src/ui/column-summary.ts";
 import { formatShare } from "../src/ui/dom.ts";
-import { describeFilter } from "../src/ui/filters.ts";
+import { describeFilter, filterParts } from "../src/ui/filters.ts";
 
 function table(csv: string): Table {
 	const [first = { columns: [], rows: [] }] = readTables(csv, "csv");
@@ -69,7 +73,7 @@ describe("choices", () => {
 		expect(show({ place: "!world" })).toEqual([2, 3]);
 		expect(show({ place: "! world" })).toEqual([2, 3]);
 		expect(show({ place: "!=World" })).toEqual([1, 2, 3]);
-		expect(show({ place: hidingFilter(exactFilter(["World", "Wales"])) })).toEqual([1, 3]);
+		expect(show({ place: joinHidden("", ["World", "Wales"]) })).toEqual([1, 3]);
 		expect(show({ place: "!=" })).toEqual([0, 1, 2]);
 		expect(show({ n: "!4,6" })).toEqual([0, 2, 3]);
 		expect(show({ n: "!=5" })).toEqual([0, 2, 3]);
@@ -77,7 +81,60 @@ describe("choices", () => {
 			expect(show({ n: halfTyped })).toEqual([0, 1, 2, 3]);
 		}
 		expect(show({ place: "!" })).toEqual([0, 1, 2, 3]);
-		expect(hidingFilter(exactFilter([]))).toBe("");
+		expect(joinHidden("", [])).toBe("");
+	});
+});
+
+describe("hiding values", () => {
+	const data = table("place,n\nWorld,1\nWorld Bank,5\nWales,9\nWales,7\n,");
+	const columns = describeColumns(data);
+	const show = (filters: Record<string, string>): Array<number> =>
+		arrange(data, columns, { filters });
+
+	it("goes with any other filter", () => {
+		expect(show({ place: hideValue("wor", "World") })).toEqual([1]);
+		expect(show({ place: hideValue("!wor", "") })).toEqual([2, 3]);
+		expect(show({ n: hideValue(hideValue("5,", "9"), "5") })).toEqual([3]);
+	});
+
+	it("adds to those hidden, and takes away from those shown", () => {
+		expect(hideValue("", "a")).toBe("!=a");
+		expect(hideValue("!=a", "b")).toBe("!=a\nb");
+		expect(hideValue("!=a", "a")).toBe("!=a");
+		expect(hideValue("=a\nb", "a")).toBe("=b");
+		expect(hideValue("=a", "a")).toBe("!=a");
+		expect(splitHidden("1,5\n!=2\n3")).toEqual({ main: "1,5", hidden: ["2", "3"] });
+	});
+
+	it("can be undone one at a time", () => {
+		const [place, n] = columns;
+		const parts = (column: typeof place, filter: string): Array<Array<string>> =>
+			column ? filterParts(column, filter).map(({ text, rest }) => [text, rest]) : [];
+		expect(parts(place, "wor\n!=World\n")).toEqual([
+			["place contains “wor”", "!=World\n"],
+			["Hiding World", "wor\n!="],
+			["Hiding empty place", "wor\n!=World"],
+		]);
+		expect(parts(n, "!=5")).toEqual([["Hiding 5 in n", ""]]);
+		const many = joinHidden(
+			"1,",
+			Array.from({ length: 9 }, (_, index) => String(index)),
+		);
+		expect(parts(n, many)[1]).toEqual(["Hiding 9 values in n", "1,"]);
+	});
+
+	it("suggests values that come up often", () => {
+		const all = countValues(
+			table(`a\n${"World\nUnderworld\nUnderworld\nWorld Bank\n".repeat(2)}`),
+			0,
+		);
+		expect(all && suggestValues(all, "world", []).values.map(({ value }) => value)).toEqual([
+			"World",
+			"World Bank",
+			"Underworld",
+		]);
+		expect(all && suggestValues(all, "world", ["World"]).values).toHaveLength(2);
+		expect(countValues(table("a\nx\ny\nz"), 0)).toBeUndefined();
 	});
 });
 
@@ -98,7 +155,6 @@ describe("column notes", () => {
 			column && describeFilter(column, filter);
 		expect(say("=Wales\n", nation)).toBe("nation: Wales, (empty)");
 		expect(say("wal", nation)).toBe("nation contains “wal”");
-		expect(say("!=Wales\n", nation)).toBe("nation: not Wales, (empty)");
 		expect(say("!wal", nation)).toBe("nation doesn’t contain “wal”");
 		expect(say("!5,9")).toBe("people: not 5 to 9");
 		expect([say("5,"), say(",5"), say("5,5"), say("5,9")]).toEqual([

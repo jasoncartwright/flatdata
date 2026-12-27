@@ -174,7 +174,9 @@
 			</p>
 			<p>
 				Any filter can start with <code>!</code> to hide the rows it finds. Rows where the column is
-				empty stay. To hide those, use <code>!%253D</code> on its own.
+				empty stay. To hide those, use <code>!%253D</code> on its own. To hide values as well as
+				filter in another way, put the other filter first:
+				<code>filters=Year%3D1990,2000%0A!%253D1995</code> is 1990 to 2000 without 1995.
 			</p>
 
 			<h2 id="row-links">Links to a row</h2>

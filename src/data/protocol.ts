@@ -1,7 +1,7 @@
 /** Messages between the page and the background thread that holds the data. */
 import type { Sort } from "../view.ts";
 import type { Bar, Summary } from "./charts.ts";
-import type { Column } from "./columns.ts";
+import type { Column, Suggestions } from "./columns.ts";
 import type { ChangeKind, ComparisonSummary, RowChange } from "./compare.ts";
 import type { ExportFormat } from "./export.ts";
 import type { DataFormat } from "./format.ts";
@@ -59,6 +59,8 @@ export type Request =
 	| { type: "step"; version: number; from: number; step: 1 | -1 }
 	| { type: "chart"; version: number; column: number }
 	| { type: "summary"; version: number; column: number }
+	/** Finds values that contain what is being typed in a filter, other than those hidden already. */
+	| { type: "suggest"; version: number; column: number; words: string; without: Array<string> }
 	| { type: "export"; version: number; format: ExportFormat };
 
 export type LoadErrorCode =
@@ -113,4 +115,11 @@ export type Reply =
 	/** Columns with too many values to draw come with a full count of them. */
 	| { type: "chart"; version: number; column: number; bars?: Array<Bar>; distinct?: number }
 	| { type: "summary"; version: number; column: number; summary: Summary }
+	| {
+			type: "suggested";
+			version: number;
+			column: number;
+			words: string;
+			suggestions: Suggestions;
+	  }
 	| { type: "exported"; version: number; format: ExportFormat; blob: Blob };
