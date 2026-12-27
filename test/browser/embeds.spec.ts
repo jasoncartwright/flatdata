@@ -46,11 +46,12 @@ test.describe("an embed", () => {
 			);
 			await route.fulfill({ contentType: "text/html", body: `<!doctype html>${frames.join("")}` });
 		});
-		await page.goto(BLOG);
-		const frames = page.frameLocator("iframe");
-		await expect(frames.first().locator(".summary")).toHaveText("300 rows, 5 columns");
-		await expect(frames.last().locator("#app")).toHaveCount(0);
-		// Browsers say that they kept it out, which is what should happen.
+		// Firefox never finishes loading a page with a frame that it kept out.
+		await page.goto(BLOG, { waitUntil: "commit" });
+		const embed = page.frameLocator("iframe").first();
+		await expect(embed.locator(".summary")).toHaveText("300 rows, 5 columns");
+		// Browsers say that they kept the other one out, and that should be all they say.
+		await expect.poll(() => web.problems).toEqual([expect.stringContaining("frame-ancestors")]);
 		web.problems.length = 0;
 	});
 

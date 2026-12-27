@@ -27,7 +27,14 @@ export default defineConfig({
 				launchOptions: { args: ["--disable-features=LocalNetworkAccessChecks"] },
 			},
 		},
-		{ name: "firefox", use: devices["Desktop Firefox"] },
+		{
+			name: "firefox",
+			use: {
+				...devices["Desktop Firefox"],
+				// Maps need WebGL, which Firefox leaves off where there is no graphics card.
+				launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true } },
+			},
+		},
 		{ name: "webkit", use: devices["Desktop Safari"] },
 	],
 	webServer: {

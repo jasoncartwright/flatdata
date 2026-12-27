@@ -72,7 +72,8 @@ test.describe("the map", () => {
 		const map = page.getByRole("region", { name: "Map of these rows" });
 		await expect(map.getByText("1 row has no location")).toBeVisible();
 		await expect(map.getByRole("button", { name: "lat, lng" })).toBeVisible();
-		await expect(map.getByText("Loading the map…")).toBeHidden();
+		// Says that it is loading, or why it can't.
+		await expect(map.locator(".map-notice")).toHaveText("");
 
 		// The first row is half way between the other two, so it is in the middle.
 		const canvas = map.locator("canvas");
@@ -93,6 +94,18 @@ test.describe("the map", () => {
 		await page.goto("/example.com/stops.csv?map=");
 		await expect(
 			page.getByText("The map couldn't be loaded. The table still works."),
+		).toBeVisible();
+		await expect(rowAt(page, 1)).toContainText("Middle");
+	});
+
+	test("says so when the browser can't draw it", async ({ page, web }) => {
+		putStops(web);
+		await page.addInitScript(() => {
+			HTMLCanvasElement.prototype.getContext = () => null;
+		});
+		await page.goto("/example.com/stops.csv?map=");
+		await expect(
+			page.getByText("This browser can't show the map, as it needs WebGL."),
 		).toBeVisible();
 		await expect(rowAt(page, 1)).toContainText("Middle");
 	});

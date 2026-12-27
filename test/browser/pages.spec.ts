@@ -33,7 +33,7 @@ test.describe("the home page", () => {
 test.describe("the docs", () => {
 	test("open from the home page", async ({ page }) => {
 		await page.goto("/");
-		await page.getByRole("link", { name: "Read the documentation" }).click();
+		await page.getByRole("link", { name: "Read the docs" }).click();
 		await expect(page).toHaveURL(/\/docs$/u);
 		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	});
