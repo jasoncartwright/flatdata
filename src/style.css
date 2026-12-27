@@ -208,6 +208,11 @@ a.button:hover {
 	text-decoration: none;
 }
 
+.home footer .repo-link {
+	gap: 3px;
+	word-spacing: -0.12em;
+}
+
 .home footer a:hover {
 	color: var(--link);
 	text-decoration: underline;
