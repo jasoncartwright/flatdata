@@ -3,16 +3,10 @@ import { describe, expect, it } from "vitest";
 import { compareTables, ownKey } from "../src/data/compare.ts";
 import { findRow, toDifference } from "../src/data/history.ts";
 import type { Difference } from "../src/data/history.ts";
-import { readTables } from "../src/data/tables.ts";
-import type { Table } from "../src/data/tables.ts";
 import { checkEach, findNextChange, preferPages } from "../src/data/trace.ts";
 import type { Look, Step } from "../src/data/trace.ts";
 import { describeDifference } from "../src/ui/history.ts";
-
-function table(csv: string): Table {
-	const [first = { columns: [], rows: [] }] = readTables(csv, "csv");
-	return first;
-}
+import { table } from "./helpers.ts";
 
 function differ(before: string, after: string): Difference {
 	return toDifference(compareTables(table(before), table(after)));

@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findVersionByDate } from "../src/sources/find-version.ts";
 import { findInput, findPlace } from "../src/sources/index.ts";
 import { moveTab } from "../src/sources/sheets.ts";
-import type { Owner, Place, Version } from "../src/sources/source.ts";
+import type { Version } from "../src/sources/source.ts";
 import { MemoryStorage } from "./memory-storage.ts";
+import { owner, place } from "./helpers.ts";
 
 type Answer = (url: URL, form?: URLSearchParams) => Response | undefined;
 
@@ -24,31 +25,6 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllGlobals();
 });
-
-function find(address: string): Place | Owner {
-	const url = new URL(address, "https://flatdata.app");
-	const found = findPlace(url.pathname, url.search);
-	if (typeof found === "string") {
-		throw new TypeError(`${address} is ${found}`);
-	}
-	return found;
-}
-
-function place(address: string): Place {
-	const found = find(address);
-	if (!("fileRequests" in found)) {
-		throw new TypeError(`${address} is an owner`);
-	}
-	return found;
-}
-
-function owner(address: string): Owner {
-	const found = find(address);
-	if (!("listRepositories" in found)) {
-		throw new TypeError(`${address} is a place`);
-	}
-	return found;
-}
 
 const GIST = "0123456789abcdef0123";
 const COMMIT = "a".repeat(40);

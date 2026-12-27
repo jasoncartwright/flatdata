@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { compareTables } from "../src/data/compare.ts";
 import type { Comparison } from "../src/data/compare.ts";
-import { readTables } from "../src/data/tables.ts";
-import type { Table } from "../src/data/tables.ts";
-
-function table(csv: string): Table {
-	const [first = { columns: [], rows: [] }] = readTables(csv, "csv");
-	return first;
-}
+import { table } from "./helpers.ts";
 
 function compare(before: string, after: string, matchBy?: string): Comparison {
 	return compareTables(table(before), table(after), matchBy);

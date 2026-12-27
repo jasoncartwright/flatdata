@@ -2,6 +2,7 @@
 import type { Column } from "./columns.ts";
 import { CONVERT, isEmpty } from "./columns.ts";
 import type { RowChange } from "./compare.ts";
+import { uniqueNames } from "./tables.ts";
 import type { Cell } from "./tables.ts";
 
 export type ExportFormat = "csv" | "json";
@@ -37,7 +38,10 @@ export function exportRows(
 	const parts: Array<string> = [];
 	let lines: Array<string> = [];
 	const isCsv = format === "csv";
-	const names = [...(hasChanges ? ["Change"] : []), ...columns.map(({ name }) => name)];
+	const own = columns.map(({ name }) => name);
+	// The file can have a column called Change already.
+	const label = uniqueNames([...own, "Change"], own.length + 1).at(-1) ?? "";
+	const names = [...(hasChanges ? [label] : []), ...own];
 	if (isCsv) {
 		lines.push(names.map(quote).join(","));
 	}
@@ -51,7 +55,7 @@ export function exportRows(
 				column.name,
 				typed(cells[index], column),
 			]);
-			const fields = [...(hasChanges ? [["Change", kind] as const] : []), ...values];
+			const fields = [...(hasChanges ? [[label, kind] as const] : []), ...values];
 			lines.push(JSON.stringify(Object.fromEntries(fields)));
 		}
 		if (lines.length >= CHUNK) {
