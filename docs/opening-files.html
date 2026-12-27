@@ -75,11 +75,19 @@
 							<a href="#big-parquet">Big files open in part</a>.
 						</td>
 					</tr>
+					<tr>
+						<th scope="row">Excel</th>
+						<td>
+							A tab for each <a href="/docs/using-the-table#sheets">sheet</a>, opening on the first
+							real table. Colours, charts and number formats aren't shown. Older
+							<code>.xls</code> files and ones with a password can't be opened.
+						</td>
+					</tr>
 				</tbody>
 			</table>
 			<p>
 				An address with no file extension, such as an API or an export link, works too. Flat Data
-				looks at what comes back to work out its type. Excel files can't be opened.
+				looks at what comes back to work out its type.
 			</p>
 
 			<h3 id="gzipped">Gzipped files</h3>
@@ -91,8 +99,8 @@
 			<h2 id="limits">Limits</h2>
 			<ul>
 				<li>
-					Files can be up to 100 MB, apart from Parquet. For a gzipped file, that's its size once
-					unzipped.
+					Files can be up to 100 MB, apart from Parquet. For a gzipped or Excel file, that's its
+					size once unzipped.
 				</li>
 				<li>
 					The file's site has to let other websites read it. Many open data sites do, but some

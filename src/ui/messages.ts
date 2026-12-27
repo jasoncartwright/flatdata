@@ -70,7 +70,7 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		bad_token: badToken(site),
 		too_large: {
 			title: "File too large",
-			text: "Flat Data opens files up to 100 MB, which for a gzipped file is its size once unzipped. It can open the start of most Parquet files that are bigger than that.",
+			text: "Flat Data opens files up to 100 MB, which for a gzipped or Excel file is its size once unzipped. It can open the start of most Parquet files that are bigger than that.",
 		},
 		too_large_to_compare: {
 			title: "File too large to compare",
@@ -84,6 +84,10 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		stored_elsewhere: {
 			title: "File is in Git LFS",
 			text: "The repository only holds a pointer to this file, and Flat Data can't follow those yet.",
+		},
+		old_excel: {
+			title: "This kind of Excel file can't be opened",
+			text: "It's either locked with a password or in the older .xls format. Saving it as .xlsx without a password would let it open here.",
 		},
 	};
 	return messages[code];

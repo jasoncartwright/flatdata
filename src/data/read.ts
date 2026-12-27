@@ -16,6 +16,9 @@ const WEB_PAGE = /^\s*<(?:!doctype html|html)\b/iu;
 const PARQUET_MARK = "PAR1";
 /** As much of the end of a file as hyparquet starts by asking for. */
 const PARQUET_TAIL = 512 * 1024;
+/** How Excel files start, as they are zip files, and how older or locked ones do. */
+const ZIP_MARK = "PK\u0003\u0004";
+const OLD_EXCEL_MARK = "\u00D0\u00CF\u0011\u00E0";
 const LFS_POINTER = "version https://git-lfs.github.com/spec/";
 
 interface Download {
@@ -130,9 +133,21 @@ async function openParquet(file: RangedFile, needsAll: boolean): Promise<Content
 	}
 }
 
-function isParquet(buffer: ArrayBuffer): boolean {
-	const start = new Uint8Array(buffer, 0, Math.min(PARQUET_MARK.length, buffer.byteLength));
-	return String.fromCodePoint(...start) === PARQUET_MARK;
+async function openExcel(buffer: ArrayBuffer, isWhole: boolean): Promise<Omit<Contents, "bytes">> {
+	const { readExcel } = await import("./excel.ts");
+	try {
+		return await readExcel(buffer, MAX_BYTES, isWhole);
+	} catch (error) {
+		if (error instanceof LoadError) {
+			throw error;
+		}
+		throw new LoadError("unreadable", error instanceof Error ? error.message : "");
+	}
+}
+
+function startsWith(buffer: ArrayBuffer, mark: string): boolean {
+	const start = new Uint8Array(buffer, 0, Math.min(mark.length, buffer.byteLength));
+	return String.fromCodePoint(...start) === mark;
 }
 
 /** Big Parquet files are read in part, unless all of it is needed. */
@@ -152,9 +167,18 @@ export async function readFile(
 	// Some sites have the browser unzip it on the way, so go by what arrived and not by its name.
 	const buffer = isGzipped(sent) ? await gunzip(sent, MAX_BYTES) : sent;
 	const unzippedBytes = buffer.byteLength;
-	if ((format === undefined || format === "parquet") && isParquet(buffer)) {
+	if ((format === undefined || format === "parquet") && startsWith(buffer, PARQUET_MARK)) {
 		const contents = await openParquet(RangedFile.from(new Uint8Array(buffer)), needsAll);
 		return { ...contents, bytes };
+	}
+	const isExcel = format === "xlsx" || format === "xlsx-whole";
+	if (format === undefined || isExcel) {
+		if (startsWith(buffer, ZIP_MARK)) {
+			return { bytes, ...(await openExcel(buffer, format === "xlsx-whole")) };
+		}
+		if (startsWith(buffer, OLD_EXCEL_MARK)) {
+			throw new LoadError("old_excel");
+		}
 	}
 	const text = decodeText(buffer);
 	if (text.startsWith(LFS_POINTER)) {
@@ -163,7 +187,7 @@ export async function readFile(
 	if (WEB_PAGE.test(text)) {
 		throw new LoadError("web_page");
 	}
-	if (format === "parquet") {
+	if (format === "parquet" || isExcel) {
 		throw new LoadError("unreadable");
 	}
 	try {

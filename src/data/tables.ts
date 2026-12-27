@@ -6,6 +6,19 @@ import { parseYaml } from "./yaml.ts";
 
 export type Cell = string | number | boolean | null;
 
+/** How a sheet of an Excel file is shown. */
+export interface SheetInfo {
+	/**
+	 * Whether a table was found in it, it doesn't look like one, or someone asked to see it all. The
+	 * last two show every row, with letters for column names.
+	 */
+	shows: "table" | "no_table" | "whole";
+	/** What is written above and below the table, starting with its title. */
+	notes: Array<string>;
+	/** Whether it is a cover, a list of contents or the like, in a file that has tables too. */
+	isAside: boolean;
+}
+
 export interface Table {
 	/** Set when a JSON file holds several lists, each shown as a tab. */
 	name?: string;
@@ -15,6 +28,8 @@ export interface Table {
 	totalRows?: number;
 	/** Columns that aren't here, as they hold pictures or the like. */
 	leftOut?: Array<string>;
+	/** Set for a sheet of an Excel file. */
+	sheet?: SheetInfo;
 }
 
 export type Json = string | number | boolean | null | Array<Json> | JsonObject;

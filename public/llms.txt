@@ -29,8 +29,9 @@ These open a list to choose from:
 
 What can be opened:
 
-- Formats: CSV, TSV, JSON, JSON Lines (`.jsonl` or `.ndjson`), GeoJSON, TopoJSON, YAML and Parquet. Any of them can be gzipped, such as `data.csv.gz`. An address without a file extension, such as an API, works too: the format is worked out from the response. Excel and zip files can't be opened.
+- Formats: CSV, TSV, JSON, JSON Lines (`.jsonl` or `.ndjson`), GeoJSON, TopoJSON, YAML, Parquet and Excel (`.xlsx` or `.xlsm`). Any of them can be gzipped, such as `data.csv.gz`. An address without a file extension, such as an API, works too: the format is worked out from the response. Zip files, and Excel files that are in the older `.xls` format or have a password, can't be opened.
 - Size: up to 100 MB, once unzipped. Parquet files can be bigger than that, but only the first rows of a big one are loaded, from a few thousand to a few hundred thousand. Searches, filters, sorting and maps then only cover those rows, and `compare` doesn't work.
+- Excel files get a tab for each sheet, and open on the first real table. A title or notes above the table are kept out of its rows, and headings on two rows are joined, such as `2024: Q1`. A sheet that isn't laid out as a table is shown as it is, with columns called `A`, `B`, `C` and so on.
 - Parquet columns of pictures, sound or other binary data are left out.
 - Access: the file's site has to let other sites read it, with an `Access-Control-Allow-Origin` header. All the sites named above and many open data sites do. There is no proxy for those that don't. A Google Sheet has to be shared with anyone who has the link.
 - Nested JSON objects become columns with dots in their names, such as `address.town`.
@@ -54,7 +55,8 @@ All of them are optional and can be combined. Percent-encode their values. Colum
 
 - `sort`: a column name, a comma, then `asc` or `desc`. Empty values always go last. Example: `?sort=name,desc`
 - `stickyColumnName`: the column that stays in view when scrolling sideways. It is the first column unless this is set. Leave the value empty for none.
-- `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object.
+- `tab`: which list to show, for JSON and YAML files that hold more than one. Use the name on its tab, which is its key in the file, such as `?tab=stations`, or `?tab=data.stations` for one nested inside another object. For Excel files, use the name of the sheet, such as `?tab=Table%201`.
+- `wholeSheet`: `true` shows every row of an Excel sheet, rather than the table found in it. The columns are then called `A`, `B`, `C` and so on. Example: `?tab=Table%201&wholeSheet=true`
 
 ### Showing pictures
 

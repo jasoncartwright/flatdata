@@ -1,6 +1,7 @@
 /** How a file is being looked at. All of it lives in the query string, so links reopen it. */
 import type { ChangeKind } from "./data/compare.ts";
 import { formatOf } from "./data/format.ts";
+import type { DataFormat } from "./data/format.ts";
 
 export interface Sort {
 	column: string;
@@ -10,8 +11,10 @@ export interface Sort {
 export interface View {
 	/** The version to show. Absent means the latest. */
 	version?: string;
-	/** Which list to show, for JSON files that hold several. */
+	/** Which list or sheet to show, for files that hold several. */
 	tab?: string;
+	/** Shows every row of an Excel sheet as it is, rather than the table found in it. */
+	isWholeSheet?: boolean;
 	sort?: Sort;
 	/** The column kept in sight. Absent means the first, and empty means none. */
 	pinned?: string;
@@ -40,6 +43,7 @@ export const PREVIOUS = "previous";
 export const VIEW_PARAMS = [
 	"sha",
 	"tab",
+	"wholeSheet",
 	"q",
 	"sort",
 	"stickyColumnName",
@@ -104,6 +108,9 @@ export function parseView(search: string, pathname = ""): View {
 	if (tab) {
 		view.tab = tab;
 	}
+	if (params.get("wholeSheet") === "true") {
+		view.isWholeSheet = true;
+	}
 	const pinned = params.get("stickyColumnName");
 	if (pinned !== null) {
 		view.pinned = pinned;
@@ -155,6 +162,9 @@ export function viewQuery(view: View): string {
 	if (view.tab !== undefined) {
 		params.set("tab", view.tab);
 	}
+	if (view.isWholeSheet) {
+		params.set("wholeSheet", "true");
+	}
 	if (view.search) {
 		params.set("q", view.search);
 	}
@@ -197,6 +207,12 @@ export function parseRowLink(hash: string): RowLink | undefined {
 
 export function rowHash(line?: number, isOpen = false): string {
 	return line === undefined ? "" : `#L${String(line)}${isOpen ? "-open" : ""}`;
+}
+
+/** The format to read a file as. Without one, only an Excel file could have been asked for whole. */
+export function formatFor(format: DataFormat | undefined, view: View): DataFormat | undefined {
+	const isExcel = format === undefined || format === "xlsx";
+	return isExcel && view.isWholeSheet ? "xlsx-whole" : format;
 }
 
 /** The address of a file as it is being looked at. */
