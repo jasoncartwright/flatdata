@@ -132,6 +132,26 @@ describe("finding locations", () => {
 	});
 });
 
+function long(cellFor: (index: number) => string): Table {
+	return csv("id\tlocation", ...Array.from({ length: 5000 }, (_, at) => `r${at}\t${cellFor(at)}`));
+}
+
+describe("long files", () => {
+	it("finds the few rows with a location, wherever they are", () => {
+		const table = long((at) => (at > 4000 && at < 4010 ? "51.5,-0.12" : ""));
+		expect(findPlaces(table)?.columns).toEqual({
+			kind: "single",
+			column: "location",
+			isLngFirst: false,
+		});
+	});
+
+	it("goes by all of the file, not just its start", () => {
+		expect(findPlaces(long((at) => (at < 1000 ? "51.5,-0.12" : "none")))).toBeUndefined();
+		expect(findPlaces(long((at) => (at < 1000 ? "0,0" : "51.5,-0.12")))).toBeDefined();
+	});
+});
+
 describe("choosing the columns", () => {
 	const table = csv("a,b\tc\tboth", "51.5\t-0.12\t51.5,-0.12");
 

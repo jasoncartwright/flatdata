@@ -30,6 +30,7 @@ export const MAX_DISTINCT = 1000;
 export const MAX_COUNTED = 100_000;
 const MAX_CHOICE_LENGTH = 100;
 
+const PLAIN_NUMBER = /^-?(?:0|[1-9]\d{0,14})(?:\.\d+)?$/u;
 const NUMBER =
 	/^[+-]?(?:(?:0|[1-9]\d{0,14}|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu;
 const DATE =
@@ -52,9 +53,14 @@ function toNumber(cell: Cell): number {
 	if (typeof cell === "number") {
 		return cell;
 	}
-	return typeof cell === "string" && NUMBER.test(cell.trim())
-		? Number(cell.replaceAll(",", ""))
-		: Number.NaN;
+	if (typeof cell !== "string") {
+		return Number.NaN;
+	}
+	// Most numbers are plain ones, which this finds sooner.
+	if (PLAIN_NUMBER.test(cell)) {
+		return Number(cell);
+	}
+	return NUMBER.test(cell.trim()) ? Number(cell.replaceAll(",", "")) : Number.NaN;
 }
 
 function toTime(cell: Cell): number {
@@ -81,24 +87,43 @@ function compareCounts(a: ValueCount, b: ValueCount): number {
 	return b.count - a.count || compareValues(a, b);
 }
 
-function countValues(
-	rows: Array<Array<Cell>>,
-	index: number,
-): Pick<Column, "distinct" | "values" | "constant"> {
-	const counts = new Map<string, number>();
-	let empty = 0;
-	for (const row of rows) {
-		const cell = row[index];
-		if (isEmpty(cell)) {
-			empty += 1;
-		} else {
-			const value = String(cell);
-			counts.set(value, (counts.get(value) ?? 0) + 1);
-			if (counts.size > MAX_DISTINCT) {
-				break;
-			}
-		}
+/** What has been learnt about a column so far, while going through the rows. */
+interface Reading {
+	/** The type every value has had, or nothing before the first one. */
+	type?: ColumnType;
+	counts: Map<string, number>;
+	empty: number;
+}
+
+/** Works out the type from a column's first value. Nothing is both a number and a date. */
+function firstType(cell: Cell): ColumnType {
+	if (!Number.isNaN(toNumber(cell))) {
+		return "number";
 	}
+	return Number.isNaN(toTime(cell)) ? "text" : "date";
+}
+
+function readCell(reading: Reading, cell: Cell | undefined): void {
+	if (isEmpty(cell)) {
+		reading.empty += 1;
+		return;
+	}
+	const { type, counts } = reading;
+	if (type === undefined) {
+		reading.type = firstType(cell);
+	} else if (type !== "text" && Number.isNaN(CONVERT[type](cell))) {
+		reading.type = "text";
+	}
+	if (counts.size <= MAX_DISTINCT) {
+		const value = String(cell);
+		counts.set(value, (counts.get(value) ?? 0) + 1);
+	}
+}
+
+function describeValues({
+	counts,
+	empty,
+}: Reading): Pick<Column, "distinct" | "values" | "constant"> {
 	const distinct = counts.size;
 	const values = [...counts].map(([value, count]) => ({ value, count }));
 	const isShort = values.every(
@@ -131,33 +156,26 @@ export function countDistinct({ rows }: Table, index: number): number {
 	return seen.size;
 }
 
-function typeOf(rows: Array<Array<Cell>>, index: number): ColumnType {
-	for (const type of ["number", "date"] as const) {
-		let hasValue = false;
-		const isMatch = rows.every((row) => {
-			const cell = row[index];
-			if (isEmpty(cell)) {
-				return true;
+export function describeColumns({ columns, rows }: Table): Array<Column> {
+	const readings = columns.map((): Reading => ({ counts: new Map(), empty: 0 }));
+	// Going along each row in turn is several times quicker than going down each column, as a
+	// row's values are close together in memory.
+	for (const row of rows) {
+		for (let index = 0; index < readings.length; index += 1) {
+			const reading = readings[index];
+			if (reading) {
+				readCell(reading, row[index]);
 			}
-			hasValue = true;
-			return !Number.isNaN(CONVERT[type](cell));
-		});
-		if (isMatch && hasValue) {
-			return type;
 		}
 	}
-	return "text";
-}
-
-export function describeColumns({ columns, rows }: Table): Array<Column> {
 	const step = Math.max(1, Math.floor(rows.length / WIDTH_SAMPLE));
 	return columns.map((name, index) => {
 		let length = 0;
 		for (let at = 0; at < rows.length; at += step) {
-			const cell = rows[at]?.[index];
-			length = Math.max(length, isEmpty(cell) ? 0 : String(cell).length);
+			length = Math.max(length, textOf(rows[at]?.[index]).length);
 		}
-		return { name, type: typeOf(rows, index), length, ...countValues(rows, index) };
+		const reading = readings[index] ?? { counts: new Map(), empty: 0 };
+		return { name, type: reading.type ?? "text", length, ...describeValues(reading) };
 	});
 }
 
@@ -228,6 +246,45 @@ function testFor(type: ColumnType, filter: string): Test {
 	};
 }
 
+/** Gives each different value its place in order. Those that sort the same share one. */
+function rankText(values: Iterable<string>): Map<string, number> {
+	const ranks = new Map<string, number>();
+	let previous: string | undefined;
+	let rank = 0;
+	for (const value of [...new Set(values)].toSorted(collator.compare)) {
+		if (previous !== undefined && collator.compare(previous, value) !== 0) {
+			rank += 1;
+		}
+		ranks.set(value, rank);
+		previous = value;
+	}
+	return ranks;
+}
+
+/** A number for each of these rows that sorts the way its value does, by the row's position. */
+function sortKeys(
+	rows: Table["rows"],
+	positions: Array<number>,
+	index: number,
+	type: ColumnType,
+): Float64Array {
+	const keys = new Float64Array(rows.length);
+	if (type === "text") {
+		// Comparing text is slow, so each different value is only sorted once.
+		const texts = positions.map((position) => textOf(rows[position]?.[index]));
+		const ranks = rankText(texts);
+		for (const [at, position] of positions.entries()) {
+			keys[position] = ranks.get(texts[at] ?? "") ?? 0;
+		}
+	} else {
+		const convert = CONVERT[type];
+		for (const position of positions) {
+			keys[position] = convert(rows[position]?.[index] ?? null);
+		}
+	}
+	return keys;
+}
+
 /** Returns the positions of the rows to show, in the order to show them. */
 export function arrange(
 	{ rows }: Table,
@@ -254,16 +311,8 @@ export function arrange(
 	const direction = sort.descending ? -1 : 1;
 	const filled = order.filter((position) => !isEmpty(rows[position]?.[sorted]));
 	const empty = order.filter((position) => isEmpty(rows[position]?.[sorted]));
-	if (type === "text") {
-		const keys = new Map(filled.map((position) => [position, String(rows[position]?.[sorted])]));
-		filled.sort((a, b) => direction * collator.compare(keys.get(a) ?? "", keys.get(b) ?? ""));
-	} else {
-		const convert = CONVERT[type];
-		const keys = new Map(
-			filled.map((position) => [position, convert(rows[position]?.[sorted] ?? null)]),
-		);
-		filled.sort((a, b) => direction * ((keys.get(a) ?? 0) - (keys.get(b) ?? 0)));
-	}
+	const keys = sortKeys(rows, filled, sorted, type);
+	filled.sort((a, b) => direction * ((keys[a] ?? 0) - (keys[b] ?? 0)));
 	// Rows with nothing to sort by go last, whichever way the column is sorted.
 	return [...filled, ...empty];
 }
