@@ -29,6 +29,9 @@ export default defineConfig({
 		},
 		{
 			name: "firefox",
+			// With a window, it only redraws one that is covered every two seconds, which looks like a
+			// page that hangs. One at a time, none are.
+			workers: process.env.CI ? 1 : undefined,
 			use: {
 				...devices["Desktop Firefox"],
 				// Maps need WebGL. Without a graphics card, Firefox only has it when told to, and with a
