@@ -12,7 +12,12 @@ export function picture(link: string, onFail: () => void): HTMLImageElement | un
 		return undefined;
 	}
 	// The picture's site has no need to know which file is open.
-	const image = h("img", { class: "picture", alt: link, referrerpolicy: "no-referrer" });
+	const image = h("img", {
+		class: "picture",
+		alt: link,
+		loading: "lazy",
+		referrerpolicy: "no-referrer",
+	});
 	image.addEventListener("error", () => {
 		failed.add(src);
 		onFail();
