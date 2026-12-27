@@ -266,10 +266,54 @@
 
 			<h2 id="flatgithub">Old flatgithub.com links</h2>
 			<p>
-				Flat Data replaces flatgithub.com. Change <code>flatgithub.com</code> to
-				<code>flatdata.app</code> in an old link and it works here:
+				Links made for flatgithub.com work here too. Change <code>flatgithub.com</code> to
+				<code>flatdata.app</code> and leave the rest as it is:
 			</p>
-			<pre><a href="/givefood/data?filename=foodbanks.csv">flatdata.app/givefood/data?filename=foodbanks.csv</a></pre>
+			<pre><a href="/givefood/data?filename=foodbanks.csv&amp;sort=name,asc">flatdata.app/givefood/data?filename=foodbanks.csv&amp;sort=name,asc</a></pre>
+			<p>These parameters from old links are supported:</p>
+			<table class="parameters">
+				<thead>
+					<tr>
+						<th scope="col">Parameter</th>
+						<th scope="col">What it sets</th>
+						<th scope="col">Example</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row"><code>filename</code></th>
+						<td>The file to open, by its path in the repository.</td>
+						<td><code>filename=foodbanks.csv</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>sha</code></th>
+						<td>The commit to show the file from.</td>
+						<td>
+							<code>sha=<var>commit ID</var></code>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><code>tab</code></th>
+						<td>Which list to open, in a file that has several.</td>
+						<td><code>tab=stations</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>sort</code></th>
+						<td>The column to sort by, and <code>asc</code> or <code>desc</code>.</td>
+						<td><code>sort=name,asc</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>stickyColumnName</code></th>
+						<td>The column to keep in view.</td>
+						<td><code>stickyColumnName=postcode</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>filters</code></th>
+						<td>The <a href="#write-filters">filters</a> on each column.</td>
+						<td><code>filters=address%3Dlondon</code></td>
+					</tr>
+				</tbody>
+			</table>
 		</main>
 		<!-- docs-contents -->
 		<script type="module" src="/src/docs.ts"></script>
