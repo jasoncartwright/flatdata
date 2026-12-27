@@ -1,10 +1,12 @@
-export type TextFormat = "csv" | "tsv" | "json" | "yaml";
+export type TextFormat = "csv" | "tsv" | "json" | "jsonl" | "yaml";
 export type DataFormat = TextFormat | "parquet";
 
 const EXTENSIONS = new Map<string, DataFormat>([
 	["csv", "csv"],
 	["tsv", "tsv"],
 	["json", "json"],
+	["jsonl", "jsonl"],
+	["ndjson", "jsonl"],
 	["geojson", "json"],
 	["topojson", "json"],
 	["yaml", "yaml"],
@@ -19,12 +21,16 @@ export const DATA_EXTENSIONS: ReadonlyArray<string> = [...EXTENSIONS.keys()];
 const SETTINGS =
 	/(?:^|\/)(?:(?:package|package-lock|tsconfig|composer)\.json|(?:docker-compose|compose|mkdocs|pnpm-lock|pnpm-workspace|codecov|appveyor|_config|action)\.ya?ml)$|(?:^|\/)\./u;
 
+const ZIPPED = /\.gz$/iu;
+
+/** Gzipped files, such as data.csv.gz, have the format of the file inside. */
 export function formatOf(path: string): DataFormat | undefined {
-	return EXTENSIONS.get(path.slice(path.lastIndexOf(".") + 1).toLowerCase());
+	const name = path.replace(ZIPPED, "");
+	return EXTENSIONS.get(name.slice(name.lastIndexOf(".") + 1).toLowerCase());
 }
 
 /** What the page says it can open. */
-export const FORMAT_NAMES = "CSV, TSV, JSON, GeoJSON, TopoJSON, YAML and Parquet";
+export const FORMAT_NAMES = "CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML and Parquet";
 
 export function isDataFile(path: string): boolean {
 	return formatOf(path) !== undefined && !SETTINGS.test(path);
@@ -32,6 +38,9 @@ export function isDataFile(path: string): boolean {
 
 /** For addresses with no file extension, such as an API or an export link. */
 export function guessFormat(contentType: string, text: string): TextFormat {
+	if (/\b(?:ndjson|jsonl|jsonlines)\b/iu.test(contentType)) {
+		return "jsonl";
+	}
 	if (/\bjson\b/iu.test(contentType) || /^\s*[[{]/u.test(text)) {
 		return "json";
 	}

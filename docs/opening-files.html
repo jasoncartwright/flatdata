@@ -50,6 +50,13 @@
 						</td>
 					</tr>
 					<tr>
+						<th scope="row">JSON Lines</th>
+						<td>
+							Files ending in <code>.jsonl</code> or <code>.ndjson</code>. Each line becomes a row.
+							Those named <code>.json</code> open too.
+						</td>
+					</tr>
+					<tr>
 						<th scope="row">GeoJSON</th>
 						<td>A row for each feature, with its properties as columns. There's no map.</td>
 					</tr>
@@ -72,9 +79,18 @@
 				looks at what comes back to work out its type. Excel files can't be opened.
 			</p>
 
+			<h3 id="gzipped">Gzipped files</h3>
+			<p>
+				Any of these can be gzipped, such as <code>data.csv.gz</code> or <code>data.jsonl.gz</code>.
+				They're unzipped in your browser. Zip files with several files inside can't be opened.
+			</p>
+
 			<h2 id="limits">Limits</h2>
 			<ul>
-				<li>Files can be up to 100 MB, apart from Parquet.</li>
+				<li>
+					Files can be up to 100 MB, apart from Parquet. For a gzipped file, that's its size once
+					unzipped.
+				</li>
 				<li>
 					The file's site has to let other websites read it. Many open data sites do, but some
 					don't, and Flat Data has no way round that.

@@ -57,7 +57,7 @@ function versionStrip({ date, message, sizeChange, source }: Version): HTMLEleme
 
 function fileNameOf(path: string): string {
 	const name = path.split("/").at(-1) ?? path;
-	return name.replace(/\.[^.]+$/u, "") || "data";
+	return name.replace(/\.[^.]+(?:\.gz)?$/iu, "") || "data";
 }
 
 export function renderFile(

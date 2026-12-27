@@ -43,9 +43,9 @@ async function readTable(
 	kept.delete(url);
 	kept.set(url, reading);
 	try {
-		const { bytes, tables } = await reading;
+		const { unzippedBytes, tables } = await reading;
 		if (kept.has(url)) {
-			sizes.set(url, bytes);
+			sizes.set(url, unzippedBytes);
 		}
 		dropOldest();
 		const table = tables.find(({ name }) => name === tab) ?? (tab === undefined && tables[0]);

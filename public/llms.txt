@@ -29,8 +29,8 @@ These open a list to choose from:
 
 What can be opened:
 
-- Formats: CSV, TSV, JSON, GeoJSON, TopoJSON, YAML and Parquet. An address without a file extension, such as an API, works too: the format is worked out from the response. Excel files can't be opened.
-- Size: up to 100 MB. Parquet files can be bigger than that, but only the first rows of a big one are loaded, from a few thousand to a few hundred thousand. Searches, filters, sorting and maps then only cover those rows, and `compare` doesn't work.
+- Formats: CSV, TSV, JSON, JSON Lines (`.jsonl` or `.ndjson`), GeoJSON, TopoJSON, YAML and Parquet. Any of them can be gzipped, such as `data.csv.gz`. An address without a file extension, such as an API, works too: the format is worked out from the response. Excel and zip files can't be opened.
+- Size: up to 100 MB, once unzipped. Parquet files can be bigger than that, but only the first rows of a big one are loaded, from a few thousand to a few hundred thousand. Searches, filters, sorting and maps then only cover those rows, and `compare` doesn't work.
 - Parquet columns of pictures, sound or other binary data are left out.
 - Access: the file's site has to let other sites read it, with an `Access-Control-Allow-Origin` header. All the sites named above and many open data sites do. There is no proxy for those that don't. A Google Sheet has to be shared with anyone who has the link.
 - Nested JSON objects become columns with dots in their names, such as `address.town`.

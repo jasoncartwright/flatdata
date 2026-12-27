@@ -70,7 +70,7 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		bad_token: badToken(site),
 		too_large: {
 			title: "File too large",
-			text: "Flat Data opens files up to 100 MB, and the start of most Parquet files that are bigger than that.",
+			text: "Flat Data opens files up to 100 MB, which for a gzipped file is its size once unzipped. It can open the start of most Parquet files that are bigger than that.",
 		},
 		too_large_to_compare: {
 			title: "File too large to compare",
