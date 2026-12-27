@@ -2,7 +2,16 @@ import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import type { Web } from "./site.ts";
 import { zip } from "../make-zip.ts";
-import { expect, expectColumn, heading, rowAt, shownAddress, summaryOf, test } from "./site.ts";
+import {
+	expect,
+	expectNoFaults,
+	expectColumn,
+	heading,
+	rowAt,
+	shownAddress,
+	summaryOf,
+	test,
+} from "./site.ts";
 
 const PICTURE = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -95,6 +104,7 @@ test.describe("the map", () => {
 		await expect(map.getByRole("button", { name: "lat, lng" })).toBeVisible();
 		// Says that it is loading, or why it can't.
 		await expect(map.locator(".map-notice")).toHaveText("");
+		await expectNoFaults(page, "map");
 
 		// The first row is half way between the other two, so it is in the middle.
 		const canvas = map.locator("canvas");
@@ -165,12 +175,14 @@ test.describe("zip files", () => {
 		await page.goto("/example.com/feed.zip");
 		await expect(page.getByRole("heading", { name: "2 data files" })).toBeVisible();
 		await expect(page.locator(".files a")).toHaveText(["routes.txt", "stops.txt"]);
+		await expectNoFaults(page, "the list of files");
 		await page.getByRole("link", { name: "stops.txt" }).click();
 		await expect(summaryOf(page)).toHaveText("2 rows");
 		expect(shownAddress(page)).toBe("/example.com/feed.zip?zipFile=stops.txt");
 		await expect(page).toHaveTitle("stops.txt in feed.zip - Flat Data");
 
 		await page.getByRole("button", { name: "File in the zip file: stops.txt" }).click();
+		await expectNoFaults(page, "the menu of files");
 		await page.getByRole("option", { name: "routes.txt" }).click();
 		await expect(summaryOf(page)).toHaveText("3 rows");
 		await heading(page, "kind").click();

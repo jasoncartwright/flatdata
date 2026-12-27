@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Web } from "./site.ts";
-import { expect, rowAt, shownAddress, summaryOf, test } from "./site.ts";
+import { expect, expectNoFaults, rowAt, shownAddress, summaryOf, test } from "./site.ts";
 
 const FILE = "/github.com/a/b/x.csv";
 const [NEW, MIDDLE, OLD] = ["c", "b", "a"].map((letter) => letter.repeat(40));
@@ -53,6 +53,7 @@ test.describe("comparing versions", () => {
 		await expect(changes).toContainText("Since 2 Mar 2026, 10:00");
 		await expectKinds(page, ["changed", "removed"]);
 		await expect(rowAt(page, 1).locator("del")).toHaveText("10");
+		await expectNoFaults(page, "comparison");
 
 		await changes.getByRole("button", { name: "1 added" }).click();
 		await expect(summaryOf(page)).toHaveText("1 of 4 rows");
@@ -108,6 +109,8 @@ test.describe("versions", () => {
 		await expect(options).toHaveCount(3);
 		await expect(options.nth(0)).toHaveAccessibleName(/1 added, 1 removed, 1 changed in price/u);
 		await expect(options.nth(1)).toHaveAccessibleName(/1 added/u);
+		// Counts such as +1 are read out in words.
+		await expectNoFaults(page, "list of versions", ["label-content-name-mismatch"]);
 		await expect(options.nth(2)).toHaveAccessibleName(/First version/u);
 
 		await options.nth(1).click();

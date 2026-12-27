@@ -2,6 +2,7 @@
  * Runs each test against the built site, with a made-up web around it. Nothing leaves the computer:
  * any address that a test doesn't set up is answered with a 404.
  */
+import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
@@ -141,4 +142,15 @@ export function heading(page: Page, name: string): Locator {
 export function shownAddress(page: Page): string {
 	const { pathname, search, hash } = new URL(page.url());
 	return pathname + decodeURIComponent(search.replaceAll("+", " ")) + hash;
+}
+
+/** Runs axe's checks on the page as it is now. They find about half of what can go wrong. */
+export async function expectNoFaults(page: Page, state: string, without: Array<string> = []) {
+	// The preview in the Embed window is a page of its own, which is checked by itself.
+	const axe = new AxeBuilder({ page }).exclude("iframe").disableRules(without);
+	const { violations } = await axe.analyze();
+	const faults = violations.flatMap(({ id, help, nodes }) =>
+		nodes.map(({ html }) => `${id}: ${help}: ${html}`),
+	);
+	expect(faults, state).toEqual([]);
 }

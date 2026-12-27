@@ -23,9 +23,10 @@ import { closeMenus } from "./menu.ts";
 import { chooseButton } from "./own-file.ts";
 import { closePanel } from "./panel.ts";
 import { asideMenu, sheetStrips } from "./sheets.ts";
+import { skipLink } from "./skip.ts";
 import { createSteps } from "./steps.ts";
 import type { Typing } from "./steps.ts";
-import { createTable } from "./table.ts";
+import { createTable, TABLE_ID } from "./table.ts";
 import type { TableHandle } from "./table.ts";
 import { versionListsOf } from "./version-lists.ts";
 
@@ -103,7 +104,13 @@ export function renderFile(
 		notes: history?.notes,
 		getActions: () => table?.actions ?? [],
 	});
-	const element = h("div", { class: "page" }, bar.element, content);
+	/** The bar shows the name, but screen readers can go straight to a heading. */
+	const heading = h("h1", { class: "unseen" }, path.split("/").at(-1) ?? path);
+	const skip = skipLink("Skip to the table", TABLE_ID, () => {
+		table?.focus();
+	});
+	skip.hidden = true;
+	const element = h("div", { class: "page" }, skip, bar.element, content);
 	const visit = h("a", { class: "button", href: place.webUrl?.(view.version) }, `View on ${site}`);
 	const close = (): void => {
 		isOpen = false;
@@ -123,6 +130,7 @@ export function renderFile(
 		.then(({ title, path: name }) => {
 			if (isOpen && name !== undefined) {
 				fileName = name;
+				heading.textContent = name;
 				bar.setNames(title, name);
 				document.title = `${title}, ${name} - Flat Data`;
 			}
@@ -132,7 +140,7 @@ export function renderFile(
 		});
 
 	const loading = createLoading();
-	content.append(loading.element);
+	content.append(heading, loading.element);
 	const tabBar = h("nav", { class: "tabs", "aria-label": "Lists in this file" });
 	const about = h("div", {});
 	const changes = h("div", {});
@@ -212,7 +220,9 @@ export function renderFile(
 			onCloseRow: navigation.closeRow,
 		});
 		table = next;
+		skip.hidden = false;
 		content.replaceChildren(
+			heading,
 			...(tabs.length > 1 ? [tabBar] : []),
 			about,
 			...sheetStrips(tabs[current] ?? info, (isWhole) => {

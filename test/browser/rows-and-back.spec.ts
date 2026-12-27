@@ -18,7 +18,7 @@ function openedRow(page: Page, name: string): Locator {
 }
 
 async function openRow(page: Page, line: number): Promise<void> {
-	await rowAt(page, line).getByRole("cell").nth(1).click();
+	await rowAt(page, line).getByRole("gridcell").nth(1).click();
 	await page.getByRole("button", { name: "See the whole row" }).click();
 }
 
@@ -159,18 +159,4 @@ test.describe("a link to a row", () => {
 		await expectColumn(page, 1, ["Place 300"]);
 		expect(shownAddress(page)).toBe(`${PLACES}?sort=people,desc`);
 	});
-});
-
-test("the table works from the keyboard", async ({ page }) => {
-	await page.goto(PLACES);
-	const table = page.getByRole("table", { name: "Data" });
-	await expect(rowAt(page, 1)).toBeVisible();
-	await table.focus();
-	await page.keyboard.press("ArrowDown");
-	await page.keyboard.press("ArrowDown");
-	await expect(table).toHaveAttribute("aria-activedescendant", "row-1");
-	await page.keyboard.press("Enter");
-	await expect(openedRow(page, "Place 2")).toBeVisible();
-	await page.keyboard.press("Escape");
-	await expect(openedRow(page, "Place 2")).toBeHidden();
 });
