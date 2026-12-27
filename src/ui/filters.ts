@@ -17,6 +17,7 @@ import { createSuggester } from "./suggestions.ts";
 const TYPING_PAUSE_MS = 200;
 /** More hidden values than this are named together. */
 const MAX_HIDDEN_PARTS = 6;
+const GROUPED_NUMBER = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?$/u;
 
 export interface Filter {
 	element: HTMLElement;
@@ -71,6 +72,11 @@ export function createSearch(value: string, apply: Apply): Search {
 	};
 }
 
+/** Takes the commas out of a number such as 1,000, as a comma splits the two ends of a range. */
+export function plainNumber(typed: string): string {
+	return GROUPED_NUMBER.test(typed) ? typed.replaceAll(",", "") : typed;
+}
+
 /** Boxes to type in: some text, or the two ends of a range. */
 function typedFilter(
 	{ name, type }: Column,
@@ -96,7 +102,8 @@ function typedFilter(
 	/** Values that were hidden some other way. Typing leaves them be. */
 	let hidden: Array<string> = [];
 	const read = (): { value: string; isEmptied: boolean } => {
-		const values = inputs.map((input) => input.value.trim());
+		const typed = inputs.map((input) => input.value.trim());
+		const values = type === "number" ? typed.map(plainNumber) : typed;
 		// A ! on its own is the start of a filter that hides rows.
 		const isEmptied = values.every((value) => value === "" || value === "!");
 		return { value: joinHidden(isEmptied ? "" : values.join(","), hidden), isEmptied };

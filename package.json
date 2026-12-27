@@ -9,11 +9,14 @@
 		"deploy": "cf deploy",
 		"check": "vp check",
 		"format": "vp fmt",
-		"test": "vp test run"
+		"test": "vp test run",
+		"test:browser": "playwright test"
 	},
 	"devDependencies": {
 		"@cloudflare/oxlint-config": "0.3.0",
 		"@cloudflare/vite-plugin": "^2.0.0",
+		"@playwright/test": "1.63.0",
+		"@types/node": "^22.20.8",
 		"cf": "^1.4.0",
 		"typescript": "^7.0.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",

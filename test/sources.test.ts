@@ -2,15 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { findInput, findPlace } from "../src/sources/index.ts";
 import type { Place } from "../src/sources/source.ts";
-
-function place(address: string): Place {
-	const url = new URL(address, "https://flatdata.app");
-	const found = findPlace(url.pathname, url.search);
-	if (typeof found === "string" || !("fileRequests" in found)) {
-		throw new TypeError(`${address} didn't give a file or a repository`);
-	}
-	return found;
-}
+import { place } from "./helpers.ts";
 
 function fileUrl({ fileRequests }: Place, version?: string): string | undefined {
 	return fileRequests(version)[0]?.url;

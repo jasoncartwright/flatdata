@@ -212,9 +212,15 @@ npm install
 npm run dev
 npm run check
 npm test
+npm run test:browser
 ```
 
 `npm run check` looks at formatting, lint rules and types. `npm run format` fixes formatting.
+
+`npm run test:browser` builds the site and uses it in Chromium, Firefox and WebKit, with made-up
+answers in place of the sites that data comes from. Get the browsers first with
+`npx playwright install --with-deps`. Add `-- --project=chromium` to use only one. Deploys don't run
+these tests, but pull requests do.
 
 ## Deploying
 
@@ -227,7 +233,8 @@ check or test stops the deploy:
 - Build: `npm run check && npm test && npm run build`
 - Deploy: `npx cf deploy --prebuilt`
 
-Other branches aren't built there. GitHub runs the same checks on pull requests.
+Other branches aren't built there. GitHub runs the same checks on pull requests, and the
+browser tests.
 
 The build's API token needs Workers Edit and Account Settings Read on the account, Workers Routes Edit on
 `flatdata.app`, and User Details Read and Memberships Read.

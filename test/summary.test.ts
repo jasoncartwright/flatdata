@@ -16,15 +16,10 @@ import {
 } from "../src/data/columns.ts";
 import { exportRows } from "../src/data/export.ts";
 import { readTables } from "../src/data/tables.ts";
-import type { Table } from "../src/data/tables.ts";
 import { barFilter } from "../src/ui/column-summary.ts";
 import { formatShare } from "../src/ui/dom.ts";
-import { describeFilter, filterParts } from "../src/ui/filters.ts";
-
-function table(csv: string): Table {
-	const [first = { columns: [], rows: [] }] = readTables(csv, "csv");
-	return first;
-}
+import { describeFilter, filterParts, plainNumber } from "../src/ui/filters.ts";
+import { table } from "./helpers.ts";
 
 const PLACES = table("nation,people\nWales,10\nEngland,20\n,30\nEngland,1000");
 
@@ -159,6 +154,17 @@ describe("column notes", () => {
 		expect(countDistinct(table(rows(2500)), 0)).toBe(2500);
 	});
 
+	it("take the commas out of numbers, but not out of anything else", () => {
+		expect(["1,000", "-12,345.5", "1,000,000"].map(plainNumber)).toEqual([
+			"1000",
+			"-12345.5",
+			"1000000",
+		]);
+		for (const typed of ["1,5", "1,00", "10,2000", "1000,200", "", "-"]) {
+			expect(plainNumber(typed)).toBe(typed);
+		}
+	});
+
 	it("puts filters into words", () => {
 		const [nation, people] = describeColumns(PLACES);
 		const say = (filter: string, column = people): string | undefined =>
@@ -278,6 +284,16 @@ describe("downloads", () => {
 			{ Change: "same", nation: 'a "b", c', people: 1000 },
 			{ Change: "added", nation: null, people: 5 },
 		]);
+	});
+
+	it("says how each row changed, even in a file with a Change column", async () => {
+		const own = describeColumns(table("Change\nmine"));
+		const rows = [{ cells: ["mine"], change: { kind: "added" as const } }];
+		const json = await exportRows("json", own, rows, true).text();
+		expect(JSON.parse(json)).toEqual([{ "Change (2)": "added", Change: "mine" }]);
+		expect(await exportRows("csv", own, rows, true).text()).toBe(
+			"Change (2),Change\r\nadded,mine\r\n",
+		);
 	});
 
 	it("joins its pieces properly", async () => {

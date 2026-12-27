@@ -4,14 +4,15 @@ import { rowSearch, searchTerms, splitMatches } from "../src/data/search.ts";
 import type { Cell } from "../src/data/tables.ts";
 import { findPlace } from "../src/sources/index.ts";
 import { parseView, viewAddress } from "../src/view.ts";
+import { place } from "./helpers.ts";
 
 const ROW: Array<Cell> = ["St Monica's", "1 Stonard Road\nPalmers Green", 1048, null, "a.b (c)"];
 
 function open(path: string): { url?: string; search?: string } {
 	const [pathname = "", query = ""] = path.split("?");
-	const place = findPlace(pathname, query === "" ? "" : `?${query}`);
+	const found = findPlace(pathname, query === "" ? "" : `?${query}`);
 	return {
-		url: typeof place === "object" && "path" in place ? place.fileRequests()[0]?.url : undefined,
+		url: typeof found === "object" && "path" in found ? found.fileRequests()[0]?.url : undefined,
 		search: parseView(`?${query}`, pathname).search,
 	};
 }
@@ -64,9 +65,14 @@ describe("searches in links", () => {
 
 	it("gives links that reopen the same search", () => {
 		const view = { filters: {}, search: "Bath & Wells" };
-		const files = { "/example.com/api": "https://example.com/api" };
-		for (const [address, url] of Object.entries(files)) {
-			expect(open(viewAddress(address, view))).toEqual({ url, search: "Bath & Wells" });
-		}
+		expect(open(viewAddress("/example.com/x.csv", view))).toEqual({
+			url: "https://example.com/x.csv",
+			search: "Bath & Wells",
+		});
+		// This site could have a q of its own, so the search has to go somewhere else.
+		expect(open(viewAddress(place("/example.com/api?q=1").address, view))).toEqual({
+			url: "https://example.com/api?q=1",
+			search: "Bath & Wells",
+		});
 	});
 });

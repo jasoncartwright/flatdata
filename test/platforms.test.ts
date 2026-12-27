@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readFlatCommit } from "../src/sources/flat.ts";
 import { findPlace } from "../src/sources/index.ts";
-import type { Place } from "../src/sources/source.ts";
 import { MemoryStorage } from "./memory-storage.ts";
 import { forgetToken, getToken, hasTokens, saveToken } from "../src/sources/tokens.ts";
+import { place } from "./helpers.ts";
 
 const TOKEN = "not-a-real-token";
 /** Cut-down versions of what the platforms send. */
@@ -15,14 +15,6 @@ type Answer = Array<
 
 const asked: Array<{ url: string; headers: Headers }> = [];
 let answers: Record<string, Answer> = {};
-
-function place(address: string): Place {
-	const found = findPlace(address, "");
-	if (typeof found === "string" || !("fileRequests" in found)) {
-		throw new TypeError(`${address} isn't a file or repository`);
-	}
-	return found;
-}
 
 beforeEach(() => {
 	asked.length = 0;
