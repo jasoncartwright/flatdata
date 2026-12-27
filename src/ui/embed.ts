@@ -5,7 +5,7 @@ import type { LoadErrorCode, Reply } from "../data/protocol.ts";
 import type { Embed } from "../embed.ts";
 import { findPlace } from "../sources/index.ts";
 import type { Place } from "../sources/source.ts";
-import { formatFor, parseRowLink, rowHash, parseView, viewAddress } from "../view.ts";
+import { parseRowLink, parseView, readingFor, rowHash, viewAddress } from "../view.ts";
 import { formatCount, formatNumber, h } from "./dom.ts";
 import { createLoading } from "./loading.ts";
 import { loadMessage, messagePanel, retryButton } from "./messages.ts";
@@ -27,6 +27,10 @@ function frame(content: HTMLElement, name: string, link: HTMLElement): HTMLEleme
 	);
 }
 
+function lastPart(path: string): string {
+	return path.split("/").at(-1) ?? path;
+}
+
 function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 	const { site, address, blockedHelp, readNames } = place;
 	const start = parseView(embed.search, embed.pathname);
@@ -36,11 +40,11 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 		compare: undefined,
 		only: undefined,
 	};
-	const format = formatFor(place.format ?? formatOf(path), view);
+	const reading = readingFor(place.format ?? formatOf(path), view);
 	const row = parseRowLink(location.hash);
 	const link = openLink(viewAddress(address, view) + rowHash(row?.line, row?.isOpen));
 	const content = h("main", { class: "content is-table" });
-	const name = path.split("/").at(-1) ?? path;
+	let name = lastPart(path);
 	const source = h("span", {}, `${name} from ${place.title}`);
 	const element = frame(content, "", link);
 	element.querySelector(".embed-foot span")?.replaceWith(source);
@@ -51,7 +55,7 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 		{ class: "button", href: place.webUrl?.(view.version), ...NEW_TAB },
 		`View on ${site}`,
 	);
-	if (!format && place.listFiles) {
+	if (!reading.format && place.listFiles) {
 		const text = `Flat Data opens ${FORMAT_NAMES} files.`;
 		content.append(messagePanel({ title: "This file can't be shown", text }, visit));
 		return element;
@@ -83,7 +87,16 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 			loading.update(reply.bytes, reply.total);
 		} else if (reply.type === "failed") {
 			fail(reply.code, reply.detail);
+		} else if (reply.type === "choose") {
+			const { title } = loadMessage("several_files", site);
+			const text = "Choose one in Flat Data, then embed that.";
+			content.replaceChildren(messagePanel({ title, text }));
 		} else if (reply.type === "loaded") {
+			if (reply.zip?.name !== undefined) {
+				name = lastPart(reply.zip.name);
+				source.textContent = `${name} from ${place.title}`;
+				document.title = `${name} - Flat Data`;
+			}
 			const named = reply.tabs.findIndex((tab) => tab.name !== undefined && tab.name === view.tab);
 			const tab = Math.max(0, named);
 			const info = reply.tabs[tab];
@@ -112,7 +125,7 @@ function renderFile(embed: Embed, place: Place, path: string): HTMLElement {
 			table?.receive(reply);
 		}
 	};
-	const client = openData(place.fileRequests(view.version), format, receive);
+	const client = openData(place.fileRequests(view.version), reading, receive);
 	return element;
 }
 

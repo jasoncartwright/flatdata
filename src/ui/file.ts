@@ -3,17 +3,18 @@ import { openData } from "../data/client.ts";
 import type { DataClient } from "../data/client.ts";
 import type { ComparisonSummary } from "../data/compare.ts";
 import { FORMAT_NAMES, formatOf } from "../data/format.ts";
-import type { LoadErrorCode, Reply, TabInfo } from "../data/protocol.ts";
-import type { Neighbours, Place, Version } from "../sources/source.ts";
-import { readAddress } from "../sources/local.ts";
-import { formatFor, parseRowLink, PREVIOUS, rowHash, viewAddress } from "../view.ts";
+import type { LoadErrorCode, OpenedZip, Reply, TabInfo } from "../data/protocol.ts";
+import type { DataFile, Neighbours, Place, Version } from "../sources/source.ts";
+import { hideQuery, readAddress } from "../sources/local.ts";
+import { parseRowLink, PREVIOUS, readingFor, rowHash, viewAddress } from "../view.ts";
 import type { RowLink, View } from "../view.ts";
 import { getToken } from "../sources/tokens.ts";
 import { accessButton } from "./access.ts";
-import { topBar } from "./bar.ts";
+import { sortFiles, topBar } from "./bar.ts";
 import { changesStrip } from "./changes.ts";
 import { formatCount, formatDate, formatNumber, formatSizeChange, h, timeTag } from "./dom.ts";
 import { showEmbed } from "./embed-dialog.ts";
+import { fileLinks } from "./files.ts";
 import { createHistory } from "./history.ts";
 import { createLoading } from "./loading.ts";
 import { listMessage, loadMessage, messagePanel, retryButton } from "./messages.ts";
@@ -78,7 +79,10 @@ export function renderFile(
 	let isOpen = true;
 	let refreshChanges: (() => void) | undefined;
 	let size: number | undefined;
-	const format = formatFor(place.format ?? formatOf(path), start);
+	const reading = readingFor(place.format ?? formatOf(path), start);
+	const { format } = reading;
+	/** The file that the rows are from, which can be inside the one at the address. */
+	let openPath = path;
 	let fileName = fileNameOf(path);
 	const lists = versionListsOf(place);
 	const history =
@@ -87,7 +91,7 @@ export function renderFile(
 		createHistory({
 			place,
 			lists,
-			format,
+			reading,
 			getView: () => view,
 			getTab: () => tabs[current]?.name,
 			getSize: () => size,
@@ -195,7 +199,7 @@ export function renderFile(
 							{
 								address,
 								view,
-								name: path.split("/").at(-1) ?? path,
+								name: openPath.split("/").at(-1) ?? openPath,
 								columns: tabs[current]?.columns ?? [],
 								hasPlaces: tabs[current]?.hasPlaces ?? false,
 								hasToken: access !== undefined && getToken(access.host) !== undefined,
@@ -212,16 +216,30 @@ export function renderFile(
 			...(tabs.length > 1 ? [tabBar] : []),
 			about,
 			...sheetStrips(tabs[current] ?? info, (isWhole) => {
-				const { version, compare, search, tab } = view;
+				const { version, zipFile, compare, search, tab } = view;
 				const isWholeSheet = isWhole || undefined;
 				navigation.go(
-					viewAddress(address, { version, compare, search, tab, isWholeSheet, filters: {} }),
+					viewAddress(address, {
+						version,
+						zipFile,
+						compare,
+						search,
+						tab,
+						isWholeSheet,
+						filters: {},
+					}),
 				);
 			}),
 			...partStrips(info),
 			changes,
 			next.element,
 		);
+	};
+
+	/** What stays the same when looking at different rows, which may not have the same columns. */
+	const viewElsewhere = (): View => {
+		const { version, compare, search, map } = view;
+		return { version, compare, search, map: map === undefined ? undefined : "", filters: {} };
 	};
 
 	/** The list that the address names, or the first. */
@@ -238,11 +256,8 @@ export function renderFile(
 		}
 		current = index;
 		const choose = (position: number): void => {
-			const { version, compare, search, isWholeSheet } = view;
-			// The columns it uses may not be in this list, so they are worked out again.
-			const map = view.map === undefined ? undefined : "";
-			const tab = tabs[position]?.name;
-			saveView({ version, compare, search, map, tab, isWholeSheet, filters: {} });
+			const { zipFile, isWholeSheet } = view;
+			saveView({ ...viewElsewhere(), zipFile, tab: tabs[position]?.name, isWholeSheet });
 			showTab(position);
 			tabBar.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 		};
@@ -320,12 +335,45 @@ export function renderFile(
 		);
 	};
 
+	const toFiles = ({ files }: OpenedZip): Array<DataFile> =>
+		sortFiles(
+			files.map(({ name, size: bytes }) => ({
+				path: name,
+				size: bytes,
+				address: hideQuery(viewAddress(address, { ...viewElsewhere(), zipFile: name })),
+			})),
+		);
+	const showZipped = (zip: OpenedZip): void => {
+		openPath = zip.name ?? path;
+		fileName = fileNameOf(openPath);
+		if (zip.name !== undefined && (zip.files.length > 1 || view.zipFile !== undefined)) {
+			bar.setZipped(zip.name, toFiles(zip));
+			document.title = `${zip.name} in ${path} - Flat Data`;
+		}
+	};
+	const chooseZipped = (zip: OpenedZip): void => {
+		const { zipFile } = view;
+		const text =
+			zipFile === undefined ? "In this zip file" : `${zipFile} isn't in this zip file. It has:`;
+		content.className = "content";
+		content.replaceChildren(
+			h("h1", {}, formatCount(zip.files.length, "data file")),
+			h("p", {}, text),
+			fileLinks(toFiles(zip)),
+		);
+	};
+
 	const receive = (reply: Reply): void => {
 		if (reply.type === "progress") {
 			loading.update(reply.bytes, reply.total);
 		} else if (reply.type === "loaded") {
 			({ tabs, bytes: size } = reply);
+			if (reply.zip) {
+				showZipped(reply.zip);
+			}
 			showTab(namedTab());
+		} else if (reply.type === "choose") {
+			chooseZipped(reply.zip);
 		} else if (reply.type === "failed") {
 			void fail(reply.code, reply.detail);
 		} else if (reply.type === "compared") {
@@ -335,7 +383,9 @@ export function renderFile(
 		} else if (reply.type === "compare_failed") {
 			if (reply.tab === current) {
 				say(
-					reply.code === "not_found" || reply.code === "no_such_list"
+					reply.code === "not_found" ||
+						reply.code === "no_such_list" ||
+						reply.code === "several_files"
 						? "The version you're comparing with doesn't have this data."
 						: `Couldn't compare. ${loadMessage(reply.code, site).title}.`,
 				);
@@ -393,7 +443,7 @@ export function renderFile(
 			}
 		}
 		if (isOpen) {
-			client = openData(place.file ?? place.fileRequests(shown), format, receive);
+			client = openData(place.file ?? place.fileRequests(shown), reading, receive);
 		}
 	};
 	void load();
@@ -407,6 +457,7 @@ export function renderFile(
 	const restore = (next: View, link?: RowLink): boolean => {
 		if (
 			next.version !== view.version ||
+			next.zipFile !== view.zipFile ||
 			next.compare !== view.compare ||
 			next.isWholeSheet !== view.isWholeSheet
 		) {

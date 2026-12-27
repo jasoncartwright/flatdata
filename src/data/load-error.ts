@@ -1,4 +1,4 @@
-import type { LoadErrorCode } from "./protocol.ts";
+import type { LoadErrorCode, ZipContents } from "./protocol.ts";
 
 export class LoadError extends Error {
 	readonly code: LoadErrorCode;
@@ -7,6 +7,17 @@ export class LoadError extends Error {
 		super(detail);
 		this.name = "LoadError";
 		this.code = code;
+	}
+}
+
+/** A zip file holds several files, and none of them has been chosen. */
+export class ChoiceError extends LoadError {
+	readonly zip: ZipContents;
+
+	constructor(zip: ZipContents) {
+		super("several_files");
+		this.name = "ChoiceError";
+		this.zip = zip;
 	}
 }
 

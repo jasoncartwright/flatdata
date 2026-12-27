@@ -20,7 +20,7 @@ function answer(responses: Record<string, () => Response>): Array<string> {
 
 async function readBytes(bytes: Array<number>): Promise<Table | undefined> {
 	answer({ [FILE.url]: () => new Response(new Uint8Array(bytes)) });
-	const { tables } = await readFile([FILE], "csv");
+	const { tables } = await readFile([FILE], { format: "csv" });
 	return tables[0];
 }
 
@@ -28,7 +28,7 @@ const reply = (status: number) => (): Response => new Response("a\n1", { status 
 
 async function readText(text: string, format?: "json"): ReturnType<typeof readFile> {
 	answer({ [FILE.url]: () => new Response(text) });
-	return await readFile([FILE], format);
+	return await readFile([FILE], { format });
 }
 
 afterEach(() => {
@@ -72,11 +72,13 @@ describe("downloading", () => {
 
 	it("tries the next place only when the file isn't at the first", async () => {
 		const asked = answer({ [FILE.url]: reply(404), [second.url]: reply(200) });
-		expect((await readFile([FILE, second], "csv")).tables[0]?.rows).toEqual([["1"]]);
+		expect((await readFile([FILE, second], { format: "csv" })).tables[0]?.rows).toEqual([["1"]]);
 		expect(asked).toEqual([`GET ${FILE.url}`, `GET ${second.url}`]);
 
 		const refused = answer({ [FILE.url]: reply(403), [second.url]: reply(200) });
-		await expect(readFile([FILE, second], "csv")).rejects.toMatchObject({ code: "refused" });
+		await expect(readFile([FILE, second], { format: "csv" })).rejects.toMatchObject({
+			code: "refused",
+		});
 		expect(refused).toHaveLength(1);
 	});
 
@@ -89,12 +91,12 @@ describe("downloading", () => {
 	])("says %s for a %i", async (code, status, hasToken) => {
 		const file = hasToken ? second : FILE;
 		answer({ [file.url]: reply(status) });
-		await expect(readFile([file], "csv")).rejects.toMatchObject({ code });
+		await expect(readFile([file], { format: "csv" })).rejects.toMatchObject({ code });
 	});
 
 	it("says when the site can't be reached or won't allow it", async () => {
 		answer({});
-		await expect(readFile([FILE], "csv")).rejects.toMatchObject({ code: "blocked" });
+		await expect(readFile([FILE], { format: "csv" })).rejects.toMatchObject({ code: "blocked" });
 	});
 
 	it("knows what isn't data, and says what is wrong with what is", async () => {
@@ -116,12 +118,12 @@ describe("downloading", () => {
 			},
 		});
 		answer({ [FILE.url]: () => new Response(endless) });
-		await expect(readFile([FILE], "csv")).rejects.toMatchObject({ code: "too_large" });
+		await expect(readFile([FILE], { format: "csv" })).rejects.toMatchObject({ code: "too_large" });
 		expect(sent).toBeLessThan(110 * MB);
 
 		const big = { headers: { "x-gitlab-size": String(101 * MB) } };
 		answer({ [FILE.url]: () => new Response("a\n1", big) });
-		await expect(readFile([FILE], "csv")).rejects.toMatchObject({ code: "too_large" });
+		await expect(readFile([FILE], { format: "csv" })).rejects.toMatchObject({ code: "too_large" });
 	});
 
 	it("reports how much has arrived, and asks how much there is if it takes a while", async () => {
@@ -143,7 +145,7 @@ describe("downloading", () => {
 			return await Promise.resolve(response);
 		});
 		const progress: Array<[number, number | undefined]> = [];
-		const reading = readFile([FILE], "csv", (bytes, total) => {
+		const reading = readFile([FILE], { format: "csv" }, (bytes, total) => {
 			progress.push([bytes, total]);
 		});
 		send?.enqueue(new TextEncoder().encode("a\n"));

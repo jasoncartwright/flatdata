@@ -96,6 +96,13 @@
 							<code>.xls</code> files and ones with a password can't be opened.
 						</td>
 					</tr>
+					<tr>
+						<th scope="row">OpenDocument</th>
+						<td>
+							Spreadsheets ending in <code>.ods</code>, from LibreOffice and many government sites.
+							They're shown in the same way as Excel files.
+						</td>
+					</tr>
 				</tbody>
 			</table>
 			<p>
@@ -106,14 +113,26 @@
 			<h3 id="gzipped">Gzipped files</h3>
 			<p>
 				Any of these can be gzipped, such as <code>data.csv.gz</code> or <code>data.jsonl.gz</code>.
-				They're unzipped in your browser. Zip files with several files inside can't be opened.
+				They're unzipped in your browser.
+			</p>
+
+			<h3 id="zip">Zip files</h3>
+			<p>
+				A zip file with one data file in it opens straight away. If there are several, you get a
+				list to choose from, and can switch between them at the top of the page. Your choice is kept
+				in the link. Text files, such as the ones in public transport timetables, are only listed if
+				there's no other data.
+			</p>
+			<p>
+				Zip files aren't in the lists of files in a repository, so open them by their address. Ones
+				with a password can't be opened, and nor can zip files inside other zip files.
 			</p>
 
 			<h2 id="limits">Limits</h2>
 			<ul>
 				<li>
-					Files can be up to 100 MB, apart from Parquet. For a gzipped or Excel file, that's its
-					size once unzipped.
+					Files can be up to 100 MB, apart from Parquet. For a zipped file or a spreadsheet, that's
+					its size once unzipped. A zip file can be up to 100 MB, and so can each file in it.
 				</li>
 				<li>
 					The file's site has to let other websites read it. Many open data sites do, but some

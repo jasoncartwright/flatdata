@@ -1,5 +1,5 @@
 /** The page for a whole repository, or a folder in one: its data files. */
-import type { Place } from "../sources/source.ts";
+import type { DataFile, Place } from "../sources/source.ts";
 import { viewQuery } from "../view.ts";
 import type { View } from "../view.ts";
 import { FORMAT_NAMES } from "../data/format.ts";
@@ -8,6 +8,21 @@ import { PARTIAL_LIST, sortFiles, topBar } from "./bar.ts";
 import { formatBytes, formatCount, h } from "./dom.ts";
 import { listMessage, messagePanel, retryButton } from "./messages.ts";
 import type { Navigation, Screen } from "./navigation.ts";
+
+export function fileLinks(files: Array<DataFile>): HTMLElement {
+	return h(
+		"ul",
+		{ class: "files" },
+		...files.map(({ path, size, address }) =>
+			h(
+				"li",
+				{},
+				h("a", { href: address }, path),
+				...(size === undefined ? [] : [h("span", {}, formatBytes(size))]),
+			),
+		),
+	);
+}
 
 export function renderFiles(place: Place, view: View, { go, replace }: Navigation): Screen {
 	const { site, folder, access, listFiles, thing = "repository" } = place;
@@ -48,18 +63,7 @@ export function renderFiles(place: Place, view: View, { go, replace }: Navigatio
 			h("h1", {}, formatCount(files.length, "data file")),
 			...(folder === undefined ? [] : [h("p", {}, `In ${folder}`)]),
 			...(list.isPartial ? [h("p", {}, PARTIAL_LIST)] : []),
-			h(
-				"ul",
-				{ class: "files" },
-				...files.map(({ path, size, address }) =>
-					h(
-						"li",
-						{},
-						h("a", { href: address }, path),
-						...(size === undefined ? [] : [h("span", {}, formatBytes(size))]),
-					),
-				),
-			),
+			fileLinks(files),
 		);
 	};
 	show().catch((error: unknown) => {

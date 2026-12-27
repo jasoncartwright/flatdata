@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import type { Web } from "./site.ts";
-import { expect, expectColumn, heading, rowAt, summaryOf, test } from "./site.ts";
+import { zip } from "../make-zip.ts";
+import { expect, expectColumn, heading, rowAt, shownAddress, summaryOf, test } from "./site.ts";
 
 const PICTURE = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -115,5 +116,69 @@ test.describe("the map", () => {
 		await page.goto("/example.com/x.csv");
 		await expect(summaryOf(page)).toHaveText("1 row");
 		await expect(page.getByRole("button", { name: "Map", exact: true })).toBeHidden();
+	});
+});
+
+test.describe("zip files", () => {
+	const FEED = "https://example.com/feed.zip";
+
+	async function putFeed(web: Web): Promise<void> {
+		const body = Buffer.from(
+			await zip({
+				"stops.txt": "name,lat,lng\nMiddle,51.5,-0.12\nEast,51.5,0.5",
+				"routes.txt": "route,kind\n1,Bus\n2,Tram\n3,Bus",
+				"readme.txt": "Hello",
+			}),
+		);
+		web.put(FEED, { body });
+	}
+
+	test("open at the only file in them", async ({ page, web }) => {
+		web.put(FEED, { body: Buffer.from(await zip({ "a/x.csv": "a,b\n1,2\n3,4" })) });
+		await page.goto("/example.com/feed.zip");
+		await expect(summaryOf(page)).toHaveText("2 rows");
+		expect(shownAddress(page)).toBe("/example.com/feed.zip");
+	});
+
+	test("list their files, and keep the choice in the link", async ({ page, web }) => {
+		await putFeed(web);
+		await page.goto("/example.com/feed.zip");
+		await expect(page.getByRole("heading", { name: "2 data files" })).toBeVisible();
+		await expect(page.locator(".files a")).toHaveText(["routes.txt", "stops.txt"]);
+		await page.getByRole("link", { name: "stops.txt" }).click();
+		await expect(summaryOf(page)).toHaveText("2 rows");
+		expect(shownAddress(page)).toBe("/example.com/feed.zip?zipFile=stops.txt");
+		await expect(page).toHaveTitle("stops.txt in feed.zip - Flat Data");
+
+		await page.getByRole("button", { name: "File in the zip file: stops.txt" }).click();
+		await page.getByRole("option", { name: "routes.txt" }).click();
+		await expect(summaryOf(page)).toHaveText("3 rows");
+		await heading(page, "kind").click();
+		await page.getByRole("button", { name: "Sort A to Z" }).click();
+		expect(shownAddress(page)).toBe("/example.com/feed.zip?zipFile=routes.txt&sort=kind,asc");
+		expect(web.asked.filter((url) => url === FEED)).toHaveLength(1);
+
+		await page.goBack();
+		await page.goBack();
+		await expect(summaryOf(page)).toHaveText("2 rows");
+		await page.goBack();
+		await expect(page.getByRole("heading", { name: "2 data files" })).toBeVisible();
+	});
+
+	test("say when the file in a link has gone", async ({ page, web }) => {
+		await putFeed(web);
+		await page.goto("/example.com/feed.zip?zipFile=trips.txt");
+		await expect(page.getByText("trips.txt isn't in this zip file. It has:")).toBeVisible();
+		await page.getByRole("link", { name: "routes.txt" }).click();
+		await expect(summaryOf(page)).toHaveText("3 rows");
+	});
+
+	test("can be embedded once a file is chosen", async ({ page, web }) => {
+		await putFeed(web);
+		await page.goto("/embed/example.com/feed.zip?zipFile=stops.txt");
+		await expect(page.getByText("stops.txt from example.com")).toBeVisible();
+		await expect(rowAt(page, 1)).toContainText("Middle");
+		await page.goto("/embed/example.com/feed.zip");
+		await expect(page.getByText("This zip file holds several files")).toBeVisible();
 	});
 });

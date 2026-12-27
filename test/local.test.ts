@@ -57,7 +57,7 @@ function forbidFetch(): ReturnType<typeof vi.fn> {
 describe("reading files from the visitor's computer", () => {
 	it("asks no site for anything", async () => {
 		const fetch = forbidFetch();
-		const { bytes, tables } = await readFile(new File(["a,b\n1,2"], "x.csv"), "csv");
+		const { bytes, tables } = await readFile(new File(["a,b\n1,2"], "x.csv"), { format: "csv" });
 		expect(bytes).toBe(7);
 		expect(tables[0]).toMatchObject({ columns: ["a", "b"], rows: [["1", "2"]] });
 		expect(fetch).not.toHaveBeenCalled();
@@ -70,7 +70,7 @@ describe("reading files from the visitor's computer", () => {
 		);
 		const file = new File([data], "x.parquet");
 		const whole = vi.spyOn(file, "arrayBuffer");
-		const { tables } = await readFile(file, "parquet");
+		const { tables } = await readFile(file, { format: "parquet" });
 		expect(tables[0]?.rows).toHaveLength(200);
 		expect(whole).not.toHaveBeenCalled();
 		expect(fetch).not.toHaveBeenCalled();
@@ -79,11 +79,11 @@ describe("reading files from the visitor's computer", () => {
 	it("says when the file is too big, or can't be read any more", async () => {
 		const big = new File([], "x.csv");
 		Object.defineProperty(big, "size", { value: 101 * 1024 * 1024 });
-		await expect(readFile(big, "csv")).rejects.toMatchObject({ code: "too_large" });
+		await expect(readFile(big, { format: "csv" })).rejects.toMatchObject({ code: "too_large" });
 
 		const moved = new File(["a"], "x.csv");
 		vi.spyOn(moved, "arrayBuffer").mockRejectedValue(new Error("NotReadableError"));
-		await expect(readFile(moved, "csv")).rejects.toMatchObject({ code: "gone" });
+		await expect(readFile(moved, { format: "csv" })).rejects.toMatchObject({ code: "gone" });
 	});
 
 	it("doesn't show a picture or the like as a table", async () => {

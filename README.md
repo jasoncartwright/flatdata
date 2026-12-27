@@ -2,8 +2,8 @@
 
 See any data file as a table: [flatdata.app](https://flatdata.app)
 
-Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet or Excel
-file. It can be gzipped, such as `data.csv.gz`:
+Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet, Excel or
+OpenDocument (`.ods`) file. It can be gzipped, such as `data.csv.gz`, or inside a zip file:
 
 - `flatdata.app/example.com/data.csv`
 - `flatdata.app/github.com/givefood/data/foodbanks.csv`
@@ -112,14 +112,25 @@ Files are unzipped in the browser by its own `DecompressionStream`, going by the
 their names (see `src/data/gunzip.ts`). The 100 MB limit is for the unzipped file. Files made of several
 gzipped parts joined together work too.
 
-### Excel files
+### Zip files
 
-An `.xlsx` file is a zip file of XML. `src/data/zip.ts` unzips it with the browser's own
-`DecompressionStream`, `src/data/workbook.ts` reads the cells, and `src/data/excel.ts` finds the table on each
-sheet. There is no library.
+`src/data/zip.ts` reads the list at the end of a zip file, then unzips only the file that is opened. When there are
+several, the page lists them, and `?zipFile=` says which one is open.
+
+- `dataFilesIn` in `src/data/format.ts` picks which to list. Text files are only listed when there is nothing else,
+  as they are usually notes, but timetables (GTFS) and GeoNames use them for data.
+- The page keeps the last zip file for 5 minutes, so that switching to another file in it doesn't download it again.
+- Zip files are left out of the lists of files in repositories, as most hold something other than data.
+- The 100 MB limit is for the zip file, and for the file opened from it once unzipped.
+
+### Spreadsheets
+
+Excel's `.xlsx` and OpenDocument's `.ods` files are both zip files of XML. `src/data/excel.ts` and
+`src/data/open-document.ts` read the cells, and `src/data/spreadsheet.ts` finds the table on each sheet, whichever
+kind it is. There is no library.
 
 - The headings are taken to be the first row about as full as most rows, and nearly all words. What is above
-  that, or alone in the last rows, becomes notes. The limits for this are at the top of `src/data/excel.ts`.
+  that, or alone in the last rows, becomes notes. The limits for this are at the top of `src/data/spreadsheet.ts`.
 - Headings that take two rows are joined, such as `2024: Q1`. A value merged down over several rows is
   repeated in each, so that sorting and filtering work.
 - A sheet with no such row is shown as it is, and `?wholeSheet=true` shows any sheet that way.

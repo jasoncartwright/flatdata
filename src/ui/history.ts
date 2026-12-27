@@ -3,7 +3,7 @@ import { textOf } from "../data/columns.ts";
 import { HistoryError, openHistory } from "../data/history-client.ts";
 import type { HistoryClient } from "../data/history-client.ts";
 import type { Difference, RowKey, RowState } from "../data/history.ts";
-import type { DataFormat } from "../data/format.ts";
+import type { Reading } from "../data/protocol.ts";
 import type { Cell } from "../data/tables.ts";
 import { checkEach, findNextChange, preferPages } from "../data/trace.ts";
 import type { Place, Version } from "../sources/source.ts";
@@ -28,7 +28,7 @@ const LIMITED_VERSIONS_AT_ONCE = 12;
 /** GitHub allows 60 lists an hour, for everything someone does on the page. */
 const LISTS_AT_ONCE = 3;
 /** Versions saved wrongly, such as with an error page in place of the data. */
-const BROKEN = new Set(["unreadable", "web_page", "stored_elsewhere"]);
+const BROKEN = new Set(["unreadable", "web_page", "stored_elsewhere", "several_files"]);
 
 export interface RowHistoryRequest {
 	/** What the row is about, for the heading. */
@@ -49,7 +49,7 @@ export interface FileHistory {
 interface HistorySettings {
 	place: Place;
 	lists: VersionLists;
-	format?: DataFormat;
+	reading: Reading;
 	getView: () => View;
 	/** The list being shown, for JSON files that hold several. */
 	getTab: () => string | undefined;
@@ -209,7 +209,7 @@ function explain(error: unknown, site: string): string {
 export function createHistory({
 	place,
 	lists,
-	format,
+	reading,
 	getView,
 	getTab,
 	getSize,
@@ -236,13 +236,20 @@ export function createHistory({
 					before: place.fileRequests(previous),
 					after: place.fileRequests(id),
 					tab: getTab(),
-					format,
+					reading,
 					matchBy: getView().matchBy,
 				});
 				return reply.type === "difference" ? toNote(reply.difference) : { text: "", rest: "" };
 			} catch (error) {
 				if (error instanceof HistoryError && error.code === "too_large_to_compare") {
 					const text = "Too large to compare";
+					return { text, rest: text };
+				}
+				if (error instanceof HistoryError && error.code === "several_files") {
+					const text =
+						reading.zipFile === undefined
+							? "Choose a file first"
+							: "This version or the one before it doesn't have this file";
 					return { text, rest: text };
 				}
 				if (error instanceof HistoryError && BROKEN.has(error.code)) {
@@ -330,7 +337,7 @@ export function createHistory({
 			}
 			try {
 				const files = place.fileRequests(version.id);
-				const reply = await getClient().ask({ type: "row", files, tab, format, key });
+				const reply = await getClient().ask({ type: "row", files, tab, reading, key });
 				seen.set(position, version);
 				if (isLooking) {
 					report();
@@ -391,7 +398,14 @@ export function createHistory({
 			}
 			const { version } = after;
 			const address =
-				place.address + viewQuery({ filters: {}, version: version.id, tab, compare: PREVIOUS });
+				place.address +
+				viewQuery({
+					filters: {},
+					version: version.id,
+					zipFile: reading.zipFile,
+					tab,
+					compare: PREVIOUS,
+				});
 			list.append(
 				h(
 					"li",

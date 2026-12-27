@@ -1,8 +1,7 @@
 /** What the history of a file is made of: how two versions differ, and one row in one version. */
 import type { ChangeKind, Comparison } from "./compare.ts";
 import { textOf } from "./columns.ts";
-import type { DataFormat } from "./format.ts";
-import type { FileRequest, LoadErrorCode } from "./protocol.ts";
+import type { FileRequest, LoadErrorCode, Reading } from "./protocol.ts";
 import type { Cell, Table } from "./tables.ts";
 
 /** The values that pick out one row, by column name. */
@@ -26,7 +25,7 @@ interface VersionFile {
 	id: number;
 	/** The list to look at, for JSON files that hold several. */
 	tab?: string;
-	format?: DataFormat;
+	reading: Reading;
 }
 
 export type HistoryRequest =

@@ -1,259 +1,247 @@
-/**
- * Turns the sheets of an Excel file into tables. Many have a title and notes above the table, so this
- * looks for the row that holds the headings. When there isn't one, the sheet is shown as it is.
- */
-import type { Cell, Table } from "./tables.ts";
-import { uniqueNames } from "./tables.ts";
-import { readWorkbook } from "./workbook.ts";
-import type { Merge, Sheet } from "./workbook.ts";
+/** Reads the sheets of an Excel file, which is a zip file of XML. */
+import { MAX_COLUMNS, MAX_ROWS, NOT_A_SPREADSHEET, roundOff, writeDuration } from "./sheet.ts";
+import type { Merge, Sheet } from "./sheet.ts";
+import type { Cell } from "./tables.ts";
+import { decode, findTags } from "./xml.ts";
+import type { Zip } from "./zip.ts";
 
-/** Headings are only looked for this far down. */
-const MAX_ABOVE = 40;
-const MIN_ROWS = 3;
-/** Headings fill at least this much of the columns that most rows do. */
-const MIN_FILLED = 0.7;
-/** How many of the headings have to be words, years or counting up. */
-const MIN_LABELS = 0.7;
-/** More than this many of them have to be different. */
-const MIN_DIFFERENT = 0.5;
-/** Fewer numbers than this that count up could be data. */
-const MIN_COUNTING = 8;
-/** With more rows of several cells than this above them, they aren't the headings. */
-const MAX_WIDE_ABOVE = 5;
-const ASIDE =
-	/\b(?:cover|contents|notes?|read ?me|metadata|guide|guidance|introduction|information|about|definitions?|glossary)\b/iu;
-/** Longer sheets than this are data, whatever they are called. */
-const MAX_ASIDE_ROWS = 200;
-const FIRST_LETTER = 65;
+type StyleKind = "date" | "duration" | undefined;
+
 const LETTERS = 26;
+const DAY_SECONDS = 86_400;
+/** 1 January 1970, counting days as Excel does. */
+const EPOCH = 25_569;
+/** How many days later counting starts in files from old versions of Excel for Mac. */
+const MAC_OFFSET = 1462;
+/** Excel believes there was a 29 February 1900, which was day 60. */
+const FALSE_LEAP_DAY = 60;
+/** 31 December 9999. */
+const MAX_DAY = 2_958_465;
 
-type Row = Array<Cell>;
+/** Excel writes characters that XML can't hold in this way. */
+const ESCAPED = /_x(?<hex>[\dA-F]{4})_/giu;
+const PHONETIC = /<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/gu;
+const TEXT = /<(?:\w+:)?t(?:\s[^>]*)?>(?<text>[^<]*)</gu;
+const STRING = /<(?:\w+:)?si(?:\s[^>]*)?(?:\/>|>(?<inner>[\s\S]*?)<\/(?:\w+:)?si>)/gu;
+const ROW_OR_CELL =
+	/<(?:\w+:)?row(?<row>\s[^>]*)?>|<(?:\w+:)?c(?<cell>\s[^>]*?)?(?:\/>|>(?<inner>[\s\S]*?)<\/(?:\w+:)?c>)/gu;
+const VALUE = /<(?:\w+:)?v(?:\s[^>]*)?>(?<value>[^<]*)</u;
+/** The few attributes that every cell needs, which are quicker to find one at a time. */
+const PLACE = /\sr\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/u;
+const TYPE = /\st\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/u;
+const STYLE = /\ss\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/u;
+const REFERENCE = /^(?<letters>[A-Z]+)(?<number>\d+)$/u;
 
-interface Found {
-	/** The first and last rows that the headings are on. */
-	top: number;
-	bottom: number;
-	names: Array<string>;
+function decodeValue(text: string): string {
+	const plain = decode(text);
+	return plain.includes("_x")
+		? plain.replaceAll(ESCAPED, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+		: plain;
 }
 
-function isFilled(cell: Cell | undefined): cell is string | number | boolean {
-	return cell !== null && cell !== undefined;
+/** Leaves out the pronunciations that Japanese text can come with. */
+function textIn(xml: string): string {
+	const spoken = xml.includes("rPh") ? xml.replaceAll(PHONETIC, "") : xml;
+	return [...spoken.matchAll(TEXT)].map(({ groups }) => decodeValue(groups?.text ?? "")).join("");
 }
 
-function filledIn(row: Row | undefined): Array<string | number | boolean> {
-	return (row ?? []).filter(isFilled);
-}
-
-function widthOf(rows: Array<Row>): number {
-	return rows.reduce((width, row) => Math.max(width, row.length), 0);
-}
-
-function letterFor(index: number): string {
-	const rest = Math.floor(index / LETTERS);
-	const last = String.fromCodePoint(FIRST_LETTER + (index % LETTERS));
-	return rest === 0 ? last : letterFor(rest - 1) + last;
-}
-
-function isLabel(cell: Cell): boolean {
-	const isYear = typeof cell === "number" && Number.isInteger(cell) && cell >= 1800 && cell <= 2200;
-	return isYear || (typeof cell === "string" && Number.isNaN(Number(cell)));
-}
-
-/** How many cells could be headings. Numbers can be if they count up, as ages do. */
-function countLabels(cells: Array<string | number | boolean>): number {
-	const numbers = cells.map((cell) => (cell === "" ? Number.NaN : Number(cell)));
-	const counting = numbers.filter(
-		(value, index) => numbers[index - 1] === value - 1 || numbers[index + 1] === value + 1,
-	).length;
-	return cells.filter(isLabel).length + (counting >= MIN_COUNTING ? counting : 0);
-}
-
-/** Copies the value of each merged cell into every heading it covers. */
-function spread(rows: Array<Row>, merges: Array<Merge>): Array<Row> {
-	const copy = rows.map((row) => [...row]);
-	for (const { top, left, bottom, right } of merges) {
-		const value = rows[top]?.[left] ?? null;
-		for (const row of copy.slice(top, bottom + 1)) {
-			for (let column = left; value !== null && column <= right; column += 1) {
-				while (row.length < column) {
-					row.push(null);
-				}
-				row[column] = value;
-			}
-		}
+function kindOfFormat(code: string): StyleKind {
+	const [first = ""] = code.split(";", 1);
+	const bare = first.replaceAll(/"[^"]*"|\\.|[_*]./gu, "");
+	if (/\[(?:h+|m+|s+)\]/iu.test(bare)) {
+		return "duration";
 	}
-	return copy;
+	return /[ymdhs]/iu.test(bare.replaceAll(/\[[^\]]*\]|general/giu, "")) ? "date" : undefined;
 }
 
-/** Includes the row above, if it groups some of the headings under others merged across them. */
-function firstHeadingRow(rows: Array<Row>, merges: Array<Merge>, top: number): number {
-	const left = rows[top]?.findIndex(isFilled) ?? 0;
-	const isGrouped = merges.some(
-		(merge) =>
-			merge.top === top - 1 &&
-			(merge.bottom >= top || (merge.right > merge.left && merge.left > left)) &&
-			isFilled(rows[merge.top]?.[merge.left]),
+/** The formats that Excel has built in, which files refer to by number alone. */
+function kindOfBuiltIn(id: number): StyleKind {
+	if (id === 46) {
+		return "duration";
+	}
+	const isDate =
+		(id >= 14 && id <= 22) ||
+		id === 45 ||
+		id === 47 ||
+		(id >= 27 && id <= 36) ||
+		(id >= 50 && id <= 58);
+	return isDate ? "date" : undefined;
+}
+
+/** What each style in the file says its numbers are. */
+function readStyles(xml: string): Array<StyleKind> {
+	const codes = new Map(
+		findTags(xml, "numFmt").map((tag): [string, string] => [
+			tag.get("numFmtId") ?? "",
+			tag.get("formatCode") ?? "",
+		]),
 	);
-	return isGrouped ? top - 1 : top;
-}
-
-/** Headings can take several rows, when some are grouped under another that is merged across them. */
-function lastHeadingRow(rows: Array<Row>, merges: Array<Merge>, top: number): number {
-	const starting = merges.filter((merge) => merge.top === top);
-	let bottom = Math.max(top, ...starting.map((merge) => merge.bottom));
-	const isGrouped = starting.some((merge) => merge.right > merge.left && merge.bottom === bottom);
-	const next = filledIn(rows[bottom + 1]);
-	if (isGrouped && next.length > 0 && next.every(isLabel)) {
-		bottom += 1;
-	}
-	return bottom;
-}
-
-function namesFrom(rows: Array<Row>, width: number): Array<string> {
-	return Array.from({ length: width }, (_, column) => {
-		const parts = rows.flatMap((row) => {
-			const cell = row[column];
-			return isFilled(cell) ? [String(cell).replaceAll(/\s+/gu, " ").trim()] : [];
-		});
-		return [...new Set(parts)].join(": ");
+	const used = /<(?:\w+:)?cellXfs\b[\s\S]*?<\/(?:\w+:)?cellXfs>/u.exec(xml)?.[0] ?? "";
+	return findTags(used, "xf").map((tag) => {
+		const id = tag.get("numFmtId") ?? "";
+		const code = codes.get(id);
+		return code === undefined ? kindOfBuiltIn(Number(id)) : kindOfFormat(code);
 	});
 }
 
-function isRepetitive(names: Array<string>): boolean {
-	const filled = names.filter((name) => name !== "");
-	return new Set(filled).size <= filled.length * MIN_DIFFERENT;
+function toDuration(days: number): string {
+	return writeDuration(Math.round(days * DAY_SECONDS));
 }
 
-function carryAcross(row: Row, width: number): Row {
-	let last: Cell = null;
-	return Array.from({ length: width }, (_, index) => {
-		last = row[index] ?? last;
-		return last;
+/** Dates are kept as numbers of days, and times as parts of one. */
+function toDate(days: number, isMac: boolean): string {
+	if (days < 1) {
+		return toDuration(days);
+	}
+	let real = days;
+	if (isMac) {
+		real += MAC_OFFSET;
+	} else if (days < FALSE_LEAP_DAY) {
+		real += 1;
+	}
+	const iso = new Date(Math.round((real - EPOCH) * DAY_SECONDS) * 1000).toISOString();
+	return Number.isInteger(days) ? iso.slice(0, 10) : iso.slice(0, 19).replace("T", " ");
+}
+
+function toNumberCell(raw: string, kind: StyleKind, isMac: boolean): Cell {
+	const value = Number(raw);
+	if (Number.isNaN(value)) {
+		return raw;
+	}
+	if (kind !== undefined && value >= 0 && value <= MAX_DAY) {
+		return kind === "date" ? toDate(value, isMac) : toDuration(value);
+	}
+	return roundOff(value);
+}
+
+function readAttribute(tag: string, pattern: RegExp): string | undefined {
+	const { double, single } = pattern.exec(tag)?.groups ?? {};
+	return double ?? single;
+}
+
+function readPosition(reference: string): [row: number, column: number] | undefined {
+	const { letters, number } = REFERENCE.exec(reference)?.groups ?? {};
+	if (letters === undefined) {
+		return undefined;
+	}
+	let column = 0;
+	for (const letter of letters) {
+		column = column * LETTERS + (letter.codePointAt(0) ?? 0) - 64;
+	}
+	return [Number(number) - 1, column - 1];
+}
+
+function readMerges(xml: string): Array<Merge> {
+	return findTags(xml, "mergeCell").flatMap((tag) => {
+		const [from = "", to = from] = (tag.get("ref") ?? "").split(":");
+		const start = readPosition(from);
+		const end = readPosition(to);
+		return start && end ? [{ top: start[0], left: start[1], bottom: end[0], right: end[1] }] : [];
 	});
 }
 
-/** The headings are the first row about as full as most of the rows, and nearly all words. */
-function findHeadings({ rows, merges }: Sheet): Found | undefined {
-	const counts = rows.map((row) => filledIn(row).length).filter((count) => count > 0);
-	const wide = counts.filter((count) => count > 1).toSorted((a, b) => a - b);
-	const typical = wide[Math.floor(wide.length / 2)];
-	if (typical === undefined || wide.length < MIN_ROWS || wide.length <= counts.length / 2) {
-		return undefined;
-	}
-	const start = rows.slice(0, MAX_ABOVE);
-	const near = merges.filter(({ top, bottom }) => bottom < MAX_ABOVE && top < rows.length);
-	const full = spread(start, near);
-	let top = full.findIndex((row, index) => {
-		const cells = filledIn(row);
-		return (
-			cells.length >= Math.max(2, typical * MIN_FILLED) &&
-			// A title can be merged across the whole table.
-			new Set(cells).size >= Math.min(MIN_ROWS, typical) &&
-			countLabels(cells) >= cells.length * MIN_LABELS &&
-			filledIn(rows[index + 1]).length > 0
-		);
-	});
-	if (top === -1) {
-		return undefined;
-	}
-	const above = start.slice(0, top);
-	if (above.filter((row) => filledIn(row).length > 1).length > MAX_WIDE_ABOVE) {
-		return undefined;
-	}
-	const bottom = lastHeadingRow(start, near, top);
-	top = firstHeadingRow(full, near, top);
-	const lines = full.slice(top, bottom + 1);
-	const names = namesFrom(lines, widthOf(rows));
-	if (!isRepetitive(names)) {
-		return { top, bottom, names };
-	}
-	// Such as Q1 to Q4 under each year, where the year is only over the first of them.
-	const group = above.at(-1) ?? [];
-	const grouped = namesFrom([carryAcross(group, names.length), ...lines], names.length);
-	return filledIn(group).length > 1 && !isRepetitive(grouped)
-		? { top: top - 1, bottom, names: grouped }
-		: undefined;
+interface Shared {
+	strings: Array<string>;
+	styles: Array<StyleKind>;
+	isMac: boolean;
 }
 
-/** Gives every row the value of a cell that is merged down over it, so that it can be sorted. */
-function fillDown(rows: Array<Row>, merges: Array<Merge>, from: number): void {
-	for (const { top, left, bottom } of merges) {
-		const value = rows[top]?.[left] ?? null;
-		if (top >= from && value !== null) {
-			for (const row of rows.slice(top + 1, bottom + 1)) {
-				while (row.length < left) {
-					row.push(null);
-				}
-				row[left] = value;
-			}
+function readCell(tag: string, inner: string, shared: Shared): Cell {
+	const type = readAttribute(tag, TYPE) ?? "n";
+	if (type === "inlineStr") {
+		return textIn(inner);
+	}
+	const raw = VALUE.exec(inner)?.groups?.value;
+	if (raw === undefined || raw === "") {
+		return null;
+	}
+	if (type === "s") {
+		return shared.strings[Number(raw)] ?? null;
+	}
+	if (type === "b") {
+		return raw === "1" || raw === "true";
+	}
+	return type === "n"
+		? toNumberCell(raw, shared.styles[Number(readAttribute(tag, STYLE) ?? 0)], shared.isMac)
+		: decodeValue(raw);
+}
+
+function readRows(xml: string, shared: Shared): Array<Array<Cell>> {
+	const rows: Array<Array<Cell>> = [];
+	let row = -1;
+	let column = -1;
+	for (const { 0: found, groups = {} } of xml.matchAll(ROW_OR_CELL)) {
+		const tag = groups.cell ?? groups.row ?? "";
+		const place = readAttribute(tag, PLACE);
+		if (/^<(?:\w+:)?row/u.test(found)) {
+			row = place === undefined ? row + 1 : Number(place) - 1;
+			column = -1;
+			continue;
 		}
-	}
-}
-
-/** Takes the notes off the end of a table: the last rows, if they only hold one thing. */
-function takeNotes(rows: Array<Row>, width: number): Array<Row> {
-	let end = rows.length;
-	while (width >= MIN_ROWS && end > 1 && filledIn(rows[end - 1]).length === 1) {
-		end -= 1;
-	}
-	return rows.splice(end);
-}
-
-function wholeSheet({ name, rows }: Sheet, shows: "no_table" | "whole"): Table {
-	const columns = Array.from({ length: widthOf(rows) }, (_, index) => letterFor(index));
-	return { name, columns, rows, sheet: { shows, notes: [], isAside: false } };
-}
-
-function toTable(sheet: Sheet, { top, bottom, names }: Found): Table {
-	const { name, rows, merges } = sheet;
-	fillDown(rows, merges, bottom + 1);
-	const body = rows.slice(bottom + 1).filter((row) => row.length > 0);
-	const used = new Set<number>();
-	for (const row of body) {
-		for (const [column, cell] of row.entries()) {
-			if (cell !== null) {
-				used.add(column);
-			}
+		// Cells only say where they are if the program that wrote the file chose to.
+		[row, column] = readPosition(place ?? "") ?? [row, column + 1];
+		const cell = groups.inner === undefined ? null : readCell(tag, groups.inner, shared);
+		const isBlank = cell === null || (typeof cell === "string" && cell.trim() === "");
+		if (isBlank || row < 0 || row >= MAX_ROWS || column >= MAX_COLUMNS) {
+			continue;
 		}
+		while (rows.length <= row) {
+			rows.push([]);
+		}
+		const cells = rows[row] ?? [];
+		while (cells.length < column) {
+			cells.push(null);
+		}
+		cells[column] = cell;
 	}
-	const kept = names.flatMap((text, column) => (text !== "" || used.has(column) ? [column] : []));
-	const below = takeNotes(body, kept.length);
-	const notes = [...rows.slice(0, top), ...below].flatMap(filledIn).map(String);
-	return {
-		name,
-		columns: uniqueNames(
-			kept.map((column) => names[column] ?? ""),
-			kept.length,
-		),
-		rows: body.map((row) => kept.map((column) => row[column] ?? null)),
-		sheet: { shows: "table", notes, isAside: false },
+	return rows;
+}
+
+/** Where a part of the file says its other parts are, by ID and by kind. */
+async function readLinks(
+	read: (name: string) => Promise<string | undefined>,
+	path: string,
+): Promise<{ byId: Map<string, string>; byKind: Map<string, string> }> {
+	const at = path.lastIndexOf("/") + 1;
+	const folder = path.slice(0, at);
+	const byId = new Map<string, string>();
+	const byKind = new Map<string, string>();
+	const xml = (await read(`${folder}_rels/${path.slice(at)}.rels`)) ?? "";
+	for (const tag of findTags(xml, "Relationship")) {
+		const target = new URL(tag.get("Target") ?? "", `https://x/${folder}`).pathname.slice(1);
+		byId.set(tag.get("Id") ?? "", target);
+		byKind.set(tag.get("Type")?.split("/").at(-1) ?? "", target);
+	}
+	return { byId, byKind };
+}
+
+export async function readExcel({ read }: Zip): Promise<Array<Sheet>> {
+	const start = await readLinks(read, "");
+	const path = start.byKind.get("officeDocument") ?? "xl/workbook.xml";
+	const book = (await read(path)) ?? "";
+	const listed = findTags(book, "sheet");
+	if (listed.length === 0) {
+		throw new Error(NOT_A_SPREADSHEET);
+	}
+	const { byId, byKind } = await readLinks(read, path);
+	const strings = (await read(byKind.get("sharedStrings") ?? "")) ?? "";
+	const [properties] = findTags(book, "workbookPr");
+	const shared: Shared = {
+		strings: [...strings.matchAll(STRING)].map(({ groups }) => textIn(groups?.inner ?? "")),
+		styles: readStyles((await read(byKind.get("styles") ?? "")) ?? ""),
+		isMac: /^(?:1|true)$/u.test(properties?.get("date1904") ?? ""),
 	};
-}
-
-function isAside({ name = "", columns, rows, sheet }: Table): boolean {
-	const isNamed = rows.length < MAX_ASIDE_ROWS && ASIDE.test(name.replaceAll("_", " "));
-	return isNamed || (sheet?.shows === "no_table" && columns.length < MIN_ROWS);
-}
-
-export async function readExcel(
-	buffer: ArrayBuffer,
-	maxBytes: number,
-	isWhole: boolean,
-): Promise<{ tables: Array<Table>; unzippedBytes: number }> {
-	const { sheets, unzippedBytes } = await readWorkbook(buffer, maxBytes);
-	const tables = sheets.map((sheet) => {
-		const found = findHeadings(sheet);
-		const table = found ? toTable(sheet, found) : wholeSheet(sheet, "no_table");
-		const shown = isWhole ? wholeSheet(sheet, "whole") : table;
-		return { ...shown, isAside: isAside(table) };
-	});
-	// The first real table is the one to open on, unless there are none.
-	const hasMain = tables.some((table) => !table.isAside);
-	const sorted = tables
-		.map(({ isAside: isLast, ...table }): Table => {
-			const { shows = "whole", notes = [] } = table.sheet ?? {};
-			return { ...table, sheet: { shows, notes, isAside: isLast && hasMain } };
-		})
-		.toSorted((a, b) => Number(a.sheet?.isAside) - Number(b.sheet?.isAside));
-	return { tables: sorted.length > 0 ? sorted : [{ columns: [], rows: [] }], unzippedBytes };
+	const sheets: Array<Sheet> = [];
+	for (const tag of listed) {
+		const id = [...tag].find(([name]) => name.endsWith(":id"))?.[1] ?? "";
+		const isHidden = /hidden/iu.test(tag.get("state") ?? "");
+		// One at a time, so that only one sheet's XML is in memory.
+		const xml = isHidden ? undefined : await read(byId.get(id) ?? "");
+		const rows = xml === undefined ? [] : readRows(xml, shared);
+		// Charts have sheets of their own, with no rows.
+		if (xml !== undefined && rows.length > 0) {
+			sheets.push({ name: tag.get("name") ?? "", rows, merges: readMerges(xml) });
+		}
+	}
+	return sheets;
 }

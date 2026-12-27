@@ -1,4 +1,5 @@
 /** What to tell people when something can't be shown. */
+import { FORMAT_NAMES } from "../data/format.ts";
 import type { LoadErrorCode } from "../data/protocol.ts";
 import { ListError } from "../sources/api.ts";
 import { formatTime, h } from "./dom.ts";
@@ -70,7 +71,7 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		bad_token: badToken(site),
 		too_large: {
 			title: "File too large",
-			text: "Flat Data opens files up to 100 MB, which for a gzipped or Excel file is its size once unzipped. It can open the start of most Parquet files that are bigger than that.",
+			text: "Flat Data opens files up to 100 MB, which for a zipped file or a spreadsheet is its size once unzipped. It can open the start of most Parquet files that are bigger than that.",
 		},
 		too_large_to_compare: {
 			title: "File too large to compare",
@@ -88,6 +89,18 @@ export function loadMessage(code: LoadErrorCode, site: string): Message {
 		old_excel: {
 			title: "This kind of Excel file can't be opened",
 			text: "It's either locked with a password or in the older .xls format. Saving it as .xlsx without a password would let it open here.",
+		},
+		locked: {
+			title: "This file has a password",
+			text: "Flat Data can't open files that are locked. If you know the password, unlock the file, then open it from your device on the home page.",
+		},
+		nothing_in_zip: {
+			title: "No data files in this zip file",
+			text: `It has no ${FORMAT_NAMES} files.`,
+		},
+		several_files: {
+			title: "This zip file holds several files",
+			text: "One of them has to be chosen.",
 		},
 		gone: {
 			title: "File couldn't be read",

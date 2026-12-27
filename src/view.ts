@@ -2,6 +2,7 @@
 import type { ChangeKind } from "./data/compare.ts";
 import { formatOf } from "./data/format.ts";
 import type { DataFormat } from "./data/format.ts";
+import type { Reading } from "./data/protocol.ts";
 import { isLocal } from "./sources/local.ts";
 
 export interface Sort {
@@ -12,9 +13,11 @@ export interface Sort {
 export interface View {
 	/** The version to show. Absent means the latest. */
 	version?: string;
+	/** Which file to open, for a zip file that holds several. */
+	zipFile?: string;
 	/** Which list or sheet to show, for files that hold several. */
 	tab?: string;
-	/** Shows every row of an Excel sheet as it is, rather than the table found in it. */
+	/** Shows every row of a spreadsheet as it is, rather than the table found in it. */
 	isWholeSheet?: boolean;
 	sort?: Sort;
 	/** The column kept in sight. Absent means the usual one, and empty means none. */
@@ -45,6 +48,7 @@ export const PREVIOUS = "previous";
 /** Those flatgithub.com had keep the names it used, so its old links work. */
 export const VIEW_PARAMS = [
 	"sha",
+	"zipFile",
 	"tab",
 	"wholeSheet",
 	"q",
@@ -112,6 +116,10 @@ export function parseView(search: string, pathname = ""): View {
 		view.matchBy = params.get("matchBy") ?? undefined;
 		view.only = KINDS.find((kind) => kind === params.get("changes"));
 	}
+	const zipFile = params.get("zipFile");
+	if (zipFile) {
+		view.zipFile = zipFile;
+	}
 	const tab = params.get("tab");
 	if (tab) {
 		view.tab = tab;
@@ -171,6 +179,9 @@ export function viewQuery(view: View): string {
 			params.set("changes", view.only);
 		}
 	}
+	if (view.zipFile !== undefined) {
+		params.set("zipFile", view.zipFile);
+	}
 	if (view.tab !== undefined) {
 		params.set("tab", view.tab);
 	}
@@ -224,10 +235,11 @@ export function rowHash(line?: number, isOpen = false): string {
 	return line === undefined ? "" : `#L${String(line)}${isOpen ? "-open" : ""}`;
 }
 
-/** The format to read a file as. Without one, only an Excel file could have been asked for whole. */
-export function formatFor(format: DataFormat | undefined, view: View): DataFormat | undefined {
-	const isExcel = format === undefined || format === "xlsx";
-	return isExcel && view.isWholeSheet ? "xlsx-whole" : format;
+export function readingFor(
+	format: DataFormat | undefined,
+	{ isWholeSheet, zipFile }: View,
+): Reading {
+	return { format, isWholeSheet, zipFile };
 }
 
 /** The address of a file as it is being looked at. */

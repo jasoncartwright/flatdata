@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { zip } from "../make-zip.ts";
 import {
 	COUNTER,
 	expect,
@@ -12,21 +13,25 @@ import {
 
 const OWN = /\/your_file\/[\da-f]{8}/u;
 
-interface OwnFile {
+interface OwnFile<Contents = string> {
 	name: string;
-	text: string;
+	text: Contents;
 }
 
 const PLACES_FILE: OwnFile = { name: "my places.csv", text: placesCsv() };
 
-async function choose(page: Page, button: Locator, { name, text }: OwnFile): Promise<void> {
+async function choose(
+	page: Page,
+	button: Locator,
+	{ name, text }: OwnFile<string | Buffer>,
+): Promise<void> {
 	const opening = page.waitForEvent("filechooser");
 	await button.click();
 	const chooser = await opening;
 	await chooser.setFiles({ name, mimeType: "", buffer: Buffer.from(text) });
 }
 
-async function openFromHome(page: Page, file: OwnFile): Promise<void> {
+async function openFromHome(page: Page, file: OwnFile<string | Buffer>): Promise<void> {
 	await page.goto("/");
 	await choose(page, page.getByRole("button", { name: "open a file from your device" }), file);
 }
@@ -98,6 +103,27 @@ test("goes back through rows, sorting and files", async ({ page }) => {
 	await expect(summaryOf(page)).toHaveText("300 rows");
 	await page.goBack();
 	await expect(page.getByRole("heading", { name: "Flat Data" })).toBeVisible();
+});
+
+test("keeps the names of files in a zip file to itself", async ({ page }) => {
+	const sent: Array<string> = [];
+	page.on("request", (request) => {
+		sent.push(request.url());
+	});
+	const files = { "secret/one.csv": "a\n1", "secret/two.csv": "a\n1\n2" };
+	await openFromHome(page, { name: "x.zip", text: Buffer.from(await zip(files)) });
+	const link = page.getByRole("link", { name: "secret/two.csv" });
+	await expect(link).toHaveAttribute("href", /^\/your_file\/[\da-f]{8}#\?zipFile=/u);
+	await link.click();
+	await expect(summaryOf(page)).toHaveText("2 rows");
+	await page.getByRole("button", { name: "File in the zip file" }).click();
+	await page.getByRole("option", { name: "secret/one.csv" }).click();
+	await expect(summaryOf(page)).toHaveText("1 row");
+	await page.goBack();
+	await expect(summaryOf(page)).toHaveText("2 rows");
+	await page.goBack();
+	await expect(link).toBeVisible();
+	expect(sent.join("\n")).not.toContain("secret");
 });
 
 test("opens a file dropped on the home page", async ({ page }) => {

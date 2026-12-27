@@ -8,6 +8,7 @@ import type { DataFormat } from "./format.ts";
 import type { RowKey } from "./history.ts";
 import type { Geometry, PlaceColumns } from "./places.ts";
 import type { Cell, SheetInfo } from "./tables.ts";
+import type { ZippedFile } from "./zip.ts";
 
 export interface TabInfo {
 	name?: string;
@@ -19,7 +20,7 @@ export interface TabInfo {
 	totalRows?: number;
 	/** Columns that were left out, as they hold pictures or the like. */
 	leftOut?: Array<string>;
-	/** Set for a sheet of an Excel file. */
+	/** Set for a sheet of a spreadsheet. */
 	sheet?: SheetInfo;
 }
 
@@ -39,6 +40,25 @@ export interface FileRequest {
 /** Where to read a file from: places to download it, or a file on the visitor's own computer. */
 export type FileSource = Array<FileRequest> | File;
 
+/** How to read a file. */
+export interface Reading {
+	/** Absent when nothing but the file itself says what it is. */
+	format?: DataFormat;
+	/** Shows every row of a spreadsheet as it is, without looking for the tables in it. */
+	isWholeSheet?: boolean;
+	/** Which file to open, for a zip file. Absent means the only one. */
+	zipFile?: string;
+}
+
+export interface ZipContents {
+	/** The files in it that can be opened. */
+	files: Array<ZippedFile>;
+	/** Which one is open. */
+	name?: string;
+	/** All of the zip file, so that it needn't be downloaded again to open another. */
+	buffer: ArrayBuffer;
+}
+
 export interface Arrangement {
 	tab: number;
 	sort?: Sort;
@@ -51,7 +71,7 @@ export interface Arrangement {
 }
 
 export type Request =
-	| { type: "load"; files: FileSource; format?: DataFormat }
+	| { type: "load"; files: FileSource; reading: Reading }
 	/** The files are an earlier version of the one that is loaded. */
 	| { type: "compare"; files: Array<FileRequest>; tab: number; matchBy?: string }
 	| { type: "arrange"; version: number; arrangement: Arrangement }
@@ -71,6 +91,11 @@ export type Request =
 	/** With the only columns to write, by their place in the file, if not all of them. */
 	| { type: "export"; version: number; format: ExportFormat; only?: Array<number> };
 
+export interface OpenedZip extends Omit<ZipContents, "buffer"> {
+	/** Set when it was downloaded, and has other files to open. */
+	file?: File;
+}
+
 export type LoadErrorCode =
 	| "not_found"
 	| "blocked"
@@ -82,12 +107,17 @@ export type LoadErrorCode =
 	| "web_page"
 	| "stored_elsewhere"
 	| "old_excel"
+	| "locked"
+	| "nothing_in_zip"
+	| "several_files"
 	| "gone";
 
 export type Reply =
 	/** The total is absent until it is known, and is reached when only opening the file is left. */
 	| { type: "progress"; bytes: number; total?: number }
-	| { type: "loaded"; bytes: number; tabs: Array<TabInfo> }
+	| { type: "loaded"; bytes: number; tabs: Array<TabInfo>; zip?: OpenedZip }
+	/** For a zip file that holds several files, or not the one that was asked for. */
+	| { type: "choose"; zip: OpenedZip }
 	| { type: "failed"; code: LoadErrorCode; detail?: string }
 	| { type: "compared"; tab: number; info: TabInfo; comparison: ComparisonSummary }
 	| { type: "compare_failed"; tab: number; code: LoadErrorCode | "no_such_list" }

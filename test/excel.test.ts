@@ -1,62 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { formatOf } from "../src/data/format.ts";
-import type { DataFormat } from "../src/data/format.ts";
+import type { Reading } from "../src/data/protocol.ts";
 import { readFile } from "../src/data/read.ts";
 import type { Cell, Table } from "../src/data/tables.ts";
 import { openZip } from "../src/data/zip.ts";
-import { formatFor, parseView, viewQuery } from "../src/view.ts";
+import { parseView, readingFor, viewQuery } from "../src/view.ts";
+import { zip } from "./make-zip.ts";
+import type { Bytes } from "./make-zip.ts";
 
-type Bytes = Uint8Array<ArrayBuffer>;
 type Value = string | number | boolean | null;
 
 const encoder = new TextEncoder();
-
-function numbers(...parts: Array<[value: number, size: 2 | 4]>): Bytes {
-	return Uint8Array.from(
-		parts.flatMap(([value, size]) =>
-			Array.from({ length: size }, (_, index) => Math.floor(value / 256 ** index) % 256),
-		),
-	);
-}
-
-function join(parts: Array<Bytes>): Bytes {
-	return Uint8Array.from(parts.flatMap((part) => [...part]));
-}
-
-/** Makes a zip file, squashing every other file in it. */
-async function zip(files: Record<string, string>): Promise<Bytes> {
-	const bodies: Array<Bytes> = [];
-	const entries: Array<Bytes> = [];
-	let at = 0;
-	for (const [index, [name, text]] of Object.entries(files).entries()) {
-		const isSquashed = index % 2 === 0;
-		const stream = new Blob([text]).stream();
-		const body = isSquashed ? stream.pipeThrough(new CompressionStream("deflate-raw")) : stream;
-		// Each file has to be squashed to know where the next one starts.
-		const data = new Uint8Array(await new Response(body).arrayBuffer());
-		const title = encoder.encode(name);
-		const details = numbers(
-			[isSquashed ? 8 : 0, 2],
-			[0, 4],
-			[0, 4],
-			[data.length, 4],
-			[text.length, 4],
-			[title.length, 2],
-			[0, 2],
-		);
-		const local = join([numbers([0x04_03_4b_50, 4], [20, 2], [0, 2]), details, title, data]);
-		const place = numbers([0, 2], [0, 2], [0, 2], [0, 4], [at, 4]);
-		const start = numbers([0x02_01_4b_50, 4], [20, 2], [20, 2], [0, 2]);
-		entries.push(join([start, details, place, title]));
-		bodies.push(local);
-		at += local.length;
-	}
-	const list = join(entries);
-	const { length } = entries;
-	const end = numbers([0x06_05_4b_50, 4], [0, 4], [length, 2], [length, 2], [list.length, 4]);
-	return join([...bodies, list, end, numbers([at, 4], [0, 2])]);
-}
 
 interface FakeSheet {
 	rows?: Array<Array<Value>>;
@@ -107,16 +62,19 @@ async function workbook(sheets: Record<string, FakeSheet>, properties = ""): Pro
 	});
 }
 
-async function read(bytes: Bytes, format: DataFormat | undefined = "xlsx"): Promise<Array<Table>> {
+async function read(
+	bytes: Bytes,
+	reading: Reading = { format: "spreadsheet" },
+): Promise<Array<Table>> {
 	vi.stubGlobal("fetch", async () => await Promise.resolve(new Response(bytes)));
-	const { tables } = await readFile([{ url: "https://x.org/y" }], format);
+	const { tables } = await readFile([{ url: "https://x.org/y" }], reading);
 	return tables;
 }
 
-async function readOne(sheet: FakeSheet, format?: DataFormat, properties?: string): Promise<Table> {
+async function readOne(sheet: FakeSheet, reading?: Reading, properties?: string): Promise<Table> {
 	const [table = { columns: [], rows: [] }] = await read(
 		await workbook({ Data: sheet }, properties),
-		format,
+		reading,
 	);
 	return table;
 }
@@ -133,7 +91,11 @@ afterEach(() => {
 });
 
 async function cells(xml: string, properties?: string): Promise<Array<Cell> | undefined> {
-	const { rows } = await readOne({ xml: `<row r="1">${xml}</row>` }, "xlsx-whole", properties);
+	const { rows } = await readOne(
+		{ xml: `<row r="1">${xml}</row>` },
+		{ isWholeSheet: true },
+		properties,
+	);
 	return rows[0];
 }
 
@@ -292,7 +254,7 @@ describe("Excel sheets", () => {
 
 	it("shows the whole sheet when asked", async () => {
 		const rows = [["Homes by band"], [], ...PLAIN];
-		expect(await readOne({ rows }, "xlsx-whole")).toMatchObject({
+		expect(await readOne({ rows }, { isWholeSheet: true })).toMatchObject({
 			columns: ["A", "B", "C"],
 			rows,
 			sheet: { shows: "whole" },
@@ -302,8 +264,8 @@ describe("Excel sheets", () => {
 
 describe("Excel files", () => {
 	it("knows them by name, or by what is in them", async () => {
-		expect(formatOf("a/b.XLSX")).toBe("xlsx");
-		expect(formatOf("b.xlsm")).toBe("xlsx");
+		expect(formatOf("a/b.XLSX")).toBe("spreadsheet");
+		expect(formatOf("b.xlsm")).toBe("spreadsheet");
 		vi.stubGlobal("fetch", async () => new Response(await workbook({ Data: { rows: PLAIN } })));
 		const { tables } = await readFile([{ url: "https://x.org/export" }]);
 		expect(tables[0]?.columns).toEqual(PLAIN[0]);
@@ -332,9 +294,6 @@ describe("Excel files", () => {
 		const view = parseView("?tab=Data&wholeSheet=true");
 		expect(view.isWholeSheet).toBe(true);
 		expect(viewQuery(view)).toBe("?tab=Data&wholeSheet=true");
-		expect(formatFor("xlsx", view)).toBe("xlsx-whole");
-		expect(formatFor(undefined, view)).toBe("xlsx-whole");
-		expect(formatFor("csv", view)).toBe("csv");
-		expect(formatFor("xlsx", parseView(""))).toBe("xlsx");
+		expect(readingFor("spreadsheet", view)).toEqual({ format: "spreadsheet", isWholeSheet: true });
 	});
 });

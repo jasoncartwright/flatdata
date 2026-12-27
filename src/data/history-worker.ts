@@ -3,10 +3,9 @@
  * first so that the table stays quick while this one works.
  */
 import { compareTables } from "./compare.ts";
-import type { DataFormat } from "./format.ts";
 import { findRow, toDifference } from "./history.ts";
 import type { HistoryReply, HistoryRequest } from "./history.ts";
-import type { FileRequest } from "./protocol.ts";
+import type { FileRequest, Reading } from "./protocol.ts";
 import { LoadError } from "./load-error.ts";
 import { readFile } from "./read.ts";
 import type { Table } from "./tables.ts";
@@ -14,8 +13,10 @@ import type { Table } from "./tables.ts";
 const MAX_KEPT = 12;
 const MAX_KEPT_BYTES = 40 * 1024 * 1024;
 
+type Kept = Pick<Awaited<ReturnType<typeof readFile>>, "tables" | "unzippedBytes">;
+
 /** Versions never change, so the last few read are kept. */
-const kept = new Map<string, ReturnType<typeof readFile>>();
+const kept = new Map<string, Promise<Kept>>();
 const sizes = new Map<string, number>();
 
 function dropOldest(): void {
@@ -32,13 +33,18 @@ function dropOldest(): void {
 	}
 }
 
+async function readVersion(files: Array<FileRequest>, reading: Reading): Promise<Kept> {
+	const { tables, unzippedBytes } = await readFile(files, reading, undefined, true);
+	return { tables, unzippedBytes };
+}
+
 async function readTable(
 	files: Array<FileRequest>,
 	tab: string | undefined,
-	format: DataFormat | undefined,
+	how: Reading,
 ): Promise<Table> {
 	const url = files[0]?.url ?? "";
-	const reading = kept.get(url) ?? readFile(files, format, undefined, true);
+	const reading = kept.get(url) ?? readVersion(files, how);
 	// Putting it back at the end marks it as the most recent.
 	kept.delete(url);
 	kept.set(url, reading);
@@ -57,17 +63,17 @@ async function readTable(
 }
 
 async function answer(request: HistoryRequest): Promise<HistoryReply> {
-	const { id, tab, format } = request;
+	const { id, tab, reading } = request;
 	if (request.type === "row") {
-		const table = await readTable(request.files, tab, format);
+		const table = await readTable(request.files, tab, reading);
 		// A version without this list has nothing to say about how rows were told apart.
 		const row =
 			table.columns.length === 0 ? { kind: "absent" as const } : findRow(table, request.key);
 		return { type: "row", id, row };
 	}
 	const [before, after] = await Promise.all([
-		readTable(request.before, tab, format),
-		readTable(request.after, tab, format),
+		readTable(request.before, tab, reading),
+		readTable(request.after, tab, reading),
 	]);
 	const difference = toDifference(compareTables(before, after, request.matchBy));
 	return { type: "difference", id, difference };

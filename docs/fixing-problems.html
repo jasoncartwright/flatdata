@@ -59,7 +59,7 @@
 			</p>
 			<h2 id="too-large">File too large</h2>
 			<p>
-				Flat Data opens files up to 100 MB. A gzipped file can be a small download and still be
+				Flat Data opens files up to 100 MB. A zipped file can be a small download and still be
 				bigger than that once it's unzipped. Flat Data can usually open
 				<a href="/docs/opening-files#big-parquet">the start of a bigger Parquet file</a>, but not if
 				its rows aren't divided into groups.
@@ -73,6 +73,16 @@
 			<p>
 				What's in the file doesn't match its type, such as a file named <code>.json</code> that
 				isn't valid JSON.
+			</p>
+			<h2 id="locked">This file has a password</h2>
+			<p>
+				Flat Data can't open files that are locked. If you know the password, unlock the file, then
+				<a href="/docs/opening-files#your-files">open it from your device</a>.
+			</p>
+			<h2 id="nothing-in-zip">No data files in this zip file</h2>
+			<p>
+				None of the files in it are <a href="/docs/opening-files#formats">types that open here</a>.
+				Zip files inside other zip files don't count.
 			</p>
 			<h2 id="lfs">File is in Git LFS</h2>
 			<p>The repository only holds a pointer to this file, and Flat Data can't follow those yet.</p>

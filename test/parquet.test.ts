@@ -50,7 +50,7 @@ async function read(
 	needsAll = false,
 ): Promise<Table> {
 	bytes = decode(file);
-	const { tables } = await readFile([{ url: "https://x.org/y" }], format, undefined, needsAll);
+	const { tables } = await readFile([{ url: "https://x.org/y" }], { format }, undefined, needsAll);
 	const [table = { columns: [], rows: [] }] = tables;
 	return table;
 }
