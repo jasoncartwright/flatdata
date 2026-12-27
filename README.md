@@ -219,7 +219,7 @@ npm run test:browser
 
 `npm run test:browser` builds the site and uses it in Chromium, Firefox and WebKit, with made-up
 answers in place of the sites that data comes from. Get the browsers first with
-`npx playwright install --with-deps`. Add `-- --project chromium` to use only one. Deploys don't run
+`npx playwright install --with-deps`. Add `-- --project=chromium` to use only one. Deploys don't run
 these tests, but pull requests do.
 
 ## Deploying

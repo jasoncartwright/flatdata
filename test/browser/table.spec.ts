@@ -101,6 +101,16 @@ test.describe("the table", () => {
 		await expect(heading(page, "town")).toBeInViewport();
 	});
 
+	test("opens a column's menu from the arrow beside its name", async ({ page }) => {
+		// The arrow is drawn over the button, and once took the clicks meant for it.
+		await page.goto(PLACES);
+		const box = page.locator(".heading").filter({ has: heading(page, "people") });
+		await box.hover();
+		const { width, height } = (await box.boundingBox()) ?? { width: 0, height: 0 };
+		await box.click({ position: { x: width - 8, y: height / 2 } });
+		await expect(page.getByRole("dialog", { name: "people" })).toBeVisible();
+	});
+
 	test("sums up a column, and filters by one of its values", async ({ page }) => {
 		await page.goto(PLACES);
 		await heading(page, "country").click();
