@@ -105,5 +105,6 @@ To put an "Open in Flat Data" badge in a README, link the image `https://flatdat
 - [Food banks in Wales, by name](https://flatdata.app/github.com/givefood/data/foodbanks.csv?sort=name,asc&filters=country%3D%253DWales)
 - [Food banks added, removed or changed in the last update](https://flatdata.app/github.com/givefood/data/foodbanks.csv?compare=previous)
 - [A map of food banks in Scotland](https://flatdata.app/github.com/givefood/data/foodbanks.csv?filters=country%3D%253DScotland&map=)
+- [Famous paintings, with pictures](https://flatdata.app/openaccess-api.clevelandart.org/api/artworks/?type=Painting&highlight=1&has_image=1&fields=tombstone,images&pictures=images.web.url&stickyColumnName=images.web.url)
 - [Retracted scientific papers that mention vaccines](https://flatdata.app/gitlab.com/crossref/retraction-watch-data/retraction_watch.csv?q=Vaccines)
 - [Life expectancy since 2000, longest first](https://flatdata.app/ourworldindata.org/grapher/life-expectancy.csv?filters=Year%3D2000,&sort=Life%20expectancy,desc)
