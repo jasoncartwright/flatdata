@@ -149,6 +149,23 @@ body:has(.docs) {
 	white-space: nowrap;
 }
 
+/* What each source can do, coloured in as well as said. */
+.docs .support :is(th, td):not(:first-child) {
+	padding-inline: 12px;
+}
+
+.support .yes {
+	background: var(--added);
+}
+
+.support .partly {
+	background: var(--partly);
+}
+
+.support .no {
+	background: var(--removed);
+}
+
 .docs thead th {
 	color: var(--quiet);
 	font-size: 14px;

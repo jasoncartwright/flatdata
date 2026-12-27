@@ -22,6 +22,8 @@
 	--removed-ink: light-dark(#a3271b, #ffaba1);
 	--changed: light-dark(#dce9fb, #1c3558);
 	--changed-ink: light-dark(#1f4f96, #a5c8ff);
+	/* What works only in part, beside the green and red above. */
+	--partly: light-dark(#fdf0c2, #453a14);
 	--bar: light-dark(#d3dae6, #333b4a);
 	--bar-shown: light-dark(#4a7bdc, #6b98ee);
 	--accent: var(--link);
