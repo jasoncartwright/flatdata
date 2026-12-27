@@ -21,6 +21,8 @@ export interface Places {
 }
 
 const SAMPLE = 500;
+/** With fewer rows than this to go by, every row is read to find more. */
+const MIN_SAMPLE = 100;
 const SHAPES = new Set([
 	"Point",
 	"MultiPoint",
@@ -152,6 +154,23 @@ function readSingle(cell: Cell | undefined, isLngFirst: boolean): Geometry | und
 }
 
 function sampleOf({ rows }: Table, hasValue: (row: Array<Cell>) => boolean): Array<Array<Cell>> {
+	// Reading every row of a long file for each of its columns is slow. So this looks in evenly
+	// spaced parts of it, and takes the first row in each that has a value.
+	const gap = Math.max(1, Math.floor(rows.length / SAMPLE));
+	const found: Array<Array<Cell>> = [];
+	for (let start = 0; start < rows.length; start += gap) {
+		const end = Math.min(start + gap, rows.length);
+		for (let at = start; at < end; at += 1) {
+			const row = rows[at];
+			if (row && hasValue(row)) {
+				found.push(row);
+				break;
+			}
+		}
+	}
+	if (gap === 1 || found.length >= MIN_SAMPLE) {
+		return found;
+	}
 	const filled = rows.filter(hasValue);
 	const step = Math.max(1, Math.floor(filled.length / SAMPLE));
 	return filled.filter((_, index) => index % step === 0);

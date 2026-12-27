@@ -166,6 +166,26 @@ describe("columns", () => {
 	const order = (view: Partial<Parameters<typeof arrange>[2]>): Array<number> =>
 		arrange(table, columns, { filters: {}, ...view });
 
+	it("needs every value to fit the type", () => {
+		expect(typesOf("a,b,c,d\n1,2024-01-01,,\n2024-01-01,1,5,\n,2,,")).toEqual([
+			"text",
+			"text",
+			"number",
+			"text",
+		]);
+	});
+
+	it("keeps rows that sort the same in the order they came", () => {
+		const names = readTables("name\nbob\nAnn\nBob\nann\nitem 10\nitem 9", "csv")[0];
+		if (!names) {
+			throw new Error("There should be a table");
+		}
+		const sort = (descending: boolean): Array<number> =>
+			arrange(names, describeColumns(names), { sort: { column: "name", descending }, filters: {} });
+		expect(sort(false)).toEqual([1, 3, 0, 2, 5, 4]);
+		expect(sort(true)).toEqual([4, 5, 0, 2, 1, 3]);
+	});
+
 	it("sorts, with empty cells always last", () => {
 		expect(order({ sort: { column: "n", descending: false } })).toEqual([3, 0, 2, 1]);
 		expect(order({ sort: { column: "n", descending: true } })).toEqual([2, 0, 3, 1]);
