@@ -316,6 +316,14 @@ export function hideValue(filter: string, value: string): string {
 		: exactFilter(others);
 }
 
+/** Takes one value out of those a filter names, whether it shows or hides them. */
+export function dropValue(filter: string, value: string): string {
+	const { main, hidden } = splitHidden(filter);
+	const isOther = (other: string): boolean => other !== value;
+	const wanted = exactValues(main);
+	return wanted ? exactFilter(wanted.filter(isOther)) : joinHidden(main, hidden.filter(isOther));
+}
+
 /** Whether a value can be named in a filter. */
 export function isNameable(value: string): boolean {
 	return value.length <= MAX_CHOICE_LENGTH && !value.includes("\n");

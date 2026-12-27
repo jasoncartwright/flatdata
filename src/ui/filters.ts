@@ -1,5 +1,6 @@
 /** The filter under each column's heading. */
 import {
+	dropValue,
 	exactFilter,
 	exactValues,
 	joinHidden,
@@ -185,6 +186,8 @@ export interface FilterPart {
 	title: string;
 	/** The filter without this part. */
 	rest: string;
+	/** Set when it stands for several values, which can each be taken out. */
+	list?: { values: Array<string>; isHiding: boolean };
 }
 
 /** Splits a filter into the parts that can be taken off one at a time. */
@@ -193,7 +196,13 @@ export function filterParts(column: Column, filter: string): Array<FilterPart> {
 	const parts: Array<FilterPart> = [];
 	if (main !== "") {
 		const wording = describeFilter(column, main);
-		parts.push({ wording, title: wording.join(""), rest: joinHidden("", hidden) });
+		const values = exactValues(main) ?? [];
+		parts.push({
+			wording,
+			title: wording.join(""),
+			rest: joinHidden("", hidden),
+			list: values.length > 1 ? { values, isHiding: false } : undefined,
+		});
 	}
 	const start = `${column.name}: not `;
 	if (hidden.length > MAX_HIDDEN_PARTS) {
@@ -203,6 +212,7 @@ export function filterParts(column: Column, filter: string): Array<FilterPart> {
 				wording: [start, `${formatNumber(hidden.length)} values`],
 				title: start + hidden.map(nameOf).join(", "),
 				rest: main,
+				list: { values: hidden, isHiding: true },
 			},
 		];
 	}
@@ -210,13 +220,50 @@ export function filterParts(column: Column, filter: string): Array<FilterPart> {
 		parts.push({
 			wording: [start, nameOf(value)],
 			title: start + nameOf(value),
-			rest: joinHidden(
-				main,
-				hidden.filter((other) => other !== value),
-			),
+			rest: dropValue(filter, value),
 		});
 	}
 	return parts;
+}
+
+/** Lists the values that a label stands for. Choosing one takes it out, and leaves the list open. */
+export function valueList(
+	{ values, isHiding }: NonNullable<FilterPart["list"]>,
+	drop: (value: string) => void,
+	dropAll: () => void,
+): Array<HTMLElement> {
+	const items = values.map((value) => {
+		const item = h(
+			"button",
+			{
+				type: "button",
+				class: "menu-item",
+				"aria-label": `${isHiding ? "Stop hiding" : "Take out"} ${nameOf(value)}`,
+			},
+			h("span", { class: "menu-value" }, nameOf(value)),
+			h("span", { class: "menu-count" }, "✕"),
+		);
+		item.addEventListener("click", () => {
+			const at = items.indexOf(item);
+			items.splice(at, 1);
+			if (items.length === 0) {
+				dropAll();
+				return;
+			}
+			// The keyboard carries on from the value that takes its place.
+			(items[at] ?? items[at - 1])?.focus();
+			item.remove();
+			drop(value);
+		});
+		return item;
+	});
+	const all = h(
+		"button",
+		{ type: "button", class: "menu-item" },
+		isHiding ? "Stop hiding all of them" : "Show every value",
+	);
+	all.addEventListener("click", dropAll);
+	return [h("div", { class: "menu-scroll" }, ...items), h("hr", {}), all];
 }
 
 /** Chooses whether the ticked values are the ones to show or the ones to hide. */
