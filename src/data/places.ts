@@ -47,9 +47,12 @@ const WKT =
 	/^(?:SRID=\d+;)?\s*(?<type>(?:MULTI)?(?:POINT|LINESTRING|POLYGON))\s*(?:ZM|Z|M)?\s*(?<body>\([\d\s.,()e+-]+\))$/iu;
 const WKT_TYPES = new Map([...SHAPES].map((type) => [type.toUpperCase(), type]));
 
+/** Shapes cut in two where the date changes are often a rounding error past it. */
+const MAX_LNG = 180.0001;
+
 /** 0,0 is in the sea off Ghana, and nearly always means that nobody filled it in. */
 function isPlace(lng: number, lat: number): boolean {
-	return Math.abs(lng) <= 180 && Math.abs(lat) <= 90 && (lng !== 0 || lat !== 0);
+	return Math.abs(lng) <= MAX_LNG && Math.abs(lat) <= 90 && (lng !== 0 || lat !== 0);
 }
 
 function pointAt(lng: number, lat: number): Geometry | undefined {

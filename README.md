@@ -2,8 +2,8 @@
 
 See any data file as a table: [flatdata.app](https://flatdata.app)
 
-Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet, Excel or
-OpenDocument (`.ods`) file. It can be gzipped, such as `data.csv.gz`, or inside a zip file:
+Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet, Excel,
+OpenDocument (`.ods`), KML or GPX file. It can be gzipped, such as `data.csv.gz`, or inside a zip file:
 
 - `flatdata.app/example.com/data.csv`
 - `flatdata.app/github.com/givefood/data/foodbanks.csv`
@@ -146,6 +146,19 @@ kind it is. There is no library.
 - Dates and times are shown in the same way as in other files, whatever format the sheet uses. Numbers are shown without
   theirs, so 5% is 0.05.
 - The 100 MB limit is for the XML once unzipped.
+
+### KML and GPX files
+
+`src/data/xml.ts` goes through the XML, as background threads have no parser for it, and hands each place to
+`src/data/kml.ts` or `src/data/gpx.ts` as it ends. Shapes go in the same two columns as those in GeoJSON.
+
+- Many KML files, such as those from ArcGIS, only have their data in an HTML table in each description. Rows of two
+  cells become columns, if most descriptions have the same names in them. Other HTML becomes plain text.
+- `folder` leaves out the folders that everything is in.
+- Shapes made of several kinds keep the kind that says most: areas, then lines, then points.
+- A KMZ file is a KML file in a zip file. The first one that isn't in a folder is opened.
+- GPX files open on the first kind of thing they have more than one of. So a file with a single track, as most
+  activities are, opens on the points along it.
 
 ### Parquet files
 

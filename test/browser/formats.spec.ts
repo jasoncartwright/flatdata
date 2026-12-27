@@ -72,6 +72,27 @@ test("finds the headings of a CSV file below its title", async ({ page, web }) =
 	await expect(summaryOf(page)).toHaveText("3 rows");
 });
 
+function markAt(name: string, lng: number): string {
+	return `<Placemark><name>${name}</name><Point><coordinates>${String(lng)},51.5,0</coordinates></Point></Placemark>`;
+}
+
+test("opens a GPX file on the points of its track", async ({ page, web }) => {
+	const points = [60, 90, 120].map(
+		(hr) => `<trkpt lat="51.5" lon="0.1"><extensions><hr>${String(hr)}</hr></extensions></trkpt>`,
+	);
+	web.put(
+		"https://example.com/x.gpx",
+		`<gpx><trk><name>Run</name><trkseg>${points.join("")}</trkseg></trk></gpx>`,
+	);
+	await page.goto("/example.com/x.gpx");
+	await expect(summaryOf(page)).toHaveText("3 rows");
+	await expectColumn(page, 3, ["60", "90", "120"]);
+	await page.getByRole("button", { name: "Tracks" }).click();
+	await expect(summaryOf(page)).toHaveText("1 row");
+	expect(shownAddress(page)).toBe("/example.com/x.gpx?tab=Tracks");
+	await expectColumn(page, 1, ["Run"]);
+});
+
 test("shows links as pictures, and those that fail as links", async ({ page, web }) => {
 	web.put("https://example.com/x.csv", {
 		body: "name,photo\nGood,https://img.example/good.png\nBad,https://img.example/bad.png",
@@ -157,6 +178,23 @@ test.describe("the map", () => {
 			page.getByText("This browser can't show the map, as it needs WebGL."),
 		).toBeVisible();
 		await expect(rowAt(page, 1)).toContainText("Middle");
+	});
+
+	test("shows the places in a KMZ file", async ({ page, web }) => {
+		putStops(web);
+		const xml = `<kml>${markAt("Middle", 0)}${markAt("East", 1)}${markAt("West", -1)}</kml>`;
+		web.put("https://example.com/x.kmz", { body: Buffer.from(await zip({ "doc.kml": xml })) });
+		await page.goto("/example.com/x.kmz?map=");
+		await expect(summaryOf(page)).toHaveText("3 rows");
+		const map = page.getByRole("region", { name: "Map of these rows" });
+		await expect(map.getByRole("button", { name: "latitude, longitude" })).toBeVisible();
+		await expect(map.locator(".map-notice")).toHaveText("");
+		await expect
+			.poll(async () => {
+				await map.locator("canvas").click();
+				return await map.locator(".map-card strong").allTextContents();
+			})
+			.toEqual(["Middle"]);
 	});
 
 	test("isn't offered for files without locations", async ({ page, web }) => {
