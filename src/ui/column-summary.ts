@@ -130,19 +130,24 @@ export function fillNote(
 	chart.replaceChildren(h("span", { title: text }, text));
 }
 
+/** The percentage goes first, so that counts line up with the other figures. */
+function shareAndCount(count: number, whole: number): Array<string | HTMLElement> {
+	return [
+		h("span", { class: "share" }, formatShare(count, whole)),
+		// Keeps the two apart when read aloud or copied.
+		" ",
+		h("span", { class: "share-count" }, formatNumber(count)),
+	];
+}
+
 export function showSummary(
 	{ name, type }: Column,
 	{ filled, empty, distinct, common, range }: Summary,
 	setFilter: (value: string) => void,
 ): void {
-	const figures: Array<[string, string]> = [
+	const figures: Array<[string, ...Array<string | HTMLElement>]> = [
 		["Rows with a value", formatNumber(filled)],
-		[
-			"Empty rows",
-			empty === 0
-				? formatNumber(empty)
-				: `${formatNumber(empty)} · ${formatShare(empty, filled + empty)}`,
-		],
+		["Empty rows", ...(empty === 0 ? ["0"] : shareAndCount(empty, filled + empty))],
 		["Different values", formatNumber(distinct)],
 	];
 	if (range) {
@@ -164,11 +169,7 @@ export function showSummary(
 			"button",
 			{ type: "button", title: "Show only these rows" },
 			h("span", { class: "common-value" }, value),
-			h(
-				"span",
-				{ class: "common-count" },
-				`${formatNumber(count)} · ${formatShare(count, filled)}`,
-			),
+			h("span", { class: "common-count" }, ...shareAndCount(count, filled)),
 		);
 		const share = h("span", { class: "common-bar" });
 		share.style.setProperty("--share", String(count / filled));
@@ -180,17 +181,17 @@ export function showSummary(
 		return h("li", {}, button);
 	});
 	const hasRepeats = most > 1;
-	showPanel(
-		name,
-		[],
+	const panel = h(
+		"div",
+		{},
 		h(
 			"table",
 			{ class: "figures" },
 			h(
 				"tbody",
 				{},
-				...figures.map(([label, value]) =>
-					h("tr", {}, h("th", { scope: "row" }, label), h("td", {}, value)),
+				...figures.map(([label, ...value]) =>
+					h("tr", {}, h("th", { scope: "row" }, label), h("td", {}, ...value)),
 				),
 			),
 		),
@@ -201,4 +202,8 @@ export function showSummary(
 				]
 			: []),
 	);
+	// Every count gets the width of the longest, so that the percentages line up too.
+	const longest = Math.max(formatNumber(empty).length, formatNumber(most).length);
+	panel.style.setProperty("--count-width", `${String(longest)}ch`);
+	showPanel(name, [], panel);
 }
