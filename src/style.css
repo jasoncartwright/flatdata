@@ -983,7 +983,13 @@ mark {
 	background: var(--hover);
 }
 
+.chip.is-filter strong {
+	color: var(--ink);
+	font-weight: 650;
+}
+
 .chip.is-filter span {
+	color: var(--quiet);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

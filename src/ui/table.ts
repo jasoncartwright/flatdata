@@ -597,7 +597,7 @@ export function createTable({
 
 	const drawFilterChips = (): number => {
 		const chips = columns.flatMap((column) =>
-			filterParts(column, filterOf(column.name)).map(({ text, title, rest }) => {
+			filterParts(column, filterOf(column.name)).map(({ wording: [does, value], title, rest }) => {
 				const chip = h(
 					"button",
 					{
@@ -606,7 +606,7 @@ export function createTable({
 						title,
 						"aria-label": `Remove filter: ${title}`,
 					},
-					h("span", {}, text),
+					h("span", {}, does, h("strong", {}, value)),
 					" ✕",
 				);
 				chip.addEventListener("click", () => {
