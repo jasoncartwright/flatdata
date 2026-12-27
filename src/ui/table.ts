@@ -207,7 +207,8 @@ export function createTable({
 	});
 	const mapButton = h("button", { type: "button", class: "map-button" }, "Map");
 	const clearButton = h("button", { type: "button", class: "link-button" }, "Clear filters");
-	const filterChips = h("span", { class: "chips" });
+	// Safari stops calling it a list once it has no bullets, unless it is told.
+	const filterChips = h("ul", { class: "chips", role: "list", "aria-label": "Filters" });
 	const newColumns = new Set(comparison?.addedColumns);
 	const charted = new Set<number>();
 	const download = downloadButton((format) => {
@@ -243,7 +244,7 @@ export function createTable({
 		"div",
 		{ class: comparison ? "table is-compared" : "table" },
 		h(
-			"div",
+			"search",
 			{ class: "strip" },
 			search.element,
 			mapButton,
@@ -715,7 +716,7 @@ export function createTable({
 				return chip;
 			}),
 		);
-		filterChips.replaceChildren(...chips);
+		filterChips.replaceChildren(...chips.map((chip) => h("li", {}, chip)));
 		filterChips.hidden = chips.length === 0;
 		return chips.length;
 	};

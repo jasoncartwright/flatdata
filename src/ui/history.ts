@@ -9,7 +9,7 @@ import { checkEach, findNextChange, preferPages } from "../data/trace.ts";
 import type { Place, Version } from "../sources/source.ts";
 import { PREVIOUS, viewQuery } from "../view.ts";
 import type { View } from "../view.ts";
-import { formatBytes, formatCount, formatDate, formatNumber, h, linked } from "./dom.ts";
+import { formatBytes, formatCount, formatDate, formatNumber, h, linked, timeTag } from "./dom.ts";
 import { listMessage, loadMessage } from "./messages.ts";
 import { isShowing, showPanel } from "./panel.ts";
 import type { Note, Notes } from "./picker-list.ts";
@@ -396,7 +396,11 @@ export function createHistory({
 				h(
 					"li",
 					{},
-					h("a", { href: address, title: "See this version" }, formatDate(version.date)),
+					h(
+						"a",
+						{ href: address, title: "See this version" },
+						timeTag(version.date, formatDate(version.date)),
+					),
 					...describeChange(after.row, before?.row, column),
 				),
 			);

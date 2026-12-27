@@ -11,7 +11,7 @@ import { getToken } from "../sources/tokens.ts";
 import { accessButton } from "./access.ts";
 import { topBar } from "./bar.ts";
 import { changesStrip } from "./changes.ts";
-import { formatCount, formatDate, formatNumber, formatSizeChange, h } from "./dom.ts";
+import { formatCount, formatDate, formatNumber, formatSizeChange, h, timeTag } from "./dom.ts";
 import { showEmbed } from "./embed-dialog.ts";
 import { createHistory } from "./history.ts";
 import { createLoading } from "./loading.ts";
@@ -45,7 +45,7 @@ function partStrips({ rowCount, totalRows, leftOut = [] }: TabInfo): Array<HTMLE
 /** Which version this is, and where Flat's Action fetched it from. */
 function versionStrip({ date, message, sizeChange, source }: Version): HTMLElement {
 	const parts = [
-		h("span", {}, `Version from ${formatDate(date)}`),
+		h("span", {}, "Version from ", timeTag(date, formatDate(date))),
 		h("span", { class: "version-message" }, message),
 		...(sizeChange === undefined ? [] : [h("span", {}, formatSizeChange(sizeChange))]),
 		...(source === undefined
@@ -151,7 +151,7 @@ export function renderFile(
 	};
 
 	/** The version to compare with, once it is known, and how to describe it. */
-	let target: { id: string; since: string } | undefined;
+	let target: { id: string; since: Node | string } | undefined;
 
 	const requestComparison = (): void => {
 		if (target) {
@@ -318,7 +318,10 @@ export function renderFile(
 		}
 		if (compare === PREVIOUS) {
 			const { previous } = found;
-			target = previous && { id: previous.id, since: formatDate(previous.date) };
+			target = previous && {
+				id: previous.id,
+				since: timeTag(previous.date, formatDate(previous.date)),
+			};
 			if (previous) {
 				bar.setCompareDate(previous.date);
 			} else {
@@ -328,7 +331,7 @@ export function renderFile(
 			target = { id: compare, since: "that version" };
 			const { current: other } = await find(compare);
 			if (other) {
-				target.since = formatDate(other.date);
+				target.since = timeTag(other.date, formatDate(other.date));
 				bar.setCompareDate(other.date);
 			}
 		}

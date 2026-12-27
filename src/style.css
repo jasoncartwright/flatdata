@@ -23,6 +23,7 @@
 	--bar-shown: light-dark(#4a7bdc, #6b98ee);
 	--accent: var(--link);
 	--gutter: 64px;
+	--corner: 1;
 	--mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 	font:
 		15px/1.5 system-ui,
@@ -33,6 +34,22 @@
 
 * {
 	box-sizing: border-box;
+}
+
+/*
+ * A squircle cuts less off a corner than a circle of the same radius, so its radius is larger to look
+ * as soft. Browsers without corner-shape keep plain round corners.
+ */
+@supports (corner-shape: squircle) {
+	:root {
+		--corner: 1.8;
+	}
+
+	*,
+	::before,
+	::after {
+		corner-shape: squircle;
+	}
 }
 
 [hidden] {
@@ -55,6 +72,13 @@ dd {
 
 ul {
 	list-style: none;
+}
+
+fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
 }
 
 a {
@@ -80,7 +104,7 @@ button {
 	display: inline-block;
 	padding: 6px 14px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	color: var(--ink);
 	text-decoration: none;
@@ -152,7 +176,7 @@ a.button:hover {
 	margin-top: 28px;
 	padding: 6px 6px 6px 16px;
 	border: 2px solid var(--field-line);
-	border-radius: 10px;
+	border-radius: calc(10px * var(--corner));
 	background: var(--field);
 	font: 16px/1.4 var(--mono);
 }
@@ -467,7 +491,7 @@ a.button:hover {
 	height: 8px;
 	margin: 8px 0;
 	border: 0;
-	border-radius: 4px;
+	border-radius: calc(4px * var(--corner));
 	appearance: none;
 	background: var(--line);
 }
@@ -554,7 +578,7 @@ a.button:hover {
 	max-width: 100%;
 	padding: 5px 12px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	color: var(--ink);
 }
@@ -592,7 +616,7 @@ a.button:hover {
 /* Something other than the latest version, on its own. */
 .picker.is-set {
 	display: flex;
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--changed);
 }
 
@@ -610,7 +634,7 @@ a.button:hover {
 .picker-clear {
 	padding: 5px 12px 5px 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 }
 
 .picker-clear::before {
@@ -645,7 +669,7 @@ a.button:hover {
 	width: min(480px, calc(100vw - 32px));
 	max-height: min(520px, 74dvh);
 	border: 1px solid var(--line);
-	border-radius: 12px;
+	border-radius: calc(12px * var(--corner));
 	background: var(--page);
 	box-shadow:
 		0 12px 36px rgb(0 0 0 / 18%),
@@ -678,7 +702,7 @@ a.button:hover {
 .search-button {
 	padding: 8px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: none;
 	color: var(--quiet);
 }
@@ -703,7 +727,7 @@ a.button:hover {
 	margin: 8px 8px 4px;
 	padding: 7px 10px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 }
 
@@ -730,7 +754,7 @@ a.button:hover {
 	align-items: center;
 	gap: 0 12px;
 	padding: 6px 10px;
-	border-radius: 7px;
+	border-radius: calc(7px * var(--corner));
 	cursor: pointer;
 	scroll-margin: 34px 0 8px;
 }
@@ -822,7 +846,7 @@ a.button:hover {
 .count {
 	flex: none;
 	padding: 0 7px;
-	border-radius: 5px;
+	border-radius: calc(5px * var(--corner));
 	font-size: 13px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
@@ -920,7 +944,7 @@ a.button:hover {
 .tabs button {
 	padding: 4px 12px;
 	border: 1px solid var(--line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: none;
 	white-space: nowrap;
 }
@@ -974,13 +998,13 @@ a.button:hover {
 	width: min(320px, 100%);
 	padding: 5px 10px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	color: var(--ink);
 }
 
 mark {
-	border-radius: 2px;
+	border-radius: calc(2px * var(--corner));
 	background: var(--changed);
 	box-shadow: 0 0 0 1px var(--accent);
 	color: inherit;
@@ -1016,7 +1040,7 @@ mark {
 .chip {
 	padding: 2px 10px;
 	border: 1px solid transparent;
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 }
 
 .chip:disabled {
@@ -1099,7 +1123,7 @@ mark {
 	max-width: 260px;
 	padding: 2px 6px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	color: var(--ink);
 	font: inherit;
@@ -1290,7 +1314,7 @@ del {
 /* Many are white or black shapes with nothing behind them. Both can be seen on a mid grey. */
 .picture {
 	max-width: 100%;
-	border-radius: 3px;
+	border-radius: calc(3px * var(--corner));
 	background: #8d949e;
 }
 
@@ -1344,7 +1368,7 @@ del {
 	display: flex;
 	align-items: center;
 	gap: 2px;
-	border-radius: 4px;
+	border-radius: calc(4px * var(--corner));
 }
 
 .heading:has(.column-name:is(:hover, [aria-expanded="true"])) {
@@ -1356,7 +1380,7 @@ del {
 	min-width: 0;
 	padding: 2px 4px;
 	border: 0;
-	border-radius: 4px;
+	border-radius: calc(4px * var(--corner));
 	background: none;
 	overflow: hidden;
 	font-weight: 650;
@@ -1454,7 +1478,7 @@ del {
 	width: 100%;
 	padding: 2px 20px 2px 6px;
 	border: 1px solid var(--line);
-	border-radius: 4px;
+	border-radius: calc(4px * var(--corner));
 	/* A small arrow, drawn from two triangles. */
 	background:
 		linear-gradient(45deg, transparent 50%, var(--quiet) 50%) calc(100% - 11px) 55% / 4px 4px
@@ -1490,7 +1514,7 @@ del {
 	margin: 0;
 	padding: 6px;
 	border: 1px solid var(--field-line);
-	border-radius: 8px;
+	border-radius: calc(8px * var(--corner));
 	background: var(--page);
 	box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
 	color: var(--ink);
@@ -1504,7 +1528,7 @@ del {
 	width: 100%;
 	padding: 5px 8px;
 	border: 0;
-	border-radius: 5px;
+	border-radius: calc(5px * var(--corner));
 	background: none;
 	text-align: left;
 	cursor: pointer;
@@ -1584,7 +1608,7 @@ input[type="checkbox"] {
 	min-width: 0;
 	padding: 2px 6px;
 	border: 1px solid var(--line);
-	border-radius: 4px;
+	border-radius: calc(4px * var(--corner));
 	background: var(--field);
 	font-size: 13px;
 }
@@ -1645,7 +1669,7 @@ input[type="checkbox"] {
 .map-button {
 	padding: 4px 14px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	color: var(--ink);
 }
@@ -1682,7 +1706,7 @@ input[type="checkbox"] {
 
 .map-info span {
 	padding: 2px 10px;
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--page);
 }
 
@@ -1717,7 +1741,7 @@ input[type="checkbox"] {
 	width: 200px;
 	padding: 4px 6px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	color: var(--ink);
 	font: inherit;
@@ -1725,7 +1749,7 @@ input[type="checkbox"] {
 
 .map .maplibregl-popup-content {
 	padding: 12px 14px;
-	border-radius: 10px;
+	border-radius: calc(10px * var(--corner));
 	background: var(--page);
 	box-shadow: 0 8px 28px rgb(0 0 0 / 24%);
 	color: var(--ink);
@@ -1737,7 +1761,7 @@ input[type="checkbox"] {
 .map .maplibregl-popup-close-button {
 	width: 28px;
 	height: 28px;
-	border-radius: 0 10px;
+	border-radius: 0 calc(10px * var(--corner));
 }
 
 .map .maplibregl-popup-anchor-top .maplibregl-popup-tip {
@@ -1795,7 +1819,7 @@ input[type="checkbox"] {
 .is-embed .page {
 	overflow: hidden;
 	border: 1px solid var(--line);
-	border-radius: 8px;
+	border-radius: calc(8px * var(--corner));
 	background: var(--page);
 }
 
@@ -1879,7 +1903,7 @@ input[type="checkbox"] {
 	max-height: none;
 	padding: 0;
 	border: 0;
-	border-radius: 12px;
+	border-radius: calc(12px * var(--corner));
 	background: var(--page);
 	color: var(--ink);
 }
@@ -1938,10 +1962,22 @@ input[type="checkbox"] {
 }
 
 .segments {
+	position: relative;
 	display: flex;
 	margin-bottom: 14px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
+}
+
+/* For screen readers. The choices speak for themselves to anyone who can see them. */
+.segments legend {
+	position: absolute;
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .segments label {
@@ -1966,7 +2002,7 @@ input[type="checkbox"] {
 .segments span {
 	display: block;
 	padding: 5px 8px;
-	border-radius: 5px;
+	border-radius: calc(5px * var(--corner));
 }
 
 .segments input:checked + span {
@@ -2005,7 +2041,7 @@ input[type="checkbox"] {
 .embed-field :is(input[type="number"], details) {
 	width: 100%;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	color: var(--ink);
 }
@@ -2048,7 +2084,7 @@ input[type="checkbox"] {
 	width: 100%;
 	padding: 10px 12px;
 	border: 1px solid var(--line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--panel);
 	color: var(--ink);
 	font: 12.5px/1.5 var(--mono);
@@ -2106,7 +2142,88 @@ input[type="checkbox"] {
 	align-self: start;
 }
 
+.icon-button {
+	flex: none;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: calc(6px * var(--corner));
+	background: none;
+	color: var(--quiet);
+}
+
+.icon-button::before {
+	content: "";
+	display: block;
+	width: 18px;
+	height: 18px;
+	margin: auto;
+	background: currentcolor;
+}
+
+.icon-button:is(.is-previous, .is-next)::before {
+	mask: url("/chevron.svg");
+}
+
+.icon-button.is-previous::before {
+	transform: scaleX(-1);
+}
+
+.icon-button.is-cross::before {
+	mask: url("/cross.svg");
+}
+
+.icon-button:hover:enabled {
+	background: var(--hover);
+	color: var(--ink);
+}
+
+.icon-button:disabled {
+	cursor: default;
+}
+
+/* The two arrows share a box. */
+.icon-button:is(.is-previous, .is-next) {
+	width: 37px;
+	border: 1px solid var(--field-line);
+	background: var(--field);
+	color: var(--ink);
+}
+
+.icon-button.is-previous {
+	border-right-color: var(--line);
+	border-radius: calc(6px * var(--corner)) 0 0 calc(6px * var(--corner));
+}
+
+.icon-button.is-next {
+	margin-left: -8px;
+	border-left: 0;
+	border-radius: 0 calc(6px * var(--corner)) calc(6px * var(--corner)) 0;
+}
+
+.icon-button:is(.is-previous, .is-next):hover:enabled {
+	background: var(--hover);
+}
+
+/* Fades only the arrow, so that the box stays whole. */
+.icon-button:disabled::before {
+	opacity: 0.35;
+}
+
+/* Keeps the outline above the other arrow. */
+.icon-button:focus-visible {
+	position: relative;
+	z-index: 1;
+}
+
+/* Lines the cross up with the text below it. */
+.details header .icon-button.is-cross {
+	margin-right: -8px;
+}
+
 .details h2 {
+	padding-top: 3px;
 	min-width: 0;
 	margin-right: auto;
 	overflow-wrap: anywhere;
@@ -2159,7 +2276,7 @@ input[type="checkbox"] {
 	margin-left: 4px;
 	padding: 0;
 	border: 0;
-	border-radius: 4px;
+	border-radius: calc(4px * var(--corner));
 	background: none;
 	color: var(--quiet);
 	vertical-align: middle;
@@ -2242,7 +2359,7 @@ input[type="checkbox"] {
 	width: 100%;
 	padding: 6px 8px 9px;
 	border: 0;
-	border-radius: 5px;
+	border-radius: calc(5px * var(--corner));
 	background: none;
 	text-align: left;
 	font-variant-numeric: tabular-nums;
@@ -2282,7 +2399,7 @@ input[type="checkbox"] {
 	width: calc((100% - 16px) * var(--share));
 	min-width: 2px;
 	height: 3px;
-	border-radius: 2px;
+	border-radius: calc(2px * var(--corner));
 	background: var(--bar-shown);
 }
 
@@ -2292,7 +2409,7 @@ input[type="checkbox"] {
 	width: min(520px, calc(100vw - 24px));
 	padding: 24px;
 	border: 1px solid var(--field-line);
-	border-radius: 12px;
+	border-radius: calc(12px * var(--corner));
 	background: var(--page);
 	color: var(--ink);
 }
@@ -2319,7 +2436,7 @@ input[type="checkbox"] {
 	margin-top: 4px;
 	padding: 8px 10px;
 	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	border-radius: calc(6px * var(--corner));
 	background: var(--field);
 	font-family: var(--mono);
 }
