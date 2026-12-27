@@ -13,6 +13,18 @@ function getDialog(): HTMLDialogElement {
 				created.close();
 			}
 		});
+		created.addEventListener("keydown", (event) => {
+			if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+				return;
+			}
+			const button = [...created.querySelectorAll("button")].find(
+				(one) => one.getAttribute("aria-keyshortcuts") === event.key,
+			);
+			if (button) {
+				event.preventDefault();
+				button.click();
+			}
+		});
 		created.addEventListener("close", () => {
 			stopPictures(created);
 		});
@@ -31,18 +43,31 @@ export function isShowing(element: Element): boolean {
 	return dialog?.open === true && dialog.contains(element);
 }
 
+/** A button that is only an icon, named by its label. A key can press it while the panel is open. */
+export function iconButton(icon: string, label: string, key?: string): HTMLButtonElement {
+	return h("button", {
+		type: "button",
+		class: `icon-button is-${icon}`,
+		title: label,
+		"aria-label": label,
+		"aria-keyshortcuts": key,
+	});
+}
+
+const nameOf = (element: Element): string | null =>
+	element.getAttribute("aria-label") ?? element.textContent;
+
 export function showPanel(
 	title: string,
 	actions: Array<HTMLButtonElement>,
 	...content: Array<Node>
 ): void {
 	const panel = getDialog();
-	const close = h("button", { type: "button", class: "button" }, "Close");
+	const close = iconButton("cross", "Close");
 	close.addEventListener("click", closePanel);
 
 	// Buttons are made again each time, so give the focus back to the one that had it.
-	const focused =
-		document.activeElement instanceof HTMLElement ? document.activeElement.textContent : undefined;
+	const focused = document.activeElement ? nameOf(document.activeElement) : undefined;
 	stopPictures(panel);
 	panel.replaceChildren(
 		h("header", {}, h("h2", { id: "details-title" }, title), ...actions, close),
@@ -51,5 +76,5 @@ export function showPanel(
 	if (!panel.open) {
 		panel.showModal();
 	}
-	(actions.find((button) => button.textContent === focused && !button.disabled) ?? close).focus();
+	(actions.find((button) => nameOf(button) === focused && !button.disabled) ?? close).focus();
 }
