@@ -1,4 +1,5 @@
 date,message,files_changed,lines_added,lines_removed,link
+2026-12-27T13:11:51Z,Stop the accessibility checks running out of time,2,68,47,https://github.com/jasoncartwright/flatdata/commit/af38af10bcf11c0b51fd1cc485a30043547f2bea
 2026-12-27T13:08:14Z,Name both zip and gzip on the home page,1,1,1,https://github.com/jasoncartwright/flatdata/commit/9c5622ac6907cb136f076eb730b90f81f34e6c3f
 2026-12-27T13:01:57Z,Test .ods files and private zip files in a browser,2,21,1,https://github.com/jasoncartwright/flatdata/commit/647329855aa12e5b393bd73737d6e62adc81ed44
 2026-12-27T13:00:56Z,Open zip files and OpenDocument spreadsheets,41,1881,812,https://github.com/jasoncartwright/flatdata/commit/b0ac4b246fa39b55a1c968ec106d01f9625d7840
