@@ -101,15 +101,8 @@ function typedFilter(
 		hidden = newlyHidden;
 		const exact = exactValues(main);
 		if (type === "text" && box) {
-			// What a box can't show in words that could be typed goes in its place.
+			// Values chosen some other way are named over the table. The box is only for typing.
 			box.value = exact ? "" : main;
-			const note = exact
-				? exact.map(nameOf).join(", ")
-				: hidden.length > 0
-					? `${formatNumber(hidden.length)} hidden`
-					: "";
-			box.placeholder = note || "Filter";
-			box.classList.toggle("is-set", note !== "");
 		} else {
 			// A range can't show an exact value unless there is only one.
 			const range = exact?.length === 1 ? [exact[0] ?? "", exact[0] ?? ""] : splitRange(main);
