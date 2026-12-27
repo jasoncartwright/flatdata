@@ -2,7 +2,7 @@
 
 See any data file as a table: [flatdata.app](https://flatdata.app)
 
-Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML or Parquet
+Put `flatdata.app/` in front of the address of a CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet or Excel
 file. It can be gzipped, such as `data.csv.gz`:
 
 - `flatdata.app/example.com/data.csv`
@@ -100,6 +100,22 @@ from the pictures' own sites, which aren't told what page asked. Those that fail
 Files are unzipped in the browser by its own `DecompressionStream`, going by their first bytes rather than
 their names (see `src/data/gunzip.ts`). The 100 MB limit is for the unzipped file. Files made of several
 gzipped parts joined together work too.
+
+### Excel files
+
+An `.xlsx` file is a zip file of XML. `src/data/zip.ts` unzips it with the browser's own
+`DecompressionStream`, `src/data/workbook.ts` reads the cells, and `src/data/excel.ts` finds the table on each
+sheet. There is no library.
+
+- The headings are taken to be the first row about as full as most rows, and nearly all words. What is above
+  that, or alone in the last rows, becomes notes. The limits for this are at the top of `src/data/excel.ts`.
+- Headings that take two rows are joined, such as `2024: Q1`. A value merged down over several rows is
+  repeated in each, so that sorting and filtering work.
+- A sheet with no such row is shown as it is, and `?wholeSheet=true` shows any sheet that way.
+- Sheets named like a cover, contents or notes, and short ones of one or two columns with no table, come after the rest.
+- Dates and times are shown in the same way as in other files, whatever format the sheet uses. Numbers are shown without
+  theirs, so 5% is 0.05.
+- The 100 MB limit is for the XML once unzipped.
 
 ### Parquet files
 

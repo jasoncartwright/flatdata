@@ -1,5 +1,6 @@
 export type TextFormat = "csv" | "tsv" | "json" | "jsonl" | "yaml";
-export type DataFormat = TextFormat | "parquet";
+/** The last is an Excel file whose sheets are shown just as they are, without looking for tables. */
+export type DataFormat = TextFormat | "parquet" | "xlsx" | "xlsx-whole";
 
 const EXTENSIONS = new Map<string, DataFormat>([
 	["csv", "csv"],
@@ -12,6 +13,8 @@ const EXTENSIONS = new Map<string, DataFormat>([
 	["yaml", "yaml"],
 	["yml", "yaml"],
 	["parquet", "parquet"],
+	["xlsx", "xlsx"],
+	["xlsm", "xlsx"],
 ]);
 
 /** The ends of the names of files that can be opened. */
@@ -30,7 +33,8 @@ export function formatOf(path: string): DataFormat | undefined {
 }
 
 /** What the page says it can open. */
-export const FORMAT_NAMES = "CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML and Parquet";
+export const FORMAT_NAMES =
+	"CSV, TSV, JSON, JSON Lines, GeoJSON, TopoJSON, YAML, Parquet and Excel";
 
 export function isDataFile(path: string): boolean {
 	return formatOf(path) !== undefined && !SETTINGS.test(path);

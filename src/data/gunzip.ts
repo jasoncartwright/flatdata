@@ -31,8 +31,12 @@ function nextStart(data: Bytes, from: number): number {
 }
 
 /** Returns nothing when the part is damaged or cut short. */
-async function unzipPart(part: Bytes, maxBytes: number): Promise<Array<Bytes> | undefined> {
-	const reader = new Blob([part]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+export async function unzipPart(
+	part: Bytes,
+	maxBytes: number,
+	method: "gzip" | "deflate-raw" = "gzip",
+): Promise<Array<Bytes> | undefined> {
+	const reader = new Blob([part]).stream().pipeThrough(new DecompressionStream(method)).getReader();
 	const chunks: Array<Bytes> = [];
 	let bytes = 0;
 	for (;;) {

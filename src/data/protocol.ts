@@ -7,7 +7,7 @@ import type { ExportFormat } from "./export.ts";
 import type { DataFormat } from "./format.ts";
 import type { RowKey } from "./history.ts";
 import type { Geometry, PlaceColumns } from "./places.ts";
-import type { Cell } from "./tables.ts";
+import type { Cell, SheetInfo } from "./tables.ts";
 
 export interface TabInfo {
 	name?: string;
@@ -19,6 +19,8 @@ export interface TabInfo {
 	totalRows?: number;
 	/** Columns that were left out, as they hold pictures or the like. */
 	leftOut?: Array<string>;
+	/** Set for a sheet of an Excel file. */
+	sheet?: SheetInfo;
 }
 
 /** Where one of the rows being shown is. */
@@ -72,7 +74,8 @@ export type LoadErrorCode =
 	| "too_large_to_compare"
 	| "unreadable"
 	| "web_page"
-	| "stored_elsewhere";
+	| "stored_elsewhere"
+	| "old_excel";
 
 export type Reply =
 	/** The total is absent until it is known, and is reached when only opening the file is left. */
