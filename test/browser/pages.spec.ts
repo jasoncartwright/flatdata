@@ -45,6 +45,17 @@ test.describe("the docs", () => {
 	});
 });
 
+test("connects early to the site a file is on, and to no other", async ({ page, web }) => {
+	web.put(PLACES_URL, placesCsv());
+	const early = page.locator('link[rel="preconnect"]');
+	await page.goto("/");
+	await expect(early).toHaveCount(0);
+	await page.goto(PLACES);
+	await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+	await expect(early).toHaveCount(1);
+	await expect(early).toHaveAttribute("href", "https://example.com");
+});
+
 test("nothing is wider than a phone", async ({ page, web }) => {
 	web.put(PLACES_URL, placesCsv());
 	await page.setViewportSize({ width: 360, height: 740 });
