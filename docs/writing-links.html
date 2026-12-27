@@ -57,8 +57,8 @@
 					<tr>
 						<th scope="row"><code>stickyColumnName</code></th>
 						<td>
-							Pins a column. The first one is pinned if you leave this out, and none if you leave it
-							empty.
+							Pins a column. If you leave this out, the first one is pinned, or a column of names if
+							the first only holds IDs. If you leave it empty, none is.
 						</td>
 						<td><code>stickyColumnName=postcode</code></td>
 					</tr>
@@ -79,6 +79,14 @@
 							<a href="/docs/using-the-table#pictures">pictures</a>, with commas between the names.
 						</td>
 						<td><code>pictures=image_url</code></td>
+					</tr>
+					<tr>
+						<th scope="row"><code>showColumns</code></th>
+						<td>
+							Shows only <a href="/docs/using-the-table#columns">these columns</a>, with commas
+							between the names.
+						</td>
+						<td><code>showColumns=name,phone</code></td>
 					</tr>
 					<tr>
 						<th scope="row"><code>tab</code></th>
@@ -235,8 +243,9 @@
 
 			<h2 id="embeds">Embeds</h2>
 			<p>
-				The <strong>Embed</strong> link above a table writes these for you. To write one yourself,
-				put <code>/embed</code> before the file's address and use it in an <code>iframe</code>:
+				<strong>Embed</strong>, in the <strong>Share</strong> menu above a table, writes these for
+				you. To write one yourself, put <code>/embed</code> before the file's address and use it in
+				an <code>iframe</code>:
 			</p>
 			<pre><code>&lt;iframe src="https://flatdata.app/embed/github.com/givefood/data/foodbanks.csv?q=cornwall&amp;amp;columns=name,phone" title="foodbanks.csv" width="100%" height="420" loading="lazy" style="border:0"&gt;&lt;/iframe&gt;</code></pre>
 			<p>

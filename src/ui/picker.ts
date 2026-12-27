@@ -17,6 +17,9 @@ export interface PickerSettings {
 
 export interface Picker {
 	element: HTMLElement;
+	button: HTMLButtonElement;
+	/** What the button says now. */
+	getCurrent: () => string;
 	setCurrent: (...current: Array<Node | string>) => void;
 }
 
@@ -97,5 +100,5 @@ export function createPicker({ site, name, current, list, second }: PickerSettin
 		}
 	};
 	document.addEventListener("pointerdown", onPointer);
-	return { element: root, setCurrent };
+	return { element: root, button, getCurrent: () => text.textContent, setCurrent };
 }

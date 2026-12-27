@@ -13,7 +13,7 @@ test("opens a gzipped file", async ({ page, web }) => {
 		body: gzipSync('{"a":1,"b":"x"}\n{"a":2,"b":"y"}\n'),
 	});
 	await page.goto("/example.com/x.jsonl.gz");
-	await expect(summaryOf(page)).toHaveText("2 rows, 2 columns");
+	await expect(summaryOf(page)).toHaveText("2 rows");
 	await expectColumn(page, 2, ["x", "y"]);
 });
 
@@ -21,7 +21,7 @@ test("opens a Parquet file, with code that is only loaded for them", async ({ pa
 	const body = await readFile(new URL("../files/zstd.parquet", import.meta.url));
 	web.put("https://example.com/x.parquet", { body });
 	await page.goto("/example.com/x.parquet");
-	await expect(summaryOf(page)).toHaveText("200 rows, 2 columns");
+	await expect(summaryOf(page)).toHaveText("200 rows");
 });
 
 test("shows links as pictures, and those that fail as links", async ({ page, web }) => {
@@ -65,7 +65,7 @@ test.describe("the map", () => {
 		putStops(web);
 		await page.goto("/example.com/stops.csv");
 		const button = page.getByRole("button", { name: "Map", exact: true });
-		await expect(summaryOf(page)).toHaveText("4 rows, 3 columns");
+		await expect(summaryOf(page)).toHaveText("4 rows");
 		expect(web.asked).not.toContain(STYLE);
 		await button.click();
 		await expect(button).toHaveAttribute("aria-pressed", "true");
@@ -113,7 +113,7 @@ test.describe("the map", () => {
 	test("isn't offered for files without locations", async ({ page, web }) => {
 		web.put("https://example.com/x.csv", "a,b\n1,2");
 		await page.goto("/example.com/x.csv");
-		await expect(summaryOf(page)).toHaveText("1 row, 2 columns");
+		await expect(summaryOf(page)).toHaveText("1 row");
 		await expect(page.getByRole("button", { name: "Map", exact: true })).toBeHidden();
 	});
 });

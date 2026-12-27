@@ -6,7 +6,7 @@ import { viewAddress } from "../view.ts";
 import type { View } from "../view.ts";
 import { formatNumber, h } from "./dom.ts";
 
-type Kind = "table" | "map" | "both" | "badge";
+export type Kind = "table" | "map" | "both" | "badge";
 
 const LABELS: Record<Kind, string> = { table: "Table", map: "Map", both: "Both", badge: "Badge" };
 const DEFAULT_HEIGHT = 420;
@@ -46,10 +46,15 @@ function codeBlock(label: string, code: string, button: string): HTMLElement {
 /** A list of columns to tick, folded away until someone wants it. */
 function columnChoice(
 	columns: Array<Column>,
+	ticked: Array<string> | undefined,
 	onChange: () => void,
 ): { element: HTMLElement; read: () => Array<string> | undefined } {
 	const summary = h("summary", {});
-	const boxes = columns.map(() => h("input", { type: "checkbox", checked: true }));
+	// Names that this file doesn't have are ignored, as they are in the table.
+	const known = ticked?.filter((wanted) => columns.some(({ name }) => name === wanted)) ?? [];
+	const boxes = columns.map(({ name }) =>
+		h("input", { type: "checkbox", checked: known.length === 0 || known.includes(name) }),
+	);
 	const read = (): Array<string> | undefined => {
 		const names = columns.flatMap(({ name }, index) => (boxes[index]?.checked ? [name] : []));
 		// An embed with no columns would be no use, so that means all of them too.
@@ -85,18 +90,18 @@ function columnChoice(
 	return { element: h("details", {}, summary, list), read };
 }
 
-export function showEmbed(settings: EmbedSettings): void {
+export function showEmbed(settings: EmbedSettings, start?: Kind): void {
 	const { address, view, name, columns, hasPlaces, hasToken } = settings;
 	const canMap = hasPlaces || Boolean(view.map);
 	const kinds: Array<Kind> = canMap ? ["table", "map", "both", "badge"] : ["table", "badge"];
-	let kind: Kind = canMap && view.map !== undefined ? "map" : "table";
+	let kind: Kind = start ?? (canMap && view.map !== undefined ? "map" : "table");
 	let height = DEFAULT_HEIGHT;
 	let previewed = "";
 	let frame: HTMLIFrameElement | undefined;
 
 	const preview = h("div", { class: "embed-preview" });
 	const codes = h("div", {});
-	const choice = columnChoice(columns, () => {
+	const choice = columnChoice(columns, view.columns, () => {
 		refresh();
 	});
 	const heightInput = h("input", {
@@ -180,7 +185,8 @@ export function showEmbed(settings: EmbedSettings): void {
 		return h("label", {}, input, h("span", {}, LABELS[option]));
 	});
 
-	const close = h("button", { type: "button", class: "button" }, "Close");
+	// Without this the preview would take the focus, and keep the Escape key from the window.
+	const close = h("button", { type: "button", class: "button", autofocus: true }, "Close");
 	const dialog = h(
 		"dialog",
 		{ class: "embed-dialog", "aria-labelledby": "embed-title" },

@@ -66,7 +66,10 @@ export type Request =
 	| { type: "summary"; version: number; column: number }
 	/** Finds values that contain what is being typed in a filter, other than those hidden already. */
 	| { type: "suggest"; version: number; column: number; words: string; without: Array<string> }
-	| { type: "export"; version: number; format: ExportFormat };
+	/** Finds the columns that hold what was searched for. */
+	| { type: "found"; version: number; search: string }
+	/** With the only columns to write, by their place in the file, if not all of them. */
+	| { type: "export"; version: number; format: ExportFormat; only?: Array<number> };
 
 export type LoadErrorCode =
 	| "not_found"
@@ -129,4 +132,6 @@ export type Reply =
 			words: string;
 			suggestions: Suggestions;
 	  }
+	/** Those that hold it most often come first. */
+	| { type: "found"; version: number; columns: Array<number> }
 	| { type: "exported"; version: number; format: ExportFormat; blob: Blob };

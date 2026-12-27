@@ -50,11 +50,13 @@ test("opens a file from the visitor's computer, and sends nothing about it", asy
 		sent.push(`${request.url()} ${request.headers().referer ?? ""} ${request.postData() ?? ""}`);
 	});
 	await openFromHome(page, PLACES_FILE);
-	await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+	await expect(summaryOf(page)).toHaveText("300 rows");
 	await expect(page).toHaveTitle("my places.csv - Flat Data");
-	await expect(page.locator(".bar")).toHaveText("Flat Datamy places.csv");
+	await expect(page.locator(".bar")).toHaveText(/^Flat Data\s*my places\.csv$/u, {
+		useInnerText: true,
+	});
 	// Nobody else could open these.
-	await expect(page.getByRole("button", { name: "Embed" })).toBeHidden();
+	await expect(page.getByRole("button", { name: "Share" })).toBeHidden();
 
 	await page.getByRole("searchbox", { name: "Search every column" }).fill("Truro");
 	await expect(summaryOf(page)).toContainText("21 of 300 rows");
@@ -76,7 +78,7 @@ test("keeps the search when the file is chosen again", async ({ page }) => {
 
 test("goes back through rows, sorting and files", async ({ page }) => {
 	await openFromHome(page, PLACES_FILE);
-	await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+	await expect(summaryOf(page)).toHaveText("300 rows");
 	await heading(page, "people").click();
 	await page.getByRole("button", { name: "Sort highest first" }).click();
 	await expectColumn(page, 1, ["Place 300"]);
@@ -93,7 +95,7 @@ test("goes back through rows, sorting and files", async ({ page }) => {
 	await drag(page, "drop", { name: "other.json", text: '[{"a":1},{"a":2}]' });
 	await expect(summaryOf(page)).toHaveText("2 rows, 1 column");
 	await page.goBack();
-	await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+	await expect(summaryOf(page)).toHaveText("300 rows");
 	await page.goBack();
 	await expect(page.getByRole("heading", { name: "Flat Data" })).toBeVisible();
 });
@@ -107,12 +109,12 @@ test("opens a file dropped on the home page", async ({ page }) => {
 	await expect(root).not.toHaveClass(/is-dropping/u);
 	await drag(page, "drop", PLACES_FILE);
 	await expect(page).toHaveURL(OWN);
-	await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+	await expect(summaryOf(page)).toHaveText("300 rows");
 });
 
 test("says what it can open, and lets someone choose again", async ({ page }) => {
 	await openFromHome(page, { name: "holiday.png", text: "\u0089PNG\0\0" });
 	await expect(page.getByText("Flat Data opens CSV, TSV,")).toBeVisible();
 	await choose(page, page.getByRole("button", { name: "Choose a file" }), PLACES_FILE);
-	await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+	await expect(summaryOf(page)).toHaveText("300 rows");
 });

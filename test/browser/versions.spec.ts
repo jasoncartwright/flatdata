@@ -83,7 +83,7 @@ test.describe("comparing versions", () => {
 	test("says when there is nothing before the first version", async ({ page }) => {
 		await page.goto(`${FILE}?sha=${OLD ?? ""}&compare=previous`);
 		await expect(page.getByText("This is the file's first version")).toBeVisible();
-		await expect(summaryOf(page)).toHaveText("2 rows, 3 columns");
+		await expect(summaryOf(page)).toHaveText("2 rows");
 	});
 
 	test("starts from the menu and stops again", async ({ page }) => {
@@ -92,7 +92,7 @@ test.describe("comparing versions", () => {
 		await page.getByRole("option", { name: /Previous version/u }).click();
 		await expect(page.locator(".changes .chip")).toHaveText(["1 added", "1 removed", "1 changed"]);
 		await page.locator(".changes").getByRole("button", { name: "Stop comparing" }).click();
-		await expect(summaryOf(page)).toHaveText("3 rows, 3 columns");
+		await expect(summaryOf(page)).toHaveText("3 rows");
 		expect(shownAddress(page)).toBe(FILE);
 	});
 });
@@ -100,7 +100,7 @@ test.describe("comparing versions", () => {
 test.describe("versions", () => {
 	test("are listed with what each one changed", async ({ page, web }) => {
 		await page.goto(FILE);
-		await expect(summaryOf(page)).toHaveText("3 rows, 3 columns");
+		await expect(summaryOf(page)).toHaveText("3 rows");
 		// Sites limit how many lists they give, so none are asked for until someone opens one.
 		expect(web.asked.filter((url) => url.startsWith("https://api."))).toEqual([]);
 		await page.getByRole("button", { name: /^Version:/u }).click();
@@ -114,6 +114,20 @@ test.describe("versions", () => {
 		await expect(page.getByText("Version from 2 Mar 2026, 10:00")).toBeVisible();
 		await expect(rowAt(page, 2)).toContainText("Banana");
 		expect(shownAddress(page)).toBe(`${FILE}?sha=${MIDDLE ?? ""}`);
+	});
+
+	test("can be chosen on a phone, from the menu", async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 700 });
+		await page.goto(FILE);
+		const picker = page.getByRole("button", { name: /^Version:/u });
+		await expect(picker).toBeHidden();
+		await page.getByRole("button", { name: "More" }).click();
+		await page.getByRole("button", { name: "Version Latest version" }).click();
+		const options = page.getByRole("listbox", { name: "Versions" }).getByRole("option");
+		await options.nth(1).click();
+		await expect(page.getByText("Version from 2 Mar 2026, 10:00")).toBeVisible();
+		// It isn't the latest, so the page says so without opening the menu.
+		await expect(picker).toBeVisible();
 	});
 
 	test("can be followed back for one row", async ({ page }) => {
@@ -141,7 +155,7 @@ test("a repository lists its data files, and opens the only one", async ({ page,
 	await expect(page.getByRole("heading", { name: "2 data files" })).toBeVisible();
 	await expect(page.locator(".files a")).toHaveText(["x.csv", "data/deep.json"]);
 	await page.getByRole("link", { name: "x.csv" }).click();
-	await expect(summaryOf(page)).toHaveText("3 rows, 3 columns");
+	await expect(summaryOf(page)).toHaveText("3 rows");
 
 	web.put(tree, JSON.stringify({ tree: files.slice(1), truncated: false }));
 	await page.evaluate(() => {
@@ -149,5 +163,5 @@ test("a repository lists its data files, and opens the only one", async ({ page,
 	});
 	await page.goto("/github.com/a/b");
 	await expect(page).toHaveURL(new RegExp(`${FILE}$`, "u"));
-	await expect(summaryOf(page)).toHaveText("3 rows, 3 columns");
+	await expect(summaryOf(page)).toHaveText("3 rows");
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rowSearch, searchTerms, splitMatches } from "../src/data/search.ts";
+import { columnsWith, rowSearch, searchTerms, splitMatches } from "../src/data/search.ts";
 import type { Cell } from "../src/data/tables.ts";
 import { findPlace } from "../src/sources/index.ts";
 import { parseView, viewAddress } from "../src/view.ts";
@@ -74,5 +74,18 @@ describe("searches in links", () => {
 			url: "https://example.com/api?q=1",
 			search: "Bath & Wells",
 		});
+	});
+});
+
+describe("the columns a search found its words in", () => {
+	it("come with those that hold them most often first", () => {
+		const rows = [
+			["bath", "x", "Bath, Somerset", null],
+			["york", "x", "BATH road", 1],
+			["ely", "x", "Ely", 2],
+		];
+		expect(columnsWith("bath", rows)).toEqual([2, 0]);
+		expect(columnsWith("bath 2", rows)).toEqual([2, 0, 3]);
+		expect(columnsWith("nowhere", rows)).toEqual([]);
 	});
 });

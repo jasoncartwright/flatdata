@@ -29,7 +29,7 @@ test.describe("filters", () => {
 		await box.fill("!bri");
 		await expect(summaryOf(page)).toHaveText("278 of 300 rows");
 		await chips(page).click();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		await expect(box).toHaveValue("");
 	});
 
@@ -61,7 +61,7 @@ test.describe("filters", () => {
 		await expect(page.getByRole("button", { name: "country: Not England, Wales" })).toBeVisible();
 		await expectColumn(page, 3, ["Scotland", ""]);
 		await menu.getByRole("button", { name: "Show all" }).click();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		expect(shownAddress(page)).toBe(PLACES);
 	});
 
@@ -100,7 +100,7 @@ test.describe("filters", () => {
 		await expect(chips(page)).toHaveText(["town: not Bath ✕", "country: Wales ✕"]);
 		await expect(summaryOf(page)).toHaveText("75 of 300 rows");
 		await page.getByRole("button", { name: "Clear filters" }).click();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 	});
 
 	test("keep several values apart, and out of the box", async ({ page }) => {
@@ -121,6 +121,6 @@ test.describe("filters", () => {
 		await bars.first().click();
 		await expect(summaryOf(page)).toHaveText("75 of 300 rows");
 		await bars.first().click();
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 	});
 });

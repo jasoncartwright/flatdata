@@ -1,5 +1,5 @@
 /** Every value in one row, in full, with what each held before when versions are compared. */
-import { isEmpty } from "../data/columns.ts";
+import { isEmpty, nameColumn } from "../data/columns.ts";
 import type { Column } from "../data/columns.ts";
 import type { RowChange } from "../data/compare.ts";
 import type { RowKey } from "../data/history.ts";
@@ -10,7 +10,6 @@ import type { RowHistoryRequest } from "./history.ts";
 import { iconButton, showPanel } from "./panel.ts";
 import { picture } from "./pictures.ts";
 
-const NAME = /^(?:properties\.)?(?:full[ _-]?)?(?:name|title|label)$/iu;
 const MAX_TITLE = 120;
 
 interface RowDetails {
@@ -44,7 +43,7 @@ function valueOf(cell: Cell | undefined, isPictured: boolean, search?: string): 
 
 /** What the row is about: the value in its name column, or in the first one if that is text. */
 export function titleOf(columns: Array<Column>, row: Array<Cell>): string | undefined {
-	const named = columns.findIndex(({ name }) => NAME.test(name));
+	const named = nameColumn(columns);
 	const cell = row[named === -1 && columns[0]?.type === "text" ? 0 : named];
 	const title = isEmpty(cell) ? "" : String(cell).trim();
 	return title === "" || title.length > MAX_TITLE ? undefined : title;

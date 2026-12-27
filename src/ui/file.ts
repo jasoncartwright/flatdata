@@ -93,7 +93,12 @@ export function renderFile(
 			getSize: () => size,
 		});
 	const content = h("main", { class: "content is-table" });
-	const bar = topBar(place, { getView: () => view, go: navigation.go, notes: history?.notes });
+	const bar = topBar(place, {
+		getView: () => view,
+		go: navigation.go,
+		notes: history?.notes,
+		getActions: () => table?.actions ?? [],
+	});
 	const element = h("div", { class: "page" }, bar.element, content);
 	const visit = h("a", { class: "button", href: place.webUrl?.(view.version) }, `View on ${site}`);
 	const close = (): void => {
@@ -185,15 +190,18 @@ export function renderFile(
 			// Nobody else can open a file that is on the visitor's own computer.
 			showEmbed: place.file
 				? undefined
-				: () => {
-						showEmbed({
-							address,
-							view,
-							name: path.split("/").at(-1) ?? path,
-							columns: tabs[current]?.columns ?? [],
-							hasPlaces: tabs[current]?.hasPlaces ?? false,
-							hasToken: access !== undefined && getToken(access.host) !== undefined,
-						});
+				: (kind) => {
+						showEmbed(
+							{
+								address,
+								view,
+								name: path.split("/").at(-1) ?? path,
+								columns: tabs[current]?.columns ?? [],
+								hasPlaces: tabs[current]?.hasPlaces ?? false,
+								hasToken: access !== undefined && getToken(access.host) !== undefined,
+							},
+							kind,
+						);
 					},
 			onChange: saveView,
 			onOpenRow: navigation.openRow,

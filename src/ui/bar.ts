@@ -8,6 +8,8 @@ import type { View } from "../view.ts";
 import { getToken } from "../sources/tokens.ts";
 import { showAccess } from "./access.ts";
 import { formatBytes, formatShortDate, h, timeTag } from "./dom.ts";
+import { moreButton } from "./more.ts";
+import type { MoreAction } from "./more.ts";
 import { createPicker } from "./picker.ts";
 import type { Picker } from "./picker.ts";
 import type { ListSettings, Notes, Page } from "./picker-list.ts";
@@ -17,6 +19,8 @@ export interface BarSettings {
 	getView: () => View;
 	go: (to: string) => void;
 	notes?: Notes;
+	/** What else can be done with the file, for where there is only room for one button. */
+	getActions?: () => Array<HTMLButtonElement>;
 }
 
 export interface Bar {
@@ -251,14 +255,36 @@ export function topBar(place: Place, settings: BarSettings): Bar {
 	const version = versionPicker(place, settings);
 	const compare = path === undefined ? undefined : comparePicker(place, settings);
 	const tools = [version, compare].flatMap((picker) => (picker ? [picker.element] : []));
+	const href = webUrl?.(settings.getView().version);
+	const getGroups = (): Array<Array<MoreAction>> => [
+		[
+			...(version
+				? [{ label: "Version", detail: version.getCurrent(), button: version.button }]
+				: []),
+			...(compare ? [{ label: "Compare", button: compare.button }] : []),
+		],
+		(settings.getActions?.() ?? [])
+			.filter(({ hidden }) => !hidden)
+			.map((button) => ({ label: button.textContent, button })),
+	];
+	const more =
+		path === undefined
+			? []
+			: [
+					moreButton(
+						getGroups,
+						href === undefined ? undefined : { href, label: `View on ${site}` },
+					),
+				];
 	const element = h(
 		"header",
-		{ class: "bar" },
+		{ class: more.length === 0 ? "bar" : "bar has-more" },
 		brand(),
 		h("div", { class: "crumbs" }, ...crumbs),
 		...(tools.length === 0 ? [] : [h("div", { class: "tools" }, ...tools)]),
 		...(access && getToken(access.host) !== undefined ? [accessButton] : []),
-		...(webUrl ? [sourceLink(webUrl(settings.getView().version), site)] : []),
+		...(href === undefined ? [] : [sourceLink(href, site)]),
+		...more,
 	);
 	return {
 		element,

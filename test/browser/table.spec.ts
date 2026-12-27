@@ -11,6 +11,15 @@ import {
 	test,
 } from "./site.ts";
 
+/** An ID, a name and 20 more columns, with one value in the last that is nowhere else. */
+const WIDE = [
+	["id", "name", ...Array.from({ length: 20 }, (_, index) => `c${String(index + 1)}`)],
+	["a1", "First", ...Array.from({ length: 19 }, () => "v1"), "v1 needle"],
+	["a2", "Second", ...Array.from({ length: 20 }, () => "v2")],
+]
+	.map((row) => row.join(","))
+	.join("\n");
+
 test.beforeEach(({ web }) => {
 	web.put(PLACES_URL, placesCsv());
 });
@@ -18,7 +27,7 @@ test.beforeEach(({ web }) => {
 test.describe("the table", () => {
 	test("shows a file's rows, and asks its site only once", async ({ page, web }) => {
 		await page.goto(PLACES);
-		await expect(summaryOf(page)).toHaveText("300 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("300 rows");
 		await expect(page).toHaveTitle("places.csv - Flat Data");
 		await expect(rowAt(page, 1).getByRole("cell")).toHaveText([
 			"1",
@@ -34,7 +43,7 @@ test.describe("the table", () => {
 	test("keeps only the rows in sight on the page", async ({ page, web }) => {
 		web.put(PLACES_URL, placesCsv(20_000));
 		await page.goto(PLACES);
-		await expect(summaryOf(page)).toHaveText("20,000 rows, 5 columns");
+		await expect(summaryOf(page)).toHaveText("20,000 rows");
 		// The table only has its full height once rows are drawn.
 		await expect(rowAt(page, 1)).toContainText("Place 1");
 		await page.locator(".scroller").evaluate((scroller) => {
@@ -85,7 +94,145 @@ test.describe("the table", () => {
 		await expect(rowAt(page, 1).locator("mark")).toHaveText(["Bath", "Scotland"]);
 		await expect(page).toHaveURL(/\?q=bath\+scotland$/u);
 		await page.getByRole("searchbox").fill("nowhere");
-		await expect(page.getByText("No rows match.")).toBeVisible();
+		await expect(page.getByText("No rows match your search.")).toBeVisible();
+	});
+
+	test("offers a way back when no rows match", async ({ page }) => {
+		await page.goto(`${PLACES}?q=nowhere&filters=country%3D%253DWales`);
+		await expect(page.getByText("No rows match your search and filter.")).toBeVisible();
+		await page.getByRole("button", { name: "Clear both" }).click();
+		await expect(summaryOf(page)).toHaveText("300 rows");
+		await expect(page.getByRole("searchbox")).toHaveValue("");
+		expect(shownAddress(page)).toBe(PLACES);
+	});
+
+	test("says which columns a search found its words in, and goes to them", async ({
+		page,
+		web,
+	}) => {
+		web.put(PLACES_URL, WIDE);
+		await page.setViewportSize({ width: 900, height: 600 });
+		await page.goto(`${PLACES}?q=needle`);
+		const found = page.locator(".found-in");
+		await expect(found).toHaveText("Found in c20");
+		await expect(heading(page, "c20")).not.toBeInViewport();
+		await found.getByRole("button", { name: "c20" }).click();
+		await expect(heading(page, "c20")).toBeInViewport();
+		await expect(rowAt(page, 1).locator("mark")).toHaveText("needle");
+
+		await page.getByRole("searchbox").fill("v1");
+		await expect(found).toHaveText("Found in c1 and 19 more");
+		await found.getByRole("button", { name: "19 more" }).click();
+		await page.getByRole("button", { name: "c12" }).click();
+		await expect(heading(page, "c12")).toBeInViewport();
+		await page.getByRole("searchbox").fill("");
+		await expect(found).toBeHidden();
+	});
+
+	test("keeps names in sight rather than IDs", async ({ page, web }) => {
+		web.put(PLACES_URL, WIDE);
+		await page.setViewportSize({ width: 900, height: 600 });
+		await page.goto(PLACES);
+		await expect(page.locator(".column-name").first()).toHaveText("name");
+		await page.locator(".scroller").evaluate((scroller) => {
+			scroller.scrollLeft = scroller.scrollWidth;
+		});
+		await expect(heading(page, "c20")).toBeInViewport();
+		await expect(heading(page, "name")).toBeInViewport();
+		await page.goto(`${PLACES}?stickyColumnName=id`);
+		await expect(page.locator(".column-name").first()).toHaveText("id");
+	});
+
+	test("finds, hides and brings back columns, and keeps them in the address", async ({ page }) => {
+		await page.goto(PLACES);
+		const count = page.locator(".columns-button");
+		const list = page.getByRole("dialog", { name: "Columns" });
+		await count.click();
+		await list.getByRole("button", { name: "Hide town" }).click();
+		await expect(count).toHaveText("4 of 5 columns");
+		await expect(heading(page, "town")).toHaveCount(0);
+		expect(shownAddress(page)).toBe(`${PLACES}?showColumns=name,country,people,opened`);
+
+		await list.getByRole("button", { name: "Hide all" }).click();
+		await expect(count).toHaveText("1 of 5 columns");
+		await expect(list.getByRole("button", { name: "Hide name" })).toBeDisabled();
+		await list.getByRole("button", { name: "Show people" }).click();
+		await expect(page.locator(".column-name")).toHaveText(["name", "people"]);
+
+		// Choosing a hidden one by its name brings it back.
+		await list.getByRole("searchbox", { name: "Find a column" }).fill("OPEN");
+		await page.keyboard.press("Enter");
+		await expect(list).toBeHidden();
+		await expect(page.locator(".column-name")).toHaveText(["name", "people", "opened"]);
+		await expect(heading(page, "opened")).toBeFocused();
+
+		await page.goBack();
+		await expect(page.locator(".column-name")).toHaveText(["name", "people"]);
+		await page.reload();
+		await expect(page.locator(".column-name")).toHaveText(["name", "people"]);
+		await rowAt(page, 1).getByText("Place 1").click();
+		await page.getByRole("button", { name: "See the whole row" }).click();
+		await expect(page.locator(".details dt")).toHaveCount(5);
+	});
+
+	test("goes to the search box for Ctrl+F or ⌘F, once", async ({ page }) => {
+		await page.goto(`${PLACES}?q=bath`);
+		await expect(rowAt(page, 1)).toContainText("Bath");
+		const isApple = await page.evaluate(() => /Mac/u.test(navigator.platform));
+		const press = async (): Promise<boolean> =>
+			await page.evaluate((isMeta) => {
+				const event = new KeyboardEvent("keydown", {
+					key: "f",
+					ctrlKey: !isMeta,
+					metaKey: isMeta,
+					bubbles: true,
+					cancelable: true,
+				});
+				// It is false if the page kept the key from the browser.
+				return (document.activeElement ?? document.body).dispatchEvent(event);
+			}, isApple);
+		expect(await press()).toBe(false);
+		await expect(page.getByRole("searchbox")).toBeFocused();
+		expect(await press()).toBe(true);
+	});
+
+	test("copies a link, and says what it keeps", async ({ page }) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "clipboard", {
+				value: {
+					writeText: async (text: string) => {
+						document.title = text;
+						await Promise.resolve();
+					},
+				},
+			});
+		});
+		await page.goto(`${PLACES}?q=bath&sort=people,desc`);
+		await expect(summaryOf(page)).toHaveText("22 of 300 rows");
+		await page.getByRole("button", { name: "Share" }).click();
+		const copy = page.getByRole("button", { name: /^Copy link/u });
+		await expect(copy).toContainText("Opens this file with your search and sort");
+		await copy.click();
+		await expect(copy).toContainText("Copied");
+		await expect(page).toHaveTitle(page.url());
+	});
+
+	test("puts what a phone has no room for in one menu", async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 700 });
+		await page.goto(PLACES);
+		await expect(summaryOf(page)).toHaveText("300 rows");
+		const more = page.getByRole("button", { name: "More" });
+		await expect(page.getByRole("button", { name: "Share" })).toBeHidden();
+		await more.click();
+		await expect(page.getByRole("link", { name: "View on example.com" })).toHaveAttribute(
+			"href",
+			PLACES_URL,
+		);
+		await page.getByRole("button", { name: "Share" }).click();
+		const copy = page.getByRole("button", { name: /^Copy link/u });
+		await expect(copy).toBeInViewport();
+		const [below, above] = [await copy.boundingBox(), await more.boundingBox()];
+		expect(below?.y).toBeGreaterThan(above?.y ?? Infinity);
 	});
 
 	test("keeps the first column in sight, or another one", async ({ page }) => {
@@ -139,22 +286,33 @@ test.describe("the table", () => {
 		await expect(total).toContainText("100");
 	});
 
-	test("downloads the rows being shown", async ({ page }) => {
-		await page.goto(`${PLACES}?filters=name%3DPlace%20300&sort=people,desc`);
-		await expect(summaryOf(page)).toHaveText("1 of 300 rows");
-		await page.getByRole("button", { name: "Download" }).click();
-		const waiting = page.waitForEvent("download");
-		await page.getByRole("button", { name: "These rows as CSV" }).click();
-		const download = await waiting;
-		expect(download.suggestedFilename()).toBe("places.csv");
-		const chunks: Array<Buffer> = [];
-		for await (const chunk of await download.createReadStream()) {
-			chunks.push(Buffer.from(chunk));
-		}
-		expect(Buffer.concat(chunks).toString()).toBe(
-			"name,town,country,people,opened\r\nPlace 300,Leeds,,3000,2020-10-26\r\n",
-		);
-	});
+	for (const { what, choice, text } of [
+		{
+			what: "rows being shown",
+			choice: "",
+			text: "name,town,country,people,opened\r\nPlace 300,Leeds,,3000,2020-10-26\r\n",
+		},
+		{
+			what: "columns being shown",
+			choice: "&showColumns=people,name",
+			text: "name,people\r\nPlace 300,3000\r\n",
+		},
+	]) {
+		test(`downloads only the ${what}`, async ({ page }) => {
+			await page.goto(`${PLACES}?filters=name%3DPlace%20300&sort=people,desc${choice}`);
+			await expect(summaryOf(page)).toHaveText("1 of 300 rows");
+			await page.getByRole("button", { name: "Download" }).click();
+			const waiting = page.waitForEvent("download");
+			await page.getByRole("button", { name: "These rows as CSV" }).click();
+			const download = await waiting;
+			expect(download.suggestedFilename()).toBe("places.csv");
+			const chunks: Array<Buffer> = [];
+			for await (const chunk of await download.createReadStream()) {
+				chunks.push(Buffer.from(chunk));
+			}
+			expect(Buffer.concat(chunks).toString()).toBe(text);
+		});
+	}
 
 	test("shows each list in a JSON file as a tab", async ({ page, web }) => {
 		web.put(

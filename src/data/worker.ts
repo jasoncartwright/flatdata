@@ -23,12 +23,14 @@ import type { Arrangement, FileSource, Reply, Request, RowPlace, TabInfo } from 
 import type { RowKey } from "./history.ts";
 import { LoadError } from "./load-error.ts";
 import { readFile } from "./read.ts";
-import { rowSearch } from "./search.ts";
+import { columnsWith, rowSearch } from "./search.ts";
 import type { Cell, Table } from "./tables.ts";
 
 const MAX_CELL = 300;
 /** Maps get slow with many more than this. */
 const MAX_PLACES = 200_000;
+/** Enough rows to tell which columns a search is finding, without holding up what comes next. */
+const MAX_FOUND_IN = 20_000;
 
 interface Sheet {
 	table: Table;
@@ -265,9 +267,20 @@ function answer(
 		const { column, words, without } = request;
 		const suggestions = suggestValues(valuesFor(sheet, column), words, without);
 		send({ type: "suggested", version, column, words, suggestions });
+	} else if (request.type === "found") {
+		const rows = order.slice(0, MAX_FOUND_IN).map(rowAt);
+		send({ type: "found", version, columns: columnsWith(request.search, rows) });
 	} else if (request.type === "export") {
-		const rows = order.map((position) => ({ cells: rowAt(position), change: changes?.[position] }));
-		const blob = exportRows(request.format, columns, rows, changes !== undefined);
+		const { only } = request;
+		const rows = order.map((position) => {
+			const cells = rowAt(position);
+			return {
+				cells: only?.map((index) => cells[index] ?? null) ?? cells,
+				change: changes?.[position],
+			};
+		});
+		const wanted = only?.flatMap((index) => columns[index] ?? []) ?? columns;
+		const blob = exportRows(request.format, wanted, rows, changes !== undefined);
 		send({ type: "exported", version, format: request.format, blob });
 	}
 }
