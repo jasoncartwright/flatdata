@@ -10,7 +10,7 @@ import {
 	MAX_DISTINCT,
 	textOf,
 } from "../data/columns.ts";
-import type { Column } from "../data/columns.ts";
+import type { Column, Suggestions } from "../data/columns.ts";
 import type { ChangeKind, ComparisonSummary, RowChange } from "../data/compare.ts";
 import type { ExportFormat } from "../data/export.ts";
 import type { Arrangement, Reply, Request, TabInfo } from "../data/protocol.ts";
@@ -21,7 +21,6 @@ import { columnMenu } from "./column-menu.ts";
 import { describeValues, fillChart, showSummary } from "./column-summary.ts";
 import { formatCount, formatNumber, h, linked } from "./dom.ts";
 import { createFilter, createSearch, filterParts } from "./filters.ts";
-import type { Filter } from "./filters.ts";
 import type { RowHistoryRequest } from "./history.ts";
 import { createMap } from "./map.ts";
 import type { MapPane } from "./map.ts";
@@ -79,15 +78,14 @@ export interface TableHandle {
 interface HeaderCell {
 	element: HTMLElement;
 	refresh: () => void;
+	suggest?: (words: string, suggestions: Suggestions) => void;
 }
 
 /** The column whose menu was opened last. */
 interface OpenColumn {
 	index: number;
 	close: () => void;
-	place: () => void;
 	note: HTMLElement;
-	suggest: Filter["suggest"];
 }
 
 interface Block {
@@ -361,7 +359,20 @@ export function createTable({
 	const createHeaderCell = (index: number): HeaderCell => {
 		const column = columns[index] ?? { name: "", type: "text", length: 0, distinct: 0 };
 		const { name, type } = column;
-		const button = h("button", { type: "button", class: "column-name", title: name }, name);
+		const button = h("button", { type: "button", class: "column-name" }, name);
+		button.addEventListener("pointerenter", () => {
+			// Only a name that is cut short needs saying in full.
+			button.title = button.scrollWidth > button.clientWidth ? name : "";
+		});
+		const filter = createFilter(
+			column,
+			(value) => {
+				setFilter(name, value);
+			},
+			(words, without) => {
+				send({ type: "suggest", version, column: index, words, without });
+			},
+		);
 		const sortOf = (): Sort | undefined =>
 			current.sort?.column === name ? current.sort : undefined;
 		if (embed) {
@@ -371,18 +382,9 @@ export function createTable({
 				setSort(sort?.descending ? undefined : { column: name, descending: sort !== undefined });
 			});
 		} else {
-			menuButton(button, name, (close, place) => {
-				const filter = createFilter(column, filterOf(name), {
-					apply: (value) => {
-						setFilter(name, value);
-					},
-					ask: (words, without) => {
-						send({ type: "suggest", version, column: index, words, without });
-					},
-					done: close,
-				});
+			menuButton(button, name, (close) => {
 				const note = h("span", { class: "menu-note" }, describeValues(column, rowCount));
-				openColumn = { index, close, place, note, suggest: filter.suggest };
+				openColumn = { index, close, note };
 				if (type === "text" && column.distinct > MAX_DISTINCT) {
 					// The answer has a full count.
 					send({ type: "chart", version, column: index });
@@ -390,7 +392,6 @@ export function createTable({
 				const isPinned = pinnedIndex() === index;
 				return columnMenu({
 					column,
-					filter: filter.element,
 					note,
 					sort: sortOf(),
 					isPinned,
@@ -415,6 +416,7 @@ export function createTable({
 			},
 			h("div", { class: "heading" }, button),
 			h("div", { class: "chart" }),
+			filter.element,
 		);
 		cell.style.width = `${String(widths[index])}px`;
 
@@ -423,9 +425,10 @@ export function createTable({
 			const direction = sort?.descending ? "descending" : "ascending";
 			cell.setAttribute("aria-sort", sort ? direction : "none");
 			cell.classList.toggle("is-pinned", pinnedIndex() === index);
+			filter.show(filterOf(name));
 		};
 		refresh();
-		return { element: cell, refresh };
+		return { element: cell, refresh, suggest: filter.suggest };
 	};
 
 	const headerCell = (index: number): HeaderCell => {
@@ -447,7 +450,7 @@ export function createTable({
 	});
 	headerRow.append(corner, headerGap);
 
-	/** Adds and removes only what changed, so a name being used keeps its focus. */
+	/** Adds and removes only what changed, so a filter being typed in keeps its focus. */
 	const drawHeader = (pinned: number, visible: Array<number>): void => {
 		const wanted = [
 			corner,
@@ -870,8 +873,6 @@ export function createTable({
 				charted.clear();
 				clearRows();
 				describe();
-				// The filters named above the table can take up another line.
-				openColumn?.place();
 				showLine(true);
 				schedule();
 				requestPlaces();
@@ -910,9 +911,7 @@ export function createTable({
 					});
 				}
 			} else if (reply.type === "suggested") {
-				if (openColumn?.index === reply.column) {
-					openColumn.suggest?.(reply.words, reply.suggestions);
-				}
+				headerCells.get(reply.column)?.suggest?.(reply.words, reply.suggestions);
 			} else if (reply.type === "step") {
 				if (reply.index !== undefined) {
 					// The page has to be its full height before it can be scrolled.

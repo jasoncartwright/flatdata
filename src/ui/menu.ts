@@ -15,8 +15,6 @@ export function openMenu(
 	attributes: { role: string; "aria-label": string; id?: string },
 	content: Array<Node>,
 	onClose: () => void,
-	/** Where it goes in the page. In another menu, both can be open at once. */
-	parent: Element = document.body,
 ): Menu {
 	const element = h("div", { class: "menu", popover: "auto", ...attributes });
 	element.append(...content);
@@ -32,7 +30,7 @@ export function openMenu(
 			element.remove();
 		}
 	});
-	parent.append(element);
+	document.body.append(element);
 	element.showPopover();
 	return {
 		element,
@@ -57,8 +55,7 @@ export function openMenu(
 export function menuButton(
 	button: HTMLButtonElement,
 	label: string,
-	/** Is also given a way to put the menu back beside the button, if that has moved. */
-	fill: (close: () => void, place: () => void) => Array<Node>,
+	fill: (close: () => void) => Array<Node>,
 ): HTMLButtonElement {
 	let menu: Menu | undefined;
 	button.setAttribute("aria-haspopup", "dialog");
@@ -66,20 +63,14 @@ export function menuButton(
 	const close = (): void => {
 		menu?.close();
 	};
-	const place = (): void => {
-		menu?.place(button.getBoundingClientRect());
-	};
 	const open = (): void => {
-		menu = openMenu({ role: "dialog", "aria-label": label }, fill(close, place), () => {
+		menu = openMenu({ role: "dialog", "aria-label": label }, fill(close), () => {
 			menu = undefined;
 			button.setAttribute("aria-expanded", "false");
 		});
 		button.setAttribute("aria-expanded", "true");
-		place();
-		// On a phone, going straight to a box to type in would cover half the page with a keyboard.
-		const isTouch = matchMedia("(hover: none)").matches;
-		const wanted = isTouch ? "button:not([hidden]), a" : "input, button, a";
-		menu.element.querySelector<HTMLElement>(wanted)?.focus();
+		menu.place(button.getBoundingClientRect());
+		menu.element.querySelector<HTMLElement>("input, button, a")?.focus();
 	};
 	// A click on the button also closes the menu, so remember whether it was open beforehand.
 	let wasOpen = false;

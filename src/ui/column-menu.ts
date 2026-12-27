@@ -1,4 +1,4 @@
-/** The menu behind a column's name, with everything that can be done to the column. */
+/** The menu behind a column's name, to sort by the column, see its summary or pin it. */
 import type { Column } from "../data/columns.ts";
 import type { Sort } from "../view.ts";
 import { h } from "./dom.ts";
@@ -11,7 +11,6 @@ const SORT_LABELS: Record<Column["type"], [ascending: string, descending: string
 
 interface ColumnMenuSettings {
 	column: Column;
-	filter: HTMLElement;
 	/** Says how varied the column is. */
 	note: HTMLElement;
 	/** How the rows are sorted, if it is by this column. */
@@ -25,7 +24,6 @@ interface ColumnMenuSettings {
 
 export function columnMenu({
 	column: { name, type },
-	filter,
 	note,
 	sort,
 	isPinned,
@@ -61,8 +59,6 @@ export function columnMenu({
 		setSort();
 	});
 	return [
-		filter,
-		h("hr"),
 		...sorts,
 		...(sort ? [stop] : []),
 		h("hr"),

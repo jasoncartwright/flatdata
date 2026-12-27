@@ -1215,7 +1215,7 @@ del {
 }
 
 .row.header {
-	height: 66px;
+	height: 104px;
 	background: var(--panel);
 }
 
@@ -1229,14 +1229,6 @@ del {
 	line-height: 1.4;
 }
 
-.header .cell:not(.is-pinned) {
-	position: relative;
-}
-
-.header .cell:has(.column-name:is(:hover, [aria-expanded="true"])) {
-	background: var(--hover);
-}
-
 .header .cell.is-new .column-name {
 	color: var(--added-ink);
 }
@@ -1246,9 +1238,15 @@ del {
 }
 
 .heading {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 2px;
+	border-radius: 4px;
+}
+
+.heading:has(.column-name:is(:hover, [aria-expanded="true"])) {
+	background: var(--hover);
 }
 
 .column-name {
@@ -1264,7 +1262,7 @@ del {
 	text-overflow: ellipsis;
 }
 
-/* Clicking anywhere in the heading opens the menu, other than on the chart. */
+/* The arrow beside the name opens the menu too. */
 .column-name::after {
 	content: "";
 	position: absolute;
@@ -1325,7 +1323,6 @@ del {
 }
 
 .chart svg {
-	position: relative;
 	display: block;
 	width: 100%;
 	height: 24px;
@@ -1346,6 +1343,35 @@ del {
 .filter {
 	display: flex;
 	gap: 4px;
+}
+
+.choice {
+	overflow: hidden;
+	width: 100%;
+	padding: 2px 20px 2px 6px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	/* A small arrow, drawn from two triangles. */
+	background:
+		linear-gradient(45deg, transparent 50%, var(--quiet) 50%) calc(100% - 11px) 55% / 4px 4px
+			no-repeat,
+		linear-gradient(-45deg, transparent 50%, var(--quiet) 50%) calc(100% - 7px) 55% / 4px 4px
+			no-repeat,
+		var(--field);
+	color: var(--quiet);
+	font-size: 13px;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.choice:hover {
+	border-color: var(--field-line);
+}
+
+.choice.is-set {
+	border-color: var(--accent);
+	color: var(--ink);
 }
 
 /* Menus */
@@ -1445,12 +1471,6 @@ del {
 	white-space: nowrap;
 }
 
-/* Scrolls by itself, so that what is under it stays in view. */
-.ticks {
-	overflow: auto;
-	max-height: min(250px, 35dvh);
-}
-
 input[type="checkbox"] {
 	accent-color: var(--accent);
 }
@@ -1458,11 +1478,15 @@ input[type="checkbox"] {
 .filter input {
 	width: 100%;
 	min-width: 0;
-	padding: 5px 8px;
-	border: 1px solid var(--field-line);
-	border-radius: 6px;
+	padding: 2px 6px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
 	background: var(--field);
-	font-size: 14px;
+	font-size: 13px;
+}
+
+.filter input:hover {
+	border-color: var(--field-line);
 }
 
 .filter input:not(:placeholder-shown) {
@@ -1475,7 +1499,7 @@ input[type="checkbox"] {
 
 .no-rows {
 	position: absolute;
-	top: 126px;
+	top: 164px;
 	right: 0;
 	left: 0;
 	color: var(--quiet);
@@ -1686,7 +1710,7 @@ input[type="checkbox"] {
 	white-space: nowrap;
 }
 
-.is-embed :is(.map-button, .chips, .strip > .link-button, .strip-end, .chart) {
+.is-embed :is(.map-button, .chips, .strip > .link-button, .strip-end, .chart, .filter) {
 	display: none;
 }
 
